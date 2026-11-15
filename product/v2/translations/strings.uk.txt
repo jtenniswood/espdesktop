@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Скидання через
 token_usage_last_known=Останнє значення
+provider_usage_balance=Баланс
+provider_usage_key_spend=Витрати ключа
+provider_usage_key_budget=Залишок бюджету

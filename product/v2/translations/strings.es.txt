@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Se reinicia en
 token_usage_last_known=Último dato
+provider_usage_balance=Saldo
+provider_usage_key_spend=Gasto de la clave
+provider_usage_key_budget=Presupuesto restante

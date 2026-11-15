@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Visszaáll
 token_usage_last_known=Utolsó ismert
+provider_usage_balance=Egyenleg
+provider_usage_key_spend=Kulcs költése
+provider_usage_key_budget=Fennmaradó keret

@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Nollautuu
 token_usage_last_known=Viimeisin tieto
+provider_usage_balance=Saldo
+provider_usage_key_spend=Avaimen kulut
+provider_usage_key_budget=Budjettia jäljellä

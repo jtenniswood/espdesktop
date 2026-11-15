@@ -85,6 +85,7 @@ final class CompanionConnection: NSObject {
     private var supportsInputDevices = false
     private var supportsTokenUsage = false
     private(set) var requestedAllowanceProviders: Set<AllowanceProvider> = []
+    private(set) var supportsProviderUsage = false
     private var pairingResetCompletion: CheckedContinuation<Void, Never>?
     private var pairingResetTimeout: Task<Void, Never>?
     private var remoteCatalogueDefinitionsSupported = false
@@ -895,6 +896,7 @@ final class CompanionConnection: NSObject {
             supportsTokenUsage = payload.capabilityVersion >= 25
             // Version 25 test builds used unsolicited snapshots.
             requestedAllowanceProviders = payload.capabilityVersion == 25 ? Set(AllowanceProvider.allCases) : []
+            supportsProviderUsage = payload.capabilityVersion >= 27
             // A Bonjour TXT record never authorizes a location change. Both the
             // pinned TLS certificate and the authenticated session must agree.
             let expectedFingerprint = preferences.stringPreference(forKey: certificateFingerprintKey)
@@ -1229,6 +1231,15 @@ final class CompanionConnection: NSObject {
             }
         }
         sendJSON(["type": "token_usage", "readings": readings])
+    }
+
+    func publishProviderUsage(_ readings: [UsageProvider: UsageProvider.Reading]) {
+        guard sessionAuthenticated, supportsProviderUsage else { return }
+        let values = UsageProvider.allCases.compactMap { provider -> [String: Any]? in
+            guard case let .card(reading) = readings[provider] else { return nil }
+            return reading.wireValue(service: provider)
+        }
+        sendJSON(["type": "provider_usage", "readings": values])
     }
 
     func publishSessionLock(_ locked: Bool, displayAwake: Bool?) {

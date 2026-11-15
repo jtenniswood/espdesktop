@@ -11,7 +11,7 @@ struct CompanionWindowActionCapability {
 }
 
 enum CompanionCapabilities {
-    static let version = 26
+    static let version = 27
     static let protocolVersion = 4
     static let protocolPath = "/companion/v4"
     static let maximumTextFrameBytes = 16384
@@ -43,6 +43,7 @@ enum CompanionCapabilities {
         "token_usage.demand",
         "token_usage",
         "system_metrics",
+        "provider_usage",
         "artwork.begin",
         "artwork.ack",
         "artwork.end",

@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Sıfırlanır
 token_usage_last_known=Son bilinen
+provider_usage_balance=Bakiye
+provider_usage_key_spend=Anahtar harcaması
+provider_usage_key_budget=Kalan bütçe

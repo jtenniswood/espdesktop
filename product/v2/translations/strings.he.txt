@@ -416,3 +416,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=איפוס בעוד
 token_usage_last_known=ערך אחרון
+provider_usage_balance=יתרה
+provider_usage_key_spend=הוצאות המפתח
+provider_usage_key_budget=תקציב שנותר
