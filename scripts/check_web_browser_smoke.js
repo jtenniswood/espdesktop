@@ -8912,6 +8912,65 @@ async function assertNestedCompanionPages(browser) {
   } catch(error) { await page.screenshot({ path: "/tmp/nested-browser.png" }); fs.writeFileSync("/tmp/nested-browser.html", await page.content()); throw error; } finally { await context.close(); }
 }
 
+async function assertYouTubeLiveLayout(browser) {
+  const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+  const fixture = nativeConfigState(testCase.slug);
+  fixture.document.buttons = { 1: "com.apple.Safari;Safari;Monitor;Auto;;;companion" };
+  fixture.document.settings = { button_order: "1", web_onboarding_complete: "1" };
+  const main = "11111111-1111-1111-1111-111111111111";
+  const away = "22222222-2222-2222-2222-222222222222";
+  const mic = "33333333-3333-3333-3333-333333333333";
+  const token = "44444444-4444-4444-4444-444444444444";
+  const context = await browser.newContext({ viewport: testCase.viewport });
+  try {
+    await installRoutes(context, testCase.slug, {
+      nativeState: fixture, nativeV2: true, nativeAppSubpagePreference: true,
+      connectorsStatus: { onboarding_complete: true,
+        mac_companion: { available: true, configured: true, paired: true, connected: true } },
+    });
+    await context.route("**/companion/actions", route => route.fulfill({ json: [
+      { id: `obs.target.${main}.${token}`, label: "Gameplay" },
+      { id: `obs.target.${away}.${token}`, label: "Second scene" },
+      { id: `obs.mute.${mic}`, label: "Muted · Desk Mic" },
+      { id: `obs.replay.buffer.${token}`, label: "Off" },
+      { id: "obs.status.connection", label: "OBS · Sending" },
+      { id: "obs.status.youtube", label: "Workshop · Receiving · Waiting · Unlisted" },
+    ] }));
+    const page = await context.newPage();
+    await installFakeEventSource(page);
+    await page.goto("http://espdesktop.test/" + testCase.slug + "?events=1");
+    await page.waitForFunction(() => window.__eventSources?.length > 0);
+    await page.evaluate(events => window.__seedEspState(events), nativeDocumentEvents(fixture.document));
+    await page.locator('.sp-main [data-slot="1"]').waitFor();
+    await page.getByRole("tab", { name: "Screen", exact: true }).click();
+    const section = page.locator("#sp-settings .card").filter({ has: page.locator("#sp-add-obs-starter-page") });
+    if (await section.evaluate(node => node.classList.contains("collapsed"))) await section.locator(".card-header").click();
+    await page.locator("#sp-add-obs-starter-page").click();
+    const setup = page.getByRole("dialog", { name: "Add OBS starter page" });
+    await setup.locator("button.sp-save-btn:enabled").waitFor();
+    await setup.getByLabel("Layout").selectOption("youtube-live");
+    assert.equal(await setup.getByLabel("Main scene").inputValue(), "obs.target." + main);
+    await setup.getByLabel("Second scene", { exact: true }).selectOption("obs.target." + away);
+    await setup.getByLabel("Live action").selectOption("save-replay");
+    await setup.getByRole("button", { name: "Pin to Home" }).click();
+    await waitForNativeState(fixture, () => fixture.puts.at(-1)?.layout?.pages.some(
+      group => group.key === 2 && group.cards.some(card => card.config.entity === "obs.status.youtube")),
+      "YouTube setup saves broadcast status on the landing page");
+    assert.match(fixture.document.buttons[1], /Safari/);
+    assert.match(fixture.document.buttons[2], /YouTube Live/);
+    await setup.waitFor({ state: "hidden" });
+    await page.getByRole("tab", { name: "Layout", exact: true }).click();
+    await page.locator(".sp-main").getByText("YouTube Live", { exact: true }).click({ button: "right" });
+    await page.getByText("Edit Subpage", { exact: true }).click();
+    await page.locator(".sp-main").getByText("Workshop", { exact: true }).waitFor();
+    await page.locator(".sp-main").getByText("Receiving · Waiting · Unlisted", { exact: true }).waitFor();
+    await page.locator(".sp-main").getByText("Sending", { exact: true }).waitFor();
+    console.log("YouTube Live layout and broadcast status passed.");
+  } finally {
+    await context.close();
+  }
+}
+
 async function assertSavedOBSLayout(browser) {
   const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
   const fixture = nativeConfigState(testCase.slug);
@@ -9988,6 +10047,10 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertStudioControlPage(browser);
       return;
     }
+    if (process.env.ESPDESKTOP_OBS_STARTER_ONLY === "1") {
+      await assertYouTubeLiveLayout(browser);
+      return;
+    }
     if (process.env.ESPDESKTOP_OBS_LAYOUT_ONLY === "1") {
       await assertSavedOBSLayout(browser);
       return;
@@ -10071,6 +10134,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
     await assertOBSAppCard(browser);
     await assertOBSSceneCard(browser);
     await assertSavedOBSLayout(browser);
+    await assertYouTubeLiveLayout(browser);
     await assertStudioControlPage(browser);
     await assertAppleShortcutCard(browser);
     await assertAppleShortcutSubpage(browser);
