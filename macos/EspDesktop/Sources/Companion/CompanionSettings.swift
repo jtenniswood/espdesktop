@@ -7,7 +7,7 @@ private enum CompanionSettingsField: Hashable {
 
 private enum CompanionSettingsPage: String, CaseIterable, Identifiable {
     // Retain the saved selection identifiers from earlier versions.
-    case connection, applications, folders, appleShortcuts, obs, updates, help
+    case connection, applications, folders, appleShortcuts, obs, streamlabs, updates, help
 
     var id: String { rawValue }
     var title: String {
@@ -17,6 +17,7 @@ private enum CompanionSettingsPage: String, CaseIterable, Identifiable {
         case .folders: return "Folders"
         case .obs: return "OBS"
         case .appleShortcuts: return "Shortcuts"
+        case .streamlabs: return "Streamlabs"
         case .updates: return "Updates"
         case .help: return "Support"
         }
@@ -28,6 +29,7 @@ private enum CompanionSettingsPage: String, CaseIterable, Identifiable {
         case .folders: return "folder"
         case .obs: return "video"
         case .appleShortcuts: return "bolt"
+        case .streamlabs: return "video"
         case .updates: return "arrow.triangle.2.circlepath"
         case .help: return "questionmark.circle"
         }
@@ -472,6 +474,7 @@ struct CompanionSettings: View {
         case .folders: foldersPage
         case .obs: OBSSettings(connection: store.obs)
         case .appleShortcuts: appleShortcutsPage
+        case .streamlabs: StreamlabsSettings(connection: store.streamlabs)
         case .updates: CompanionUpdateSettings(updater: store.updater)
         case .help: helpPage
         }

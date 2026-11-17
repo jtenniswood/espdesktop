@@ -90,7 +90,7 @@
       "items": [
         {
           "id": "com.example.App",
-          "label": "Caf\u00e9"
+          "label": "Café"
         },
         {
           "id": "obs.take.7e86fcb8-7669-499e-ac4f-e4311555ed3b",
@@ -1002,7 +1002,7 @@
       "items": [
         {
           "id": "com.example.App",
-          "label": "Caf\u00e9"
+          "label": "Café"
         }
       ]
     },
@@ -1019,7 +1019,7 @@
       "applicationIdentifier": "app",
       "applicationName": "App",
       "contentIdentifier": "song",
-      "title": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+      "title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
       "artist": "Artist",
       "album": "Album",
       "state": "playing",
@@ -1556,14 +1556,20 @@
   },
   {
     "name": "authenticated Mac can reset pairing",
-    "message": { "protocol": 4, "type": "pair.reset" },
+    "message": {
+      "protocol": 4,
+      "type": "pair.reset"
+    },
     "direction": "mac_to_panel",
     "state": "connected",
     "valid": true
   },
   {
     "name": "unauthenticated Mac cannot reset pairing",
-    "message": { "protocol": 4, "type": "pair.reset" },
+    "message": {
+      "protocol": 4,
+      "type": "pair.reset"
+    },
     "direction": "mac_to_panel",
     "state": "authenticating",
     "valid": false
@@ -1746,6 +1752,30 @@
     },
     "direction": "panel_to_mac",
     "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "confirmed Streamlabs scene and recording",
+    "message": {
+      "protocol": 4,
+      "type": "streamlabs.state",
+      "activeSceneId": "streamlabs.scene.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "recording": true
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "Streamlabs state requires an authenticated session",
+    "message": {
+      "protocol": 4,
+      "type": "streamlabs.state",
+      "activeSceneId": "streamlabs.scene.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "recording": true
+    },
+    "direction": "mac_to_panel",
+    "state": "authenticating",
     "valid": false
   }
 ]
