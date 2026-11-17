@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "protocol": {
     "version": 4,
     "path": "/companion/v4",
@@ -195,6 +195,52 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 16777215,
+                  "optional": true
+                }
+              }
+            }
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "twitch.state",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "items": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "fields": {
+                "id": {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 32
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 96
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "command": {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 96,
                   "optional": true
                 }
               }
@@ -1231,6 +1277,12 @@
       "label": "Break",
       "capability": "obs_brb",
       "defaultIcon": "Coffee to Go"
+    },
+    {
+      "id": "twitch",
+      "label": "Twitch",
+      "capability": "twitch_controls",
+      "defaultIcon": "Broadcast"
     },
     {
       "id": "apple_shortcut",

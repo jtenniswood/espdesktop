@@ -8,6 +8,9 @@ export interface CompanionAction {
   readonly obsDetail?: string;
   readonly obsAvailable?: boolean;
   readonly shortcutColor?: number;
+  readonly twitchDetail?: string;
+  readonly twitchAvailable?: boolean;
+  readonly twitchActive?: boolean;
 }
 export interface CompanionDefinitions {
   readonly applications: readonly AppShortcutApplication[];

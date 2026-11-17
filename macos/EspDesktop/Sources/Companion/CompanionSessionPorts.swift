@@ -26,6 +26,8 @@ extension CompanionSessionPreferences {
 protocol CompanionSessionResources: AnyObject {
     var applicationCatalogueReady: Bool { get }
     var applicationCatalogueProvisional: Bool { get }
+    func twitchControls() -> [TwitchBroadcast.PanelControl]
+    func performTwitchAction(_ command: String, isValid: @escaping @MainActor () -> Bool) async -> Bool
     func obsControlActions() -> [OBSConnection.CatalogueEntry]
     func folderActions() -> [ApprovedFolder]
     func inputDeviceActions() -> [(id: String, label: String)]
@@ -76,6 +78,8 @@ extension CompanionSessionResources {
     func immediateFocusedApplicationIdentifier() -> String? { nil }
     var applicationCatalogueReady: Bool { true }
     var applicationCatalogueProvisional: Bool { false }
+    func twitchControls() -> [TwitchBroadcast.PanelControl] { [] }
+    func performTwitchAction(_ command: String, isValid: @escaping @MainActor () -> Bool) async -> Bool { false }
     func obsControlActions() -> [OBSConnection.CatalogueEntry] { [] }
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool { false }
     func setOBSFader(_ value: Int, controlIdentifier: String) async -> Bool { false }
