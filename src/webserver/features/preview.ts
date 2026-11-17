@@ -67,7 +67,7 @@ const CARD_TYPE_PICKER_DETAILS: Readonly<Record<string, PickerDetails>> = {
   companion_apple_shortcuts: { icon: "flash", description: "Add a card that opens a subpage of Apple Shortcuts workflows." },
   companion_app: { icon: "application-outline", description: "Launch an app and set up a subpage for its keyboard shortcuts." },
   companion_folder: { icon: "folder", description: "Open a folder subpage or add a shortcut to a single folder." },
-  companion_twitch: { icon: "broadcast", description: "Check Twitch live status or manage your broadcast." },
+  companion_twitch: { icon: "twitch", description: "Check Twitch live status or manage your broadcast." },
   companion_output_volume: { icon: "volume-high", description: "Control speakers, mics, and apps." },
   companion_output_mute: { icon: "volume-off", description: "Mute or unmute the paired computer’s sound output." },
   companion_input_mute: { icon: "microphone-off", description: "Mute or unmute the paired computer’s microphone." },
