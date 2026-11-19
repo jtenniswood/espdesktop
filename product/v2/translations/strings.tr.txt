@@ -390,3 +390,4 @@ obs_already_on_program=Zaten yayında
 obs_transitioning=Geçiş yapılıyor
 obs_replay_not_confirmed=Tekrar kaydı doğrulanmadı
 obs_check=OBS’yi kontrol edin
+token_usage_resets=Sıfırlanır

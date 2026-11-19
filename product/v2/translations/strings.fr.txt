@@ -390,3 +390,4 @@ obs_already_on_program=Déjà dans le programme
 obs_transitioning=Transition en cours
 obs_replay_not_confirmed=Replay non confirmé
 obs_check=Vérifier OBS
+token_usage_resets=Réinit. dans

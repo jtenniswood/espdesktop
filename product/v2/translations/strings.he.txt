@@ -391,3 +391,4 @@ obs_already_on_program=כבר בשידור
 obs_transitioning=מעבר מתבצע
 obs_replay_not_confirmed=שמירת השידור החוזר לא אושרה
 obs_check=יש לבדוק את OBS
+token_usage_resets=איפוס בעוד
