@@ -1832,6 +1832,8 @@ export function registerCompanionCardTypes(
                     note.className = "sp-field-info-text";
                     note.textContent = isFinder
                         ? "Folders approved in the companion app appear in free cells. Pin a folder to keep it on the board and edit its name or position."
+                        : appTokenUsageService(card.entity)
+                        ? "Start with Token Usage. Connect the companion app to load this app’s shortcuts."
                         : "Connect the companion app to load this app’s shortcuts.";
                     noteField.appendChild(note);
                     appSubpageDisclosure.section.appendChild(noteField);
