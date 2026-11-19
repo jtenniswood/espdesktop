@@ -40,6 +40,7 @@ enum CompanionCapabilities {
         "focus.changed",
         "timezone.changed",
         "now_playing",
+        "token_usage",
         "system_metrics",
         "artwork.begin",
         "artwork.ack",

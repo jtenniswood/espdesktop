@@ -65,6 +65,7 @@ const guideParents = {
   'features/subpages.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/apps.md': { name: 'Customise the layout', path: 'features/home.md' },
   'card-types/sound.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'card-types/token-usage.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/websites.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/folders.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/shortcuts.md': { name: 'Customise the layout', path: 'features/home.md' },
@@ -87,6 +88,7 @@ const cardLinks = [
   { text: 'File folders', link: '/mac-controls/folders' },
   { text: 'Keyboard shortcuts', link: '/mac-controls/shortcuts' },
   { text: 'Sound', link: '/card-types/sound' },
+  { text: 'Token Usage', link: '/card-types/token-usage' },
   { text: 'Supported Apps', link: '/reference/shortcut-presets' },
   { text: 'Websites', link: '/mac-controls/websites' },
 ]

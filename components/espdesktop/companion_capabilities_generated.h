@@ -39,6 +39,7 @@ inline constexpr CompanionProtocolMessagePolicy COMPANION_PROTOCOL_MESSAGES[] = 
   {"focus.changed", "mac_to_panel", "session"},
   {"timezone.changed", "mac_to_panel", "session"},
   {"now_playing", "mac_to_panel", "session"},
+  {"token_usage", "mac_to_panel", "session"},
   {"system_metrics", "mac_to_panel", "session"},
   {"artwork.begin", "mac_to_panel", "session"},
   {"artwork.ack", "panel_to_mac", "session"},

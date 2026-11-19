@@ -358,6 +358,7 @@ inline const char *espdesktop_i18n_cs(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(text, "Check OBS") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Obnova za";
   return text;
 }
 
@@ -693,6 +694,7 @@ inline const char *espdesktop_i18n_da(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Skifter";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Tjek OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Nulstilles om";
   return text;
 }
 
@@ -1034,6 +1036,7 @@ inline const char *espdesktop_i18n_de(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS prüfen";
+  if (std::strcmp(text, "Resets") == 0) return "Reset in";
   return text;
 }
 
@@ -1388,6 +1391,7 @@ inline const char *espdesktop_i18n_es(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transición en curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(text, "Check OBS") == 0) return "Comprueba OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Se reinicia en";
   return text;
 }
 
@@ -1744,6 +1748,7 @@ inline const char *espdesktop_i18n_fi(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(text, "Check OBS") == 0) return "Tarkista OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Nollautuu";
   return text;
 }
 
@@ -2091,6 +2096,7 @@ inline const char *espdesktop_i18n_fr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transition en cours";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(text, "Check OBS") == 0) return "Vérifier OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Réinit. dans";
   return text;
 }
 
@@ -2454,6 +2460,7 @@ inline const char *espdesktop_i18n_he(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(text, "Check OBS") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(text, "Resets") == 0) return "איפוס בעוד";
   return text;
 }
 
@@ -2808,6 +2815,7 @@ inline const char *espdesktop_i18n_hu(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(text, "Check OBS") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(text, "Resets") == 0) return "Visszaáll";
   return text;
 }
 
@@ -3161,6 +3169,7 @@ inline const char *espdesktop_i18n_it(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(text, "Check OBS") == 0) return "Controlla OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Si azzera tra";
   return text;
 }
 
@@ -3504,6 +3513,7 @@ inline const char *espdesktop_i18n_nb(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Sjekk OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Nullstilles om";
   return text;
 }
 
@@ -3846,6 +3856,7 @@ inline const char *espdesktop_i18n_nl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(text, "Check OBS") == 0) return "Controleer OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Reset over";
   return text;
 }
 
@@ -4189,6 +4200,7 @@ inline const char *espdesktop_i18n_pl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(text, "Check OBS") == 0) return "Sprawdź OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Reset za";
   return text;
 }
 
@@ -4535,6 +4547,7 @@ inline const char *espdesktop_i18n_pt_br(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
   return text;
 }
 
@@ -4888,6 +4901,7 @@ inline const char *espdesktop_i18n_pt(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
   return text;
 }
 
@@ -5242,6 +5256,7 @@ inline const char *espdesktop_i18n_ro(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifică OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Resetare în";
   return text;
 }
 
@@ -5605,6 +5620,7 @@ inline const char *espdesktop_i18n_ru(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Идёт переход";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(text, "Check OBS") == 0) return "Проверьте OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Сброс через";
   return text;
 }
 
@@ -5952,6 +5968,7 @@ inline const char *espdesktop_i18n_sk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(text, "Check OBS") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Obnova o";
   return text;
 }
 
@@ -6303,6 +6320,7 @@ inline const char *espdesktop_i18n_sl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(text, "Check OBS") == 0) return "Preveri OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Ponastavitev čez";
   return text;
 }
 
@@ -6643,6 +6661,7 @@ inline const char *espdesktop_i18n_sv(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(text, "Check OBS") == 0) return "Kontrollera OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Återställs om";
   return text;
 }
 
@@ -6998,6 +7017,7 @@ inline const char *espdesktop_i18n_tr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(text, "Resets") == 0) return "Sıfırlanır";
   return text;
 }
 
@@ -7356,6 +7376,7 @@ inline const char *espdesktop_i18n_uk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Триває перехід";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(text, "Check OBS") == 0) return "Перевірте OBS";
+  if (std::strcmp(text, "Resets") == 0) return "Скидання через";
   return text;
 }
 
@@ -7765,6 +7786,7 @@ inline const char *espdesktop_i18n_key_en(const char *key) {
   if (std::strcmp(key, "window_windows_monitor_left") == 0) return "Move to Left Monitor";
   if (std::strcmp(key, "window_windows_monitor_right") == 0) return "Move to Right Monitor";
   if (std::strcmp(key, "window_windows_browser_fullscreen") == 0) return "Toggle Browser Full Screen";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Resets";
   return key;
 }
 
@@ -8132,6 +8154,7 @@ inline const char *espdesktop_i18n_key_cs(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(key, "obs_check") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova za";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8485,6 +8508,7 @@ inline const char *espdesktop_i18n_key_da(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Skifter";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(key, "obs_check") == 0) return "Tjek OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Nulstilles om";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8845,6 +8869,7 @@ inline const char *espdesktop_i18n_key_de(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(key, "obs_check") == 0) return "OBS prüfen";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Reset in";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9219,6 +9244,7 @@ inline const char *espdesktop_i18n_key_es(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transición en curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(key, "obs_check") == 0) return "Comprueba OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Se reinicia en";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9596,6 +9622,7 @@ inline const char *espdesktop_i18n_key_fi(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(key, "obs_check") == 0) return "Tarkista OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Nollautuu";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9962,6 +9989,7 @@ inline const char *espdesktop_i18n_key_fr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transition en cours";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(key, "obs_check") == 0) return "Vérifier OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Réinit. dans";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10346,6 +10374,7 @@ inline const char *espdesktop_i18n_key_he(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(key, "obs_check") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "איפוס בעוד";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10721,6 +10750,7 @@ inline const char *espdesktop_i18n_key_hu(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(key, "obs_check") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Visszaáll";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11094,6 +11124,7 @@ inline const char *espdesktop_i18n_key_it(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(key, "obs_check") == 0) return "Controlla OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Si azzera tra";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11456,6 +11487,7 @@ inline const char *espdesktop_i18n_key_nb(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(key, "obs_check") == 0) return "Sjekk OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Nullstilles om";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11815,6 +11847,7 @@ inline const char *espdesktop_i18n_key_nl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(key, "obs_check") == 0) return "Controleer OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Reset over";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12179,6 +12212,7 @@ inline const char *espdesktop_i18n_key_pl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(key, "obs_check") == 0) return "Sprawdź OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Reset za";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12545,6 +12579,7 @@ inline const char *espdesktop_i18n_key_pt_br(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12918,6 +12953,7 @@ inline const char *espdesktop_i18n_key_pt(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13293,6 +13329,7 @@ inline const char *espdesktop_i18n_key_ro(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(key, "obs_check") == 0) return "Verifică OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Resetare în";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13677,6 +13714,7 @@ inline const char *espdesktop_i18n_key_ru(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Идёт переход";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(key, "obs_check") == 0) return "Проверьте OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Сброс через";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14045,6 +14083,7 @@ inline const char *espdesktop_i18n_key_sk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(key, "obs_check") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova o";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14417,6 +14456,7 @@ inline const char *espdesktop_i18n_key_sl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(key, "obs_check") == 0) return "Preveri OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Ponastavitev čez";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14776,6 +14816,7 @@ inline const char *espdesktop_i18n_key_sv(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(key, "obs_check") == 0) return "Kontrollera OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Återställs om";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15152,6 +15193,7 @@ inline const char *espdesktop_i18n_key_tr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(key, "obs_check") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Sıfırlanır";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15531,6 +15573,7 @@ inline const char *espdesktop_i18n_key_uk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Триває перехід";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(key, "obs_check") == 0) return "Перевірте OBS";
+  if (std::strcmp(key, "token_usage_resets") == 0) return "Скидання через";
   return espdesktop_i18n_key_en(key);
 }
 

@@ -55,7 +55,7 @@ For standalone pages, see [Subpages](/features/subpages). For folders, see [Open
 
 When you close the last visible window of the foreground app, the display returns to Home even if the app is still running.
 
-See [all app presets](/reference/shortcut-presets).
+See [all app presets](/reference/shortcut-presets). You can also [show your remaining AI allowance and reset time](/card-types/token-usage) on an app subpage or on Home.
 
 <span id="mac-audio"></span><span id="app-volume"></span>
 

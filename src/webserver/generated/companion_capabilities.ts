@@ -461,6 +461,11 @@ export const COMPANION_PROTOCOL_MESSAGES: readonly CompanionProtocolMessage[] = 
     authorization: "session"
   },
   {
+    id: "token_usage",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
     id: "system_metrics",
     direction: "mac_to_panel",
     authorization: "session"
