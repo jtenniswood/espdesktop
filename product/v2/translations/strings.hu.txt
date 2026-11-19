@@ -391,3 +391,4 @@ obs_transitioning=Átmenet folyamatban
 obs_replay_not_confirmed=A visszajátszás nincs megerősítve
 obs_check=Ellenőrizd az OBS-t
 token_usage_resets=Visszaáll
+token_usage_last_known=Utolsó ismert

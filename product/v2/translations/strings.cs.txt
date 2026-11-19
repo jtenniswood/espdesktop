@@ -391,3 +391,4 @@ obs_transitioning=Probíhá přechod
 obs_replay_not_confirmed=Uložení záznamu nepotvrzeno
 obs_check=Zkontrolujte OBS
 token_usage_resets=Obnova za
+token_usage_last_known=Poslední známé

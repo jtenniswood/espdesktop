@@ -341,6 +341,7 @@ inline const char *espdesktop_i18n_cs(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(text, "Check OBS") == 0) return "Zkontrolujte OBS";
   if (std::strcmp(text, "Resets") == 0) return "Obnova za";
+  if (std::strcmp(text, "Last known") == 0) return "Poslední známé";
   return text;
 }
 
@@ -659,6 +660,7 @@ inline const char *espdesktop_i18n_da(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Tjek OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nulstilles om";
+  if (std::strcmp(text, "Last known") == 0) return "Senest kendte";
   return text;
 }
 
@@ -983,6 +985,7 @@ inline const char *espdesktop_i18n_de(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS prüfen";
   if (std::strcmp(text, "Resets") == 0) return "Reset in";
+  if (std::strcmp(text, "Last known") == 0) return "Zuletzt bekannt";
   return text;
 }
 
@@ -1320,6 +1323,7 @@ inline const char *espdesktop_i18n_es(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(text, "Check OBS") == 0) return "Comprueba OBS";
   if (std::strcmp(text, "Resets") == 0) return "Se reinicia en";
+  if (std::strcmp(text, "Last known") == 0) return "Último dato";
   return text;
 }
 
@@ -1659,6 +1663,7 @@ inline const char *espdesktop_i18n_fi(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(text, "Check OBS") == 0) return "Tarkista OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nollautuu";
+  if (std::strcmp(text, "Last known") == 0) return "Viimeisin tieto";
   return text;
 }
 
@@ -1989,6 +1994,7 @@ inline const char *espdesktop_i18n_fr(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(text, "Check OBS") == 0) return "Vérifier OBS";
   if (std::strcmp(text, "Resets") == 0) return "Réinit. dans";
+  if (std::strcmp(text, "Last known") == 0) return "Dernière valeur";
   return text;
 }
 
@@ -2335,6 +2341,7 @@ inline const char *espdesktop_i18n_he(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(text, "Check OBS") == 0) return "יש לבדוק את OBS";
   if (std::strcmp(text, "Resets") == 0) return "איפוס בעוד";
+  if (std::strcmp(text, "Last known") == 0) return "ערך אחרון";
   return text;
 }
 
@@ -2672,6 +2679,7 @@ inline const char *espdesktop_i18n_hu(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(text, "Check OBS") == 0) return "Ellenőrizd az OBS-t";
   if (std::strcmp(text, "Resets") == 0) return "Visszaáll";
+  if (std::strcmp(text, "Last known") == 0) return "Utolsó ismert";
   return text;
 }
 
@@ -3008,6 +3016,7 @@ inline const char *espdesktop_i18n_it(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(text, "Check OBS") == 0) return "Controlla OBS";
   if (std::strcmp(text, "Resets") == 0) return "Si azzera tra";
+  if (std::strcmp(text, "Last known") == 0) return "Ultimo dato";
   return text;
 }
 
@@ -3334,6 +3343,7 @@ inline const char *espdesktop_i18n_nb(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Sjekk OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nullstilles om";
+  if (std::strcmp(text, "Last known") == 0) return "Sist kjent";
   return text;
 }
 
@@ -3659,6 +3669,7 @@ inline const char *espdesktop_i18n_nl(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(text, "Check OBS") == 0) return "Controleer OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reset over";
+  if (std::strcmp(text, "Last known") == 0) return "Laatst bekend";
   return text;
 }
 
@@ -3985,6 +3996,7 @@ inline const char *espdesktop_i18n_pl(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(text, "Check OBS") == 0) return "Sprawdź OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reset za";
+  if (std::strcmp(text, "Last known") == 0) return "Ostatni odczyt";
   return text;
 }
 
@@ -4314,6 +4326,7 @@ inline const char *espdesktop_i18n_pt_br(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
+  if (std::strcmp(text, "Last known") == 0) return "Último valor";
   return text;
 }
 
@@ -4650,6 +4663,7 @@ inline const char *espdesktop_i18n_pt(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
+  if (std::strcmp(text, "Last known") == 0) return "Último valor";
   return text;
 }
 
@@ -4987,6 +5001,7 @@ inline const char *espdesktop_i18n_ro(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifică OBS";
   if (std::strcmp(text, "Resets") == 0) return "Resetare în";
+  if (std::strcmp(text, "Last known") == 0) return "Ultima valoare";
   return text;
 }
 
@@ -5333,6 +5348,7 @@ inline const char *espdesktop_i18n_ru(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(text, "Check OBS") == 0) return "Проверьте OBS";
   if (std::strcmp(text, "Resets") == 0) return "Сброс через";
+  if (std::strcmp(text, "Last known") == 0) return "Последнее значение";
   return text;
 }
 
@@ -5663,6 +5679,7 @@ inline const char *espdesktop_i18n_sk(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(text, "Check OBS") == 0) return "Skontrolujte OBS";
   if (std::strcmp(text, "Resets") == 0) return "Obnova o";
+  if (std::strcmp(text, "Last known") == 0) return "Posledné známe";
   return text;
 }
 
@@ -5997,6 +6014,7 @@ inline const char *espdesktop_i18n_sl(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(text, "Check OBS") == 0) return "Preveri OBS";
   if (std::strcmp(text, "Resets") == 0) return "Ponastavitev čez";
+  if (std::strcmp(text, "Last known") == 0) return "Zadnja vrednost";
   return text;
 }
 
@@ -6320,6 +6338,7 @@ inline const char *espdesktop_i18n_sv(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(text, "Check OBS") == 0) return "Kontrollera OBS";
   if (std::strcmp(text, "Resets") == 0) return "Återställs om";
+  if (std::strcmp(text, "Last known") == 0) return "Senast känt";
   return text;
 }
 
@@ -6658,6 +6677,7 @@ inline const char *espdesktop_i18n_tr(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS’yi kontrol edin";
   if (std::strcmp(text, "Resets") == 0) return "Sıfırlanır";
+  if (std::strcmp(text, "Last known") == 0) return "Son bilinen";
   return text;
 }
 
@@ -6999,6 +7019,7 @@ inline const char *espdesktop_i18n_uk(const char *text) {
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(text, "Check OBS") == 0) return "Перевірте OBS";
   if (std::strcmp(text, "Resets") == 0) return "Скидання через";
+  if (std::strcmp(text, "Last known") == 0) return "Останнє значення";
   return text;
 }
 
@@ -7386,6 +7407,7 @@ inline const char *espdesktop_i18n_key_en(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay not confirmed";
   if (std::strcmp(key, "obs_check") == 0) return "Check OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Resets";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Last known";
   return key;
 }
 
@@ -7736,6 +7758,7 @@ inline const char *espdesktop_i18n_key_cs(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(key, "obs_check") == 0) return "Zkontrolujte OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova za";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Poslední známé";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8072,6 +8095,7 @@ inline const char *espdesktop_i18n_key_da(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(key, "obs_check") == 0) return "Tjek OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nulstilles om";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Senest kendte";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8415,6 +8439,7 @@ inline const char *espdesktop_i18n_key_de(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(key, "obs_check") == 0) return "OBS prüfen";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset in";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Zuletzt bekannt";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8772,6 +8797,7 @@ inline const char *espdesktop_i18n_key_es(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(key, "obs_check") == 0) return "Comprueba OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Se reinicia en";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Último dato";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9132,6 +9158,7 @@ inline const char *espdesktop_i18n_key_fi(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(key, "obs_check") == 0) return "Tarkista OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nollautuu";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Viimeisin tieto";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9481,6 +9508,7 @@ inline const char *espdesktop_i18n_key_fr(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(key, "obs_check") == 0) return "Vérifier OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Réinit. dans";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Dernière valeur";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9848,6 +9876,7 @@ inline const char *espdesktop_i18n_key_he(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(key, "obs_check") == 0) return "יש לבדוק את OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "איפוס בעוד";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "ערך אחרון";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10206,6 +10235,7 @@ inline const char *espdesktop_i18n_key_hu(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(key, "obs_check") == 0) return "Ellenőrizd az OBS-t";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Visszaáll";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Utolsó ismert";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10562,6 +10592,7 @@ inline const char *espdesktop_i18n_key_it(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(key, "obs_check") == 0) return "Controlla OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Si azzera tra";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Ultimo dato";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10907,6 +10938,7 @@ inline const char *espdesktop_i18n_key_nb(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(key, "obs_check") == 0) return "Sjekk OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nullstilles om";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Sist kjent";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11249,6 +11281,7 @@ inline const char *espdesktop_i18n_key_nl(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(key, "obs_check") == 0) return "Controleer OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset over";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Laatst bekend";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11596,6 +11629,7 @@ inline const char *espdesktop_i18n_key_pl(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(key, "obs_check") == 0) return "Sprawdź OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset za";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Ostatni odczyt";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11945,6 +11979,7 @@ inline const char *espdesktop_i18n_key_pt_br(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Último valor";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12301,6 +12336,7 @@ inline const char *espdesktop_i18n_key_pt(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Último valor";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12659,6 +12695,7 @@ inline const char *espdesktop_i18n_key_ro(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(key, "obs_check") == 0) return "Verifică OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Resetare în";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Ultima valoare";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13026,6 +13063,7 @@ inline const char *espdesktop_i18n_key_ru(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(key, "obs_check") == 0) return "Проверьте OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Сброс через";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Последнее значение";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13377,6 +13415,7 @@ inline const char *espdesktop_i18n_key_sk(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(key, "obs_check") == 0) return "Skontrolujte OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova o";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Posledné známe";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13732,6 +13771,7 @@ inline const char *espdesktop_i18n_key_sl(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(key, "obs_check") == 0) return "Preveri OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Ponastavitev čez";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Zadnja vrednost";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14074,6 +14114,7 @@ inline const char *espdesktop_i18n_key_sv(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(key, "obs_check") == 0) return "Kontrollera OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Återställs om";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Senast känt";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14433,6 +14474,7 @@ inline const char *espdesktop_i18n_key_tr(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(key, "obs_check") == 0) return "OBS’yi kontrol edin";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Sıfırlanır";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Son bilinen";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14795,6 +14837,7 @@ inline const char *espdesktop_i18n_key_uk(const char *key) {
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(key, "obs_check") == 0) return "Перевірте OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Скидання через";
+  if (std::strcmp(key, "token_usage_last_known") == 0) return "Останнє значення";
   return espdesktop_i18n_key_en(key);
 }
 

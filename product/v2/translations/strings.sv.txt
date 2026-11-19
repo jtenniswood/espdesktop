@@ -391,3 +391,4 @@ obs_transitioning=Övergång pågår
 obs_replay_not_confirmed=Repris inte bekräftad
 obs_check=Kontrollera OBS
 token_usage_resets=Återställs om
+token_usage_last_known=Senast känt

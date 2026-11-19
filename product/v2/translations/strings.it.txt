@@ -391,3 +391,4 @@ obs_transitioning=Transizione in corso
 obs_replay_not_confirmed=Replay non confermato
 obs_check=Controlla OBS
 token_usage_resets=Si azzera tra
+token_usage_last_known=Ultimo dato

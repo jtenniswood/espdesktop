@@ -391,3 +391,4 @@ obs_transitioning=Overgang bezig
 obs_replay_not_confirmed=Herhaling niet bevestigd
 obs_check=Controleer OBS
 token_usage_resets=Reset over
+token_usage_last_known=Laatst bekend

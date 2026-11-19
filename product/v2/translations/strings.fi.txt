@@ -391,3 +391,4 @@ obs_transitioning=Siirtymä käynnissä
 obs_replay_not_confirmed=Uusintaa ei vahvistettu
 obs_check=Tarkista OBS
 token_usage_resets=Nollautuu
+token_usage_last_known=Viimeisin tieto
