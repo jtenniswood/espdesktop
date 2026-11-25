@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "protocol": {
     "version": 4,
     "path": "/companion/v4",
@@ -1245,6 +1245,12 @@
       "defaultIcon": "Gauge"
     },
     {
+      "id": "system",
+      "label": "Screen brightness",
+      "capability": "system_controls",
+      "defaultIcon": "Weather Sunny"
+    },
+    {
       "id": "window",
       "label": "Window Management",
       "capability": "window_actions",
@@ -1920,6 +1926,18 @@
       "label": "IP address",
       "labelKey": "ip_address",
       "unit": ""
+    }
+  ],
+  "systemActions": [
+    {
+      "id": "system.brightness_up",
+      "label": "Screen Brighter",
+      "icon": "Weather Sunny"
+    },
+    {
+      "id": "system.brightness_down",
+      "label": "Screen Dimmer",
+      "icon": "Weather Sunny Off"
     }
   ]
 }

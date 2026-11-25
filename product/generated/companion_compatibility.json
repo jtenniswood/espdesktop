@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "protocolVersion": 4,
-  "capabilityVersion": 25,
-  "contractSha256": "5ba0ecfd1b4f79f5d68e3b94ea7f3ffefb5b3c577ff341b0d4027376c8d1343b",
+  "capabilityVersion": 26,
+  "contractSha256": "fc46e886802a4bbc5492673c4e0a9a92e7ae2d4eac781a5c2a39e18cfeceebc6",
   "supportedDevices": [
     "guition-esp32-s3-4848s040"
   ],
@@ -14,5 +14,5 @@
   ],
   "releasePolicy": "coordinated",
   "savedPanelConfigVersion": 2,
-  "wireFixturesSha256": "5134d9ada3458550e831b065ffe841132d2b23c67134b18efc85d640579e6638"
+  "wireFixturesSha256": "603a23d1b5b2e31c3c3be9d6916b2401410d88600ac853662b47f45b143566eb"
 }
