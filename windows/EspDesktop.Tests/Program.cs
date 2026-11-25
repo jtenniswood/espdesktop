@@ -77,6 +77,8 @@ if (args is ["--installer-profile", var profileMode])
 VerifyLocalStore();
 VerifyAudioLevelPolicy();
 await Sta.Run(() => { VerifyFallbackAppIcons(); return true; });
+Check(SystemDisplayBrightness.SupportedLevel([0, 20, 40, 100], 38) == 40, "round brightness to a supported laptop level");
+Check(SystemDisplayBrightness.SupportedLevel([10, 30, 100], 0) == 10, "respect the laptop minimum level");
 var exerciseDesktopActions = args is ["--verify-native-windows", "--exercise-desktop-actions"];
 var verifyWindowsLock = args is ["--verify-windows-lock"];
 if (verifyWindowsLock && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
@@ -316,7 +318,11 @@ server.Map(SocketPath, async context =>
         if (seq is 9 or 10)
         {
             await Send(socket, "auth.accepted", ("capabilityVersion", 7));
-            await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
+            var oldCatalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
+            Check(oldCatalogue.GetProperty("items").EnumerateArray().All(item => BrightnessStep(Text(item, "id")) == null),
+                "older firmware does not receive brightness buttons");
+            await Send(socket, "value.set", ("controlId", BrightnessControl), ("value", 20), ("requestId", "old-brightness"));
+            await FindMessage(socket, "action.result", m => Text(m, "requestId") == "old-brightness" && Text(m, "status") == "not_allowed");
             await Send(socket, "value.set", ("controlId", CoughId), ("value", 100), ("requestId", "legacy-cough"));
             await FindMessage(socket, "action.result", m => Text(m, "requestId") == "legacy-cough" && Text(m, "status") == "not_allowed");
             if (seq == 10) reconnected.TrySetResult();
@@ -345,7 +351,7 @@ server.Map(SocketPath, async context =>
             return;
         }
         Check(seq == 8, "repair stale authentication sequence");
-        await Send(socket, "auth.accepted", ("capabilityVersion", 25));
+        await Send(socket, "auth.accepted", ("capabilityVersion", BrightnessCapabilityVersion));
 #if WINDOWS
         if (windowsBackend is not null)
         {
@@ -365,6 +371,8 @@ server.Map(SocketPath, async context =>
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
         Check(catalogue.GetProperty("items").EnumerateArray().Any(item => Text(item, "id") == FakeDesktop.ObsFader),
             "publish OBS controls alongside existing apps on connect");
+        Check(catalogue.GetProperty("items").EnumerateArray().Count(item => BrightnessStep(Text(item, "id")) != null) == 2,
+            "publish both brightness buttons");
         await FindMessage(socket, "value.state", m => Text(m, "controlId") == FakeDesktop.Speaker && UInt(m, "value") == 50);
         await FindMessage(socket, "value.state", m => Text(m, "controlId") == FakeDesktop.Mic &&
             !m.GetProperty("available").GetBoolean() && !m.TryGetProperty("noInputDevice", out _));
@@ -373,6 +381,7 @@ server.Map(SocketPath, async context =>
         foreach (var target in audioTargets)
             await FindMessage(socket, "value.state", m => Text(m, "controlId") == target && UInt(m, "value") == 50);
         await FindMessage(socket, "value.state", m => Text(m, "controlId") == FakeDesktop.ObsFader && UInt(m, "value") == 50);
+        await FindMessage(socket, "value.state", m => Text(m, "controlId") == BrightnessControl && UInt(m, "value") == 50);
         desktop.MicState = new(FakeDesktop.Mic, null, NoInputDevice: true);
         await FindMessage(socket, "value.state", m => Valid(m, "mac_to_panel", "connected") &&
             Text(m, "controlId") == FakeDesktop.Mic && !m.GetProperty("available").GetBoolean() &&
@@ -415,6 +424,12 @@ server.Map(SocketPath, async context =>
         var shortcutIndex = await FindMessage(socket, "shortcut.catalogue.page", m => UInt(m, "requestId") == 10);
         Check(Valid(shortcutIndex, "mac_to_panel", "connected") && Text(shortcutIndex, "json").Contains("windows", StringComparison.Ordinal),
             "the shortcut page reports the platform even when there are no approved apps");
+        await Send(socket, "value.set", ("controlId", BrightnessControl), ("value", 70), ("requestId", "brightness"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "brightness" && Text(m, "status") == "performed");
+        await FindMessage(socket, "value.state", m => Text(m, "controlId") == BrightnessControl && UInt(m, "value") == 70);
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", BrightnessDown), ("requestId", "dim"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "dim" && Text(m, "status") == "performed");
+        await FindMessage(socket, "value.state", m => Text(m, "controlId") == BrightnessControl && UInt(m, "value") == 60);
 
         await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "windows.test"), ("requestId", "1"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "1" && Text(m, "status") == "activated");
@@ -430,7 +445,16 @@ server.Map(SocketPath, async context =>
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 20), ("requestId", "locked-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-volume" && Text(m, "status") == "not_allowed");
         Check(desktop.SpeakerLevel == 65, "locked audio command left the level unchanged");
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", BrightnessUp), ("requestId", "locked-brighter"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-brighter" && Text(m, "status") == "not_allowed");
+        await Send(socket, "value.set", ("controlId", BrightnessControl), ("value", 20), ("requestId", "locked-brightness"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-brightness" && Text(m, "status") == "not_allowed");
+        Check(desktop.BrightnessLevel == 60, "locked brightness commands left the level unchanged");
         desktop.Locked = false;
+        desktop.BrightnessLevel = null;
+        await FindMessage(socket, "value.state", m => Text(m, "controlId") == BrightnessControl && !m.GetProperty("available").GetBoolean());
+        await Send(socket, "value.set", ("controlId", BrightnessControl), ("value", 20), ("requestId", "unavailable-brightness"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "unavailable-brightness" && Text(m, "status") == "not_allowed");
 
         await Send(socket, "app_icon.request", ("appId", "windows.test"));
         var icon = await FindMessage(socket, "app_icon.begin", _ => true);
@@ -495,7 +519,7 @@ if (native is not null)
 #endif
 Check(!desktop.CoughActive, "ending the connection releases its cough hold");
 Check(desktop.Actions == 1 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
-Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio dispatch, lock enforcement and icon transfer tests.");
+Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio and brightness dispatch, lock enforcement and icon transfer tests.");
 await VerifyUpdateRequired();
 await VerifyAddressRecovery();
 await VerifyPairingSaveFailure();
@@ -1487,8 +1511,10 @@ sealed class FakeDesktop : IDesktop
     public bool Locked { get; set; }
     public int Actions { get; private set; }
     public int SpeakerLevel { get; private set; } = 50;
+    public int? BrightnessLevel { get; set; } = 50;
     public (bool Locked, bool? DisplayAwake) SessionState => (Locked, true);
-    public IReadOnlyList<CatalogueItem> Catalogue() => [new("windows.test", "Test app")];
+    public IReadOnlyList<CatalogueItem> Catalogue() =>
+        [new("windows.test", "Test app"), new(BrightnessUp, "Screen Brighter"), new(BrightnessDown, "Screen Dimmer")];
     public IEnumerable<CatalogueItem> ObsCatalogue(uint capability) => capability >= 14 ? [new(ObsFader, "Desk mic")] : [];
     public Task<bool> SetObsValue(string id, int value, object owner, CancellationToken token)
     {
@@ -1503,11 +1529,22 @@ sealed class FakeDesktop : IDesktop
         : (null, true);
     public string[] Focused(IReadOnlyDictionary<string, Uri> urls) => [];
     public byte[] AppIcon(string appId, int side) => new byte[side * side * 3];
-    public Task<string> Invoke(JsonElement message, CancellationToken token) { Actions++; return Task.FromResult("activated"); }
+    public Task<string> Invoke(JsonElement message, CancellationToken token)
+    {
+        if (BrightnessStep(Text(message, "actionId")) is { } step)
+        {
+            if (BrightnessLevel is not int current) return Task.FromResult("not_allowed");
+            BrightnessLevel = Math.Clamp(current + step, 0, 100);
+            return Task.FromResult("performed");
+        }
+        Actions++;
+        return Task.FromResult("activated");
+    }
     public bool SetValue(string id, int value)
     {
         switch (id)
         {
+            case BrightnessControl when BrightnessLevel.HasValue: BrightnessLevel = value; return true;
             case Speaker: SpeakerLevel = value; return true;
             case AppVolume when AppPlaying: appLevel = value; return true;
             case InputLevel: inputLevel = value; return true;
@@ -1525,7 +1562,7 @@ sealed class FakeDesktop : IDesktop
         coughSession = session;
         return true;
     }
-    public IEnumerable<AudioValue> Values()
+    public IEnumerable<AudioValue> Values(bool includeBrightness)
     {
         yield return new(Speaker, SpeakerLevel);
         yield return MicState;
@@ -1533,6 +1570,7 @@ sealed class FakeDesktop : IDesktop
         if (AppPlaying) yield return new(AppVolume, appLevel);
         yield return new(InputLevel, inputLevel);
         yield return new(ObsFader, obsLevel);
+        if (includeBrightness) yield return new(BrightnessControl, BrightnessLevel);
     }
     public Dictionary<string, object?> Metrics(uint generation) => Message("system_metrics", ("generation", generation), ("available", false));
 }
