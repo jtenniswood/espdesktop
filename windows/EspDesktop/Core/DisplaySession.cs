@@ -33,7 +33,7 @@ internal interface IDesktop
     bool SetCoughValue(int value, object session);
     Task<bool> SetObsValue(string id, int value, object owner, CancellationToken token) => Task.FromResult(false);
     void AbandonObsHolds(object owner) { }
-    IEnumerable<AudioValue> Values();
+    IEnumerable<AudioValue> Values(bool includeBrightness);
     Dictionary<string, object?> Metrics(uint generation);
 }
 
@@ -220,6 +220,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 
     private sealed class Connected(Link link, IDesktop desktop, uint capabilityVersion, CancellationToken token)
     {
+        private bool SupportsBrightness => capabilityVersion >= BrightnessCapabilityVersion;
         private uint catalogueGeneration, definitionGeneration, metricGeneration, iconGeneration;
         private int revision = -1, obsRevision = -1;
         private string zone = "";
@@ -305,7 +306,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             if (capabilityVersion >= 18 && desktop.SupportsObs) capabilities.Add("obs_brb");
             if (!obsOnly) await Send("capabilities", ("values", capabilities));
             var obsCatalogue = desktop.ObsCatalogue(capabilityVersion);
-            var entries = (obsOnly ? obsCatalogue : desktop.Catalogue().Concat(obsCatalogue)).Where(item => SupportsAudioValue(item.Id)).Select(item =>
+            var entries = (obsOnly ? obsCatalogue : desktop.Catalogue().Concat(obsCatalogue))
+                .Where(item => SupportsControl(item.Id) && (SupportsBrightness || BrightnessStep(item.Id) is null))
+                .Select(item =>
             {
                 var fields = new Dictionary<string, object?> { ["id"] = item.Id, ["label"] = CatalogueLabel(item.Label) };
                 if (item.ObsState != null) fields["obsState"] = item.ObsState;
@@ -336,7 +339,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             }
         }
 
-        private bool SupportsAudioValue(string id) =>
+        private bool SupportsControl(string id) =>
+            (id != BrightnessControl || SupportsBrightness) &&
             (id != CoughId || capabilityVersion >= CoughVersion) &&
             (!id.StartsWith(AppVolumePrefix, StringComparison.Ordinal) || capabilityVersion >= 10) &&
             (!id.StartsWith(InputLevelPrefix, StringComparison.Ordinal) || capabilityVersion >= 12) &&
@@ -345,7 +349,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 
         private async Task Publish(bool fastOnly)
         {
-            var currentValues = desktop.Values().Where(pair => SupportsAudioValue(pair.Id))
+            var currentValues = desktop.Values(SupportsBrightness).Where(pair => SupportsControl(pair.Id))
                 .ToDictionary(state => state.Id, StringComparer.Ordinal);
             if (revision != desktop.CatalogueRevision) await Catalogue();
             else if (obsRevision != desktop.ObsCatalogueRevision && capabilityVersion >= 13)
@@ -420,7 +424,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     break;
                 case "action.invoke":
                     var action = Text(m, "actionId");
-                    if ((action.StartsWith("obs.", StringComparison.Ordinal) && capabilityVersion < 13) ||
+                    if ((!SupportsBrightness && BrightnessStep(action) is not null) ||
+                        (action.StartsWith("obs.", StringComparison.Ordinal) && capabilityVersion < 13) ||
                         (action.StartsWith("obs.output.", StringComparison.Ordinal) && capabilityVersion < 17) ||
                         (action.StartsWith("obs.brb.", StringComparison.Ordinal) && capabilityVersion < 18) ||
                         (action.StartsWith("obs.target.", StringComparison.Ordinal) && capabilityVersion < 19) ||
@@ -429,13 +434,14 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                         await Send("action.result", ("requestId", Text(m, "requestId")), ("status", "not_allowed"));
                         break;
                     }
-                    await Send("action.result", ("requestId", Text(m, "requestId")),
-                        ("status", desktop.SessionState.Locked ? "not_allowed" : await desktop.Invoke(m, token)));
+                    var result = desktop.SessionState.Locked ? "not_allowed" : await desktop.Invoke(m, token);
+                    if (result == "performed" && BrightnessStep(action) is not null) dirtyAudioValues.Add(BrightnessControl);
+                    await Send("action.result", ("requestId", Text(m, "requestId")), ("status", result));
                     break;
                 case "value.set":
                     var id = Text(m, "controlId");
                     var value = (int)UInt(m, "value");
-                    var changed = SupportsAudioValue(id) && (id == CoughId
+                    var changed = SupportsControl(id) && (id == CoughId
                         ? desktop.SetCoughValue(value, this)
                         : !desktop.SessionState.Locked && (id.StartsWith("obs.", StringComparison.Ordinal)
                             ? await desktop.SetObsValue(id, value, this, token)
