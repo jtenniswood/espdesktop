@@ -2623,6 +2623,7 @@ export function registerCompanionCardTypes(
         ["companion_obs_output", "Output Controls", "obs_output"],
         ["companion_apple_shortcut", "Run a shortcut", "apple_shortcut"],
         ["companion_window", "Window Management", "window"],
+        ["companion_stats", "Stats", "stats"],
     ];
     companionPickerDefinitions.forEach(function (definition) {
         const key = definition[0];
