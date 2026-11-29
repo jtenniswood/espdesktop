@@ -121,11 +121,11 @@ class PanelDiagnosticsHandler final : public esphome::web_server_idf::AsyncWebHa
       }
       benchmark["workload_copied_bytes"] =
           s3_display_benchmark.workload_copied_bytes.load(std::memory_order_relaxed);
-#if defined(ESPDESKTOP_S3_DEFER_FRAME_COPIES) && defined(ESPDESKTOP_S3_COPY_DIRTY_REGIONS)
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES && ESPDESKTOP_S3_COPY_DIRTY_REGIONS
       benchmark["frame_copy_strategy"] = "combined";
-#elif defined(ESPDESKTOP_S3_DEFER_FRAME_COPIES)
+#elif ESPDESKTOP_S3_DEFER_FRAME_COPIES
       benchmark["frame_copy_strategy"] = "deferred";
-#elif defined(ESPDESKTOP_S3_COPY_DIRTY_REGIONS)
+#elif ESPDESKTOP_S3_COPY_DIRTY_REGIONS
       benchmark["frame_copy_strategy"] = "regions";
 #else
       benchmark["frame_copy_strategy"] = "bounding_rectangle";

@@ -3,19 +3,10 @@
 #ifdef ESPDESKTOP_S3_DISPLAY_BENCHMARK
 #include <lvgl.h>
 #include "esphome/components/espdesktop/s3_display_benchmark.h"
+#include "esphome/components/espdesktop/s3_touch_refresh.h"
 #include "esphome/components/lvgl/lvgl_esphome.h"
 
 namespace espdesktop {
-
-#ifdef ESPDESKTOP_S3_PRIORITIZE_TOUCH
-inline void prioritize_s3_touch(esphome::lvgl::LVTouchListener *listener) {
-  auto *input = listener->get_drv();
-  // Run input and redraw at the next LVGL loop without raising their idle rates.
-  // The input timer is created after the display timer, so LVGL visits it first.
-  lv_timer_ready(lv_indev_get_read_timer(input));
-  lv_timer_ready(lv_display_get_refr_timer(lv_indev_get_display(input)));
-}
-#endif
 
 // Benches LVGL and real scan-out using private tiles that cannot invoke actions.
 class S3RenderWorkload {
@@ -92,7 +83,7 @@ class S3RenderWorkload {
     if (this->pointer_down_) {
       this->page_release_us_ = esp_timer_get_time();
       this->pointer_->release();
-#ifdef ESPDESKTOP_S3_PRIORITIZE_TOUCH
+#if ESPDESKTOP_S3_PRIORITIZE_TOUCH
       prioritize_s3_touch(this->pointer_);
 #endif
       this->pointer_down_ = false;
@@ -111,7 +102,7 @@ class S3RenderWorkload {
     point.state = esphome::touchscreen::STATE_PRESSED;
     s3_display_benchmark.touch(true);
     this->pointer_->update({point});
-#ifdef ESPDESKTOP_S3_PRIORITIZE_TOUCH
+#if ESPDESKTOP_S3_PRIORITIZE_TOUCH
     prioritize_s3_touch(this->pointer_);
 #endif
     this->pointer_down_ = true;

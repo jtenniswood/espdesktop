@@ -1,13 +1,13 @@
 #pragma once
 
 #include <algorithm>
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
 #include <array>
 #endif
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
 #include <bitset>
 #endif
 
@@ -23,12 +23,12 @@ class FrameBufferPair {
     this->width_ = width;
     this->height_ = height;
     this->dirty_ = false;
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     this->stale_ = {};
     this->overwritten_.reset();
     this->copied_bytes_ = 0;
 #endif
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
     this->region_count_ = 0;
     this->region_pixels_ = 0;
 #endif
@@ -45,7 +45,7 @@ class FrameBufferPair {
         x > this->width_ || width > this->width_ - x ||
         y > this->height_ || height > this->height_ - y ||
         x_offset < 0 || y_offset < 0 || x_pad < 0) return false;
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     if (width == this->width_ && this->height_ <= static_cast<int>(this->overwritten_.size())) {
       for (int row = y; row < y + height; ++row) this->overwritten_.set(row);
     } else {
@@ -71,7 +71,7 @@ class FrameBufferPair {
       this->bottom_ = std::max(this->bottom_, y + height);
     }
     this->dirty_ = true;
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
     if (this->region_count_ < this->regions_.size()) {
       this->regions_[this->region_count_++] = {x, y, x + width, y + height};
       this->region_pixels_ += static_cast<size_t>(width) * height;
@@ -84,7 +84,7 @@ class FrameBufferPair {
 
   // Restore any pixels from the previous frame that the next one still needs.
   void prepare() {
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     for (int row = this->stale_.top; row < this->stale_.bottom; ++row) {
       if (this->height_ <= static_cast<int>(this->overwritten_.size()) && this->overwritten_[row]) continue;
       this->copy_(this->stale_.left, row, this->stale_.right, row + 1);
@@ -101,11 +101,11 @@ class FrameBufferPair {
     if (!this->dirty_) return 0;
     std::swap(this->front_, this->back_);
     this->dirty_ = false;
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     const auto copied_bytes = this->copied_bytes_;
     this->copied_bytes_ = 0;
     const bool defer =
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
         this->overwritten_.count() == static_cast<size_t>(this->height_);
 #else
         true;
@@ -113,7 +113,7 @@ class FrameBufferPair {
     this->overwritten_.reset();
     if (defer) {
       this->stale_ = {this->left_, this->top_, this->right_, this->bottom_};
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
       this->region_count_ = 0;
       this->region_pixels_ = 0;
 #endif
@@ -129,7 +129,7 @@ class FrameBufferPair {
   size_t copy_current_() {
     const size_t bounding_pixels = static_cast<size_t>(this->right_ - this->left_) *
                                    (this->bottom_ - this->top_);
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
     const auto region_count = this->region_count_;
     const auto region_pixels = this->region_pixels_;
     this->region_count_ = 0;
@@ -154,7 +154,7 @@ class FrameBufferPair {
     }
   }
 
-#ifdef ESPDESKTOP_S3_COPY_DIRTY_REGIONS
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
   struct Region {
     int left, top, right, bottom;
   };
@@ -162,7 +162,7 @@ class FrameBufferPair {
   size_t region_count_ = 0;
   size_t region_pixels_ = 0;
 #endif
-#ifdef ESPDESKTOP_S3_DEFER_FRAME_COPIES
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
   struct Damage {
     int left = 0, top = 0, right = 0, bottom = 0;
   };

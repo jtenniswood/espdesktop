@@ -1,8 +1,11 @@
-# Instrumented reference for comparison with the async scan-out profile.
+# Instrumented reference using the previous bounding-rectangle copy strategy.
 packages:
   factory: !include guition-esp32-s3-4848s040.factory.yaml
 
 substitutions:
+  s3_copy_dirty_regions: "0"
+  s3_defer_frame_copies: "0"
+  s3_prioritize_touch: "0"
   s3_run_render_workload: "false"
   s3_run_page_workload: "false"
   s3_run_mixed_workload: "false"

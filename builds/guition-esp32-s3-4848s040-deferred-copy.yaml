@@ -2,6 +2,5 @@
 packages:
   benchmark: !include guition-esp32-s3-4848s040-benchmark.yaml
 
-esphome:
-  build_flags:
-    - "-DESPDESKTOP_S3_DEFER_FRAME_COPIES"
+substitutions:
+  s3_defer_frame_copies: "1"

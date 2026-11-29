@@ -1,8 +1,7 @@
-# Opt-in synchronous profile that defers copies only after complete redraws.
+# Instrumented version of the standard S3 profile for comparison with the reference.
 packages:
   deferred: !include guition-esp32-s3-4848s040-deferred-copy.yaml
 
-esphome:
-  build_flags:
-    - "-DESPDESKTOP_S3_COPY_DIRTY_REGIONS"
-    - "-DESPDESKTOP_S3_PRIORITIZE_TOUCH"
+substitutions:
+  s3_copy_dirty_regions: "1"
+  s3_prioritize_touch: "1"

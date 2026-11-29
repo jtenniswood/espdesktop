@@ -164,11 +164,12 @@ Use the same tile and page workload flags when comparing it with the
 synchronous reference. Compare copy bytes as well as device-loop p95:
 any remaining copy moves earlier in the next frame.
 
-The opt-in `guition-esp32-s3-4848s040-combined-copy.yaml` profile defers
+The standard 4-inch S3 firmware defers
 the copy after a confirmed full-screen replacement and uses changed
 rectangles after partial redraws. Touch-down and release make the input
 and redraw timers due on the next LVGL loop. The normal timer periods
-still apply between touches. The pointer workload uses the same timing.
+still apply between touches. The `guition-esp32-s3-4848s040-combined-copy.yaml`
+profile adds instrumentation and the optional workload to those defaults.
 Add `-s s3_run_mixed_workload true` to the
 reference and candidate compile commands to change pages every fourth
 event and update two tiles between page changes. Check the workload is
