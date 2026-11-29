@@ -166,7 +166,10 @@ any remaining copy moves earlier in the next frame.
 
 The opt-in `guition-esp32-s3-4848s040-combined-copy.yaml` profile defers
 the copy after a confirmed full-screen replacement and uses changed
-rectangles after partial redraws. Add `-s s3_run_mixed_workload true` to the
+rectangles after partial redraws. Touch-down and release make the input
+and redraw timers due on the next LVGL loop. The normal timer periods
+still apply between touches. The pointer workload uses the same timing.
+Add `-s s3_run_mixed_workload true` to the
 reference and candidate compile commands to change pages every fourth
 event and update two tiles between page changes. Check the workload is
 reported as `mixed` and compare its 200 samples to the synchronous reference.

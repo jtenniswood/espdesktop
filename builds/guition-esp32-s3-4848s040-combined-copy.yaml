@@ -5,3 +5,4 @@ packages:
 esphome:
   build_flags:
     - "-DESPDESKTOP_S3_COPY_DIRTY_REGIONS"
+    - "-DESPDESKTOP_S3_PRIORITIZE_TOUCH"

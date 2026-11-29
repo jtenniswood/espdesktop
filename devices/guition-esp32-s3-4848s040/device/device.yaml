@@ -355,7 +355,15 @@ touchscreen:
           #ifdef ESPDESKTOP_S3_DISPLAY_BENCHMARK
           id(my_display).record_benchmark_touch();
           #endif
+          #ifdef ESPDESKTOP_S3_PRIORITIZE_TOUCH
+          espdesktop::prioritize_s3_touch(id(s3_lvgl_touch_listener));
+          #endif
       - script.execute: screensaver_wake
+    on_release:
+      - lambda: |-
+          #ifdef ESPDESKTOP_S3_PRIORITIZE_TOUCH
+          espdesktop::prioritize_s3_touch(id(s3_lvgl_touch_listener));
+          #endif
 
 # ---------------------------------------------------------------------------
 # Display (4" 480x480 MIPI RGB panel)
