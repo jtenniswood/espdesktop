@@ -99,9 +99,21 @@
     "purpose": "Gives the 7-inch V3 firmware capacity for up to 28 slots during grid trials.",
     "remove_when": "Grid slot capacity is generated from device profile data."
   },
+  "ESPDESKTOP_S3_COPY_DIRTY_REGIONS=${s3_copy_dirty_regions}": {
+    "purpose": "Copies changed rectangles between the S3 RGB frame buffers. The reference build uses one bounding rectangle.",
+    "remove_when": "The comparison profiles no longer need to select frame-copy strategies separately."
+  },
+  "ESPDESKTOP_S3_DEFER_FRAME_COPIES=${s3_defer_frame_copies}": {
+    "purpose": "Skips copying S3 frame buffer rows that the next redraw replaces.",
+    "remove_when": "The comparison profiles no longer need to select deferred copying separately."
+  },
   "ESPDESKTOP_S3_DISPLAY_RESET_TEST": {
     "purpose": "Enables the S3 development build’s display capture, resync, and LCD reset diagnostics.",
     "remove_when": "The shifted-image investigation is complete and the diagnostic page is removed."
+  },
+  "ESPDESKTOP_S3_PRIORITIZE_TOUCH=${s3_prioritize_touch}": {
+    "purpose": "Makes the input and redraw timers due when the S3 touchscreen reports a press or release.",
+    "remove_when": "The comparison profiles no longer need to select touch scheduling separately."
   },
   "LV_USE_BIDI=1": {
     "purpose": "Enables LVGL bidirectional text ordering for right-to-left scripts such as Hebrew and Arabic.",
