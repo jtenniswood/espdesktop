@@ -1,0 +1,7 @@
+# Instrumented version of the standard S3 profile for comparison with the reference.
+packages:
+  deferred: !include guition-esp32-s3-4848s040-deferred-copy.yaml
+
+substitutions:
+  s3_copy_dirty_regions: "1"
+  s3_prioritize_touch: "1"

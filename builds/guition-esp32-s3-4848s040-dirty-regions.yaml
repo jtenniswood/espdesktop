@@ -1,0 +1,6 @@
+# Opt-in comparison image using synchronous presentation and smaller frame copies.
+packages:
+  benchmark: !include guition-esp32-s3-4848s040-benchmark.yaml
+
+substitutions:
+  s3_copy_dirty_regions: "1"

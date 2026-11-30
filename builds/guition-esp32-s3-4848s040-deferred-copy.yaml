@@ -1,0 +1,6 @@
+# Opt-in synchronous comparison that avoids copying rows the next frame replaces.
+packages:
+  benchmark: !include guition-esp32-s3-4848s040-benchmark.yaml
+
+substitutions:
+  s3_defer_frame_copies: "1"
