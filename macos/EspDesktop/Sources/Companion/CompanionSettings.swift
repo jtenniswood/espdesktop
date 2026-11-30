@@ -699,6 +699,7 @@ struct CompanionSettings: View {
                         }
                         Button("Continue", action: requestPairingCode)
                             .buttonStyle(.borderedProminent)
+                            .tint(.blue)
                             .disabled(!canRequestPairingCode)
                     }
                 case .code:
