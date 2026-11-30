@@ -422,22 +422,66 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             if (SHCreateItemFromParsingName(path, 0, in iid, out factory) < 0 || factory.GetImage(new SizeNative(side, side), 4, out bitmap) < 0)
                 return null;
             var source = Imaging.CreateBitmapSourceFromHBitmap(bitmap, 0, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(side, side));
-            var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-            var pixels = new byte[side * side * 4];
-            converted.CopyPixels(pixels, side * 4, 0);
-            var result = new byte[side * side * 3];
-            for (int i = 0; i < side * side; i++)
-            {
-                var alpha = pixels[4 * i + 3];
-                var color = alpha == 0 ? 0x2945 : (pixels[4 * i + 2] >> 3) << 11 | (pixels[4 * i + 1] >> 2) << 5 | pixels[4 * i] >> 3;
-                result[2 * i] = (byte)color;
-                result[2 * i + 1] = (byte)(color >> 8);
-                result[side * side * 2 + i] = alpha;
-            }
-            return result;
+            return EncodeAppIcon(source, side);
         }
         catch (Exception e) when (IsShellFailure(e)) { return null; }
         finally { if (bitmap != 0) _ = DeleteObject(bitmap); Com.Release(factory); }
+    }
+
+    internal static byte[] EncodeAppIcon(BitmapSource source, int side)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var pixels = new byte[side * side * 4];
+        converted.CopyPixels(pixels, side * 4, 0);
+        EnlargeSmallAppIcon(converted, pixels, side);
+
+        var result = new byte[side * side * 3];
+        for (int i = 0; i < side * side; i++)
+        {
+            var alpha = pixels[4 * i + 3];
+            var color = alpha == 0 ? 0x2945 : (pixels[4 * i + 2] >> 3) << 11 | (pixels[4 * i + 1] >> 2) << 5 | pixels[4 * i] >> 3;
+            result[2 * i] = (byte)color;
+            result[2 * i + 1] = (byte)(color >> 8);
+            result[side * side * 2 + i] = alpha;
+        }
+        return result;
+    }
+
+    private static void EnlargeSmallAppIcon(BitmapSource source, byte[] pixels, int side)
+    {
+        int left = side, top = side, right = -1, bottom = -1;
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                if (pixels[(y * side + x) * 4 + 3] == 0) continue;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+                top = Math.Min(top, y);
+                bottom = y;
+            }
+        }
+        if (right < left) return;
+
+        int width = right - left + 1, height = bottom - top + 1;
+        int longest = Math.Max(width, height);
+        // Windows can return a full-size canvas with a small fallback icon
+        // in its centre. Leave the margins of normal-size artwork intact.
+        if (longest > side / 2) return;
+
+        var cropped = new CroppedBitmap(source, new Int32Rect(left, top, width, height));
+        var premultiplied = new FormatConvertedBitmap(cropped, PixelFormats.Pbgra32, null, 0);
+        double scale = (double)side / longest;
+        var scaled = new TransformedBitmap(premultiplied, new ScaleTransform(scale, scale));
+        var straightAlpha = new FormatConvertedBitmap(scaled, PixelFormats.Bgra32, null, 0);
+        int stride = scaled.PixelWidth * 4;
+        var enlarged = new byte[stride * scaled.PixelHeight];
+        straightAlpha.CopyPixels(enlarged, stride, 0);
+        int xOffset = (side - scaled.PixelWidth) / 2;
+        int yOffset = (side - scaled.PixelHeight) / 2;
+        Array.Clear(pixels);
+        for (int y = 0; y < scaled.PixelHeight; y++)
+            Array.Copy(enlarged, y * stride, pixels, ((y + yOffset) * side + xOffset) * 4, stride);
     }
 
     public Task<bool> SetObsValue(string id, int value, object owner, CancellationToken token) =>
