@@ -25,6 +25,17 @@ esphome:
             companion_runtime_service().show_pairing_code_handler = [] {
               id(button_setup_show_pairing_code).execute();
             };
+            companion_runtime_service().pairing_dismissed_handler = [] {
+              auto &app = id(espdesktop_app);
+              if (!id(button_order).state.empty() || screen_lock_enabled() ||
+                  app.display().takeover_active(espdesktop::DisplayTakeoverKind::CRITICAL)) return;
+              // Keep the current setup instructions if the pairing screen was opened over them.
+              if (lv_scr_act() == id(button_setup_page)->obj) {
+                id(button_setup_text_refresh).execute();
+              } else if (lv_scr_act() == id(main_page)->obj || app.display_lifecycle().blank_page_active()) {
+                id(navigate_after_api).execute();
+              }
+            };
 
 lvgl:
   pages:
