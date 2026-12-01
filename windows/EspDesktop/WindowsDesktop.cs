@@ -81,13 +81,14 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         Changed();
     }
 
-    // The panel caps its picker while keeping icons eligible for configured cards.
-    public IReadOnlyList<CatalogueItem> Catalogue() =>
-        settings.Folders.Select(f => new CatalogueItem(f.Id, CatalogueLabel(f.Label)))
+    private static readonly CatalogueItem[] BrightnessActions =
+        [new(BrightnessUp, "Screen Brighter"), new(BrightnessDown, "Screen Dimmer")];
+
+    // Keep brightness buttons within the panel's catalogue limit even with many approved items.
+    public IReadOnlyList<CatalogueItem> Catalogue() => BrightnessActions
+        .Concat(settings.Folders.Select(f => new CatalogueItem(f.Id, CatalogueLabel(f.Label))))
         .Concat(apps.Where(Allowed).Select(a => new CatalogueItem(a.Id, CatalogueLabel(a.Name))))
-        .Concat(audioInputs)
-        .Append(new CatalogueItem(BrightnessUp, "Screen Brighter"))
-        .Append(new CatalogueItem(BrightnessDown, "Screen Dimmer")).ToArray();
+        .Concat(audioInputs).ToArray();
 
     private const int StarterSize = 7;
     private const int ShortcutPageSize = 24;
