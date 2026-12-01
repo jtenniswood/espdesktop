@@ -211,12 +211,12 @@ def verify_recovery_slug(base_url: str, slug: str, expected_version: str) -> Non
     assert_url_non_empty(urljoin(url, expected_path))
 
 
-def load_slugs(path: Path) -> list[str]:
+def load_slugs(path: Path, *, include_ota_only: bool = False) -> list[str]:
     data = json.loads(path.read_text(encoding="utf-8"))
     devices = data.get("devices")
     if not isinstance(devices, dict) or not devices:
         raise PublicFirmwareError(f"{path} must contain a non-empty devices object")
-    released = load_firmware_release_devices()
+    released = load_firmware_release_devices() if include_ota_only else load_release_devices()
     unknown = set(released) - devices.keys()
     if unknown:
         raise PublicFirmwareError(f"Unknown release device(s): {sorted(unknown)}")
@@ -343,7 +343,8 @@ def write_recovery_manifest(directory: Path, slug: str) -> None:
 
 
 def self_test() -> None:
-    assert load_slugs(DEFAULT_MANIFEST) == sorted(load_firmware_release_devices())
+    assert load_slugs(DEFAULT_MANIFEST) == sorted(load_release_devices())
+    assert load_slugs(DEFAULT_MANIFEST, include_ota_only=True) == sorted(load_firmware_release_devices())
     with TemporaryDirectory() as tmp:
         base = Path(tmp)
         write_manifest(base / "firmware" / "required-panel", "required-panel")
@@ -421,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if not args.base_url:
                 raise PublicFirmwareError("--base-url is required unless --self-test is used")
-            slugs = args.slugs or load_slugs(Path(args.manifest))
+            slugs = args.slugs or load_slugs(Path(args.manifest), include_ota_only=True)
             recovery_slugs = load_recovery_slugs(Path(args.manifest))
             verify_public_firmware(
                 args.base_url,
