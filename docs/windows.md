@@ -27,6 +27,10 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+## Show your PC’s system stats
+
+After pairing, use [Companion → Stats](/features/adding-a-card#show-system-stats) in the display editor to show live processor, memory, storage, network, IP address, or battery readings on Home or inside a folder.
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.
