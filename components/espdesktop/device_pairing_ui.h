@@ -226,7 +226,11 @@ inline void device_pairing_show(const lv_font_t *text_font, const lv_font_t *tit
 
   auto *done = device_pairing_button(shell.panel, espdesktop_i18n("Done"),
       content_width, button_height * 3, button_height, text_font);
-  bind_immediate_button_action(done, [](lv_event_t *) { control_modal_close_nested_menu(); }, nullptr);
+  bind_immediate_button_action(done, [](lv_event_t *) {
+    control_modal_close_nested_menu();
+    if (device_pairing_snapshot().paired) return;
+    if (auto handler = companion_runtime_service().pairing_dismissed_handler) handler();
+  }, nullptr);
   device_pairing_refresh();
 }
 
