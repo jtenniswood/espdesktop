@@ -241,6 +241,7 @@ if (exerciseDesktopActions)
         server.MapGet(page.Path, page.Visit);
 #endif
 var secret = RandomNumberGenerator.GetBytes(32);
+var replacementSecret = RandomNumberGenerator.GetBytes(32);
 var checks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var authorizedRequests = 0;
@@ -257,13 +258,29 @@ server.Map(SocketPath, async context =>
         var first = await Receive(socket);
         if (Text(first, "type") == "pair.request")
         {
-            Check(Text(first, "code") == "ABCD-EFGH", "pairing code");
-            await Send(socket, "pair.accepted", ("credential", Convert.ToHexStringLower(secret)));
+            var code = Text(first, "code");
+            Check(code is "ABCD-EFGH" or "WXYZ", "pairing code");
+            await Send(socket, "pair.accepted",
+                ("credential", Convert.ToHexStringLower(code == "WXYZ" ? replacementSecret : secret)));
             return;
         }
         Check(Valid(first, "mac_to_panel", "authenticating"), "valid authentication");
         var seq = UInt(first, "sequence");
-        Check(Text(first, "signature") == Sign(secret, seq, Text(first, "nonce")), "auth HMAC");
+        var nonce = Text(first, "nonce");
+        var signature = Text(first, "signature");
+        if (seq == 15)
+        {
+            await Send(socket, "error", ("code", "authentication_failed"));
+            return;
+        }
+        if (seq == 1 && signature == Sign(replacementSecret, seq, nonce))
+        {
+            await Send(socket, "auth.accepted", ("capabilityVersion", 1));
+            await FindMessage(socket, "focus.changed", _ => true);
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+            return;
+        }
+        Check(signature == Sign(secret, seq, nonce), "auth HMAC");
         Interlocked.Increment(ref authenticated);
         if (seq == 1)
         {
@@ -457,6 +474,16 @@ await VerifyAddressRecovery();
 await VerifyPairingSaveFailure();
 await VerifyPairingPrompts();
 await VerifyMultipleDisplayConnections();
+try
+{
+    await DisplaySession.PairAsync(address, "WXYZ", lifetime.Token, expectedFingerprint: new('0', 64));
+    throw new InvalidOperationException("Re-pairing must reject an unexpected certificate.");
+}
+catch (SessionException e) when (e.Message.Contains("different display", StringComparison.Ordinal)) { }
+#if WINDOWS
+await NativeWindowsDesktop.VerifyRePairing(pairing with { Sequence = 14, DisplayName = "Desk display" },
+    replacementSecret, lifetime.Token);
+#endif
 await ObsChecks.Run();
 
 async Task VerifyPairingPrompts()
