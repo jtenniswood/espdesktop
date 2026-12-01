@@ -79,13 +79,14 @@ Version: {version}
 Architecture: all
 Maintainer: jdnla <jdnla@users.noreply.github.com>
 Installed-Size: {directory_size_kib(stage)}
-Depends: python3 (>= 3.10), python3-pyqt6
+Depends: python3 (>= 3.10), python3-pyqt6, libglib2.0-bin
+Recommends: qt6-wayland
 Section: utils
 Priority: optional
 Homepage: https://espdesktop.com
 Description: Linux companion for EspDesktop displays
- Control an EspDesktop touchscreen from this KDE Plasma desktop: pair with the
- display, launch and switch applications, open folders and websites, lock the
+ Control an EspDesktop touchscreen from your Linux desktop: pair with the
+ display, launch applications, open folders and websites, lock the
  session, and expose Home Assistant actions.
 """
     debian = stage / "DEBIAN"

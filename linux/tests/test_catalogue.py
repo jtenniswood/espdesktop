@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -44,6 +46,24 @@ class DesktopFileTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary:
                 path = Path(temporary) / "hidden.desktop"
                 path.write_text(DESKTOP_ENTRY.replace("Categories=", f"{key}=true\nCategories="), encoding="utf-8")
+                self.assertIsNone(_parse_desktop_file(path, path.name, set()))
+
+    def test_desktop_visibility_uses_session_order(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sample.desktop"
+            path.write_text(DESKTOP_ENTRY + "OnlyShowIn=GNOME;\nNotShowIn=ubuntu;\n", encoding="utf-8")
+            for desktop, visible in (("ubuntu:GNOME", False), ("GNOME:ubuntu", True), ("KDE", False)):
+                with self.subTest(desktop=desktop), patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}):
+                    app = _parse_desktop_file(path, path.name, set())
+                    self.assertEqual(app is not None, visible)
+
+    def test_ubuntu_and_kde_menu_entries_follow_the_current_session(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sample.desktop"
+            path.write_text(DESKTOP_ENTRY + "OnlyShowIn=ubuntu;GNOME;\nNotShowIn=KDE;\n", encoding="utf-8")
+            with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}):
+                self.assertIsNotNone(_parse_desktop_file(path, path.name, set()))
+            with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "KDE"}):
                 self.assertIsNone(_parse_desktop_file(path, path.name, set()))
 
     def test_duplicate_ids_are_skipped(self) -> None:

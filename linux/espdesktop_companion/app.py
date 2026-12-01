@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QLockFile, QProcess, QStandardPaths, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from . import __version__, updates
 from .client import CompanionClient
@@ -22,7 +22,7 @@ LOCK_NAME = "espdesktop-companion.lock"
 
 
 def _parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
-    parser = argparse.ArgumentParser(description="EspDesktop companion for KDE Plasma")
+    parser = argparse.ArgumentParser(description="EspDesktop companion for Linux")
     parser.add_argument(
         "--version",
         action="version",
@@ -112,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("EspDesktop Companion")
     app.setApplicationDisplayName("EspDesktop Companion")
     app.setOrganizationName("EspDesktop")
+    app.setDesktopFileName("espdesktop-companion")
 
     cache = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation)
     cache_path = Path(cache)
@@ -138,8 +139,8 @@ def main(argv: list[str] | None = None) -> int:
             QMessageBox.information(
                 None,
                 "EspDesktop Companion",
-                "EspDesktop Companion is already running. Use its tray icon to open settings, "
-                "or run again with --replace to update it.",
+                "EspDesktop Companion is already running. Use its window or tray icon to open "
+                "settings, or run again with --replace to update it.",
             )
             return 0
 
@@ -199,7 +200,10 @@ def main(argv: list[str] | None = None) -> int:
 
     client.start()
     if args.background and config.pairing is not None:
-        window.hide()
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            window.hide()
+        else:
+            window.showMinimized()
     else:
         window.show()
 

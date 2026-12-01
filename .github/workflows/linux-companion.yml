@@ -1,0 +1,45 @@
+name: Linux Companion
+
+on:
+  pull_request:
+    paths:
+      - 'linux/**'
+      - 'product/v2/companion_capabilities.json'
+      - 'compatibility/fixtures/companion_protocol_v4.json'
+      - '.github/workflows/linux-companion.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    name: Ubuntu package and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      QT_QPA_PLATFORM: offscreen
+      XDG_CURRENT_DESKTOP: ubuntu:GNOME
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install system Qt bindings
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 qt6-wayland libglib2.0-bin
+
+      - name: Test the companion
+        run: /usr/bin/python3 -m unittest discover -s linux/tests -v
+
+      - name: Build and verify the Ubuntu installer
+        run: |
+          /usr/bin/python3 -I linux/Packaging/build_linux_release.py --skip-standalone
+          sudo apt-get install -y ./dist/linux/espdesktop-companion_*_all.deb
+          espdesktop-companion --version
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: EspDesktop-Companion-Ubuntu
+          path: dist/linux/*.deb
+          if-no-files-found: error

@@ -1,4 +1,4 @@
-"""Execute Companion actions on the KDE desktop."""
+"""Execute Companion actions on the Linux desktop."""
 from __future__ import annotations
 
 import os
@@ -11,7 +11,7 @@ from .catalogue import Catalogue
 from .config import Config
 from .ha import HomeAssistantClient, HomeAssistantError, service_for
 from .kwin import KWinActivator
-from .session import lock_session
+from .session import current_desktops, lock_session
 
 LOCK_ACTION_ID = "shortcut.command+control+q"
 
@@ -36,7 +36,12 @@ class ActionService:
     def __init__(self, config: Config, catalogue: Catalogue, activator: KWinActivator | None = None) -> None:
         self.config = config
         self.catalogue = catalogue
-        self.activator = activator if activator is not None else KWinActivator()
+        self.activator = activator
+        if self.activator is None and "GNOME" not in current_desktops():
+            self.activator = KWinActivator()
+
+    def can_switch_windows(self) -> bool:
+        return self.activator is not None and self.activator.available()
 
     def invoke(self, message: dict, locked: bool) -> tuple[str, str]:
         """Return (protocol status, human-readable detail)."""
@@ -87,7 +92,11 @@ class ActionService:
         app = self.catalogue.find(action_id)
         if app is None:
             return "not_allowed", "That application is not approved."
-        if self.config.reuse_existing_apps and self.activator.activate(app):
+        if (
+            self.config.reuse_existing_apps
+            and self.activator is not None
+            and self.activator.activate(app)
+        ):
             return "activated", f"Switched to {app.name}."
         if not self.catalogue.launch(app):
             return "failed", f"The desktop could not launch {app.name}."
