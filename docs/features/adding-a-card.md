@@ -22,6 +22,7 @@ The picker depends on which computer is connected and the versions of EspDesktop
 | [Applications](/mac-controls/apps) | Open an approved app or add a page of its shortcuts. | macOS and Windows |
 | [Folders](/mac-controls/folders) | Open an approved folder or a page of folders. | macOS and Windows |
 | [Website](/mac-controls/websites) | Open a web address. | macOS and Windows |
+| [Webhook](/card-types/webhooks) | Send an HTTP request from the display. | Display firmware with Webhook support. No paired computer required. |
 | [Keyboard Shortcut](/mac-controls/shortcuts) | Send your own shortcut or choose an app preset. | macOS and Windows |
 | [Lock Machine](/mac-controls/security) | Lock the paired computer. | macOS and Windows |
 | [Subpage](/features/subpages) | Group cards on the display. | Both platforms, also usable without a paired computer |
