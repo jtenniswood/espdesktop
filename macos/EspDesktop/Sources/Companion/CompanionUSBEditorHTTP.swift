@@ -63,9 +63,14 @@ struct USBEditorRequest {
         if route == Self.wifiPath {
             guard path == route, body.count <= 64 else { return nil }
         }
+        let imageRoot = "/api/card-images"
+        let isImageRoute = route == imageRoot || route.hasPrefix(imageRoot + "/")
         switch method {
         case "GET":
             guard body.isEmpty, route != "/events", route != "/companion/pairing" || path == route else { return nil }
+        case "POST" where isImageRoute, "DELETE" where isImageRoute:
+            guard Self.allowsCardImageWrite(method: method, path: path, route: route,
+                                            root: imageRoot, bodyCount: body.count) else { return nil }
         case "PUT":
             guard path == "/api/v1/config" else { return nil }
         case "POST":
@@ -96,6 +101,29 @@ struct USBEditorRequest {
         self.path = path
         self.headers = filtered
         self.body = body
+    }
+
+    private static func allowsCardImageWrite(method: String, path: String, route: String,
+                                             root: String, bodyCount: Int) -> Bool {
+        func isRestoreToken(_ value: Substring) -> Bool {
+            value.utf8.count == 16 && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+        }
+        func isImageID(_ value: Substring) -> Bool {
+            !value.isEmpty && value.utf8.count <= 40 &&
+                value.utf8.allSatisfy { $0 == 45 || (48...57).contains($0) || (97...122).contains($0) }
+        }
+        if route == root {
+            let prefix = root + "?restore="
+            return method == "POST" && bodyCount > 0 &&
+                (path == root || (path.hasPrefix(prefix) && isRestoreToken(path.dropFirst(prefix.count))))
+        }
+        guard path == route else { return false }
+        let fields = path.dropFirst(root.count + 1).split(separator: "/", omittingEmptySubsequences: false)
+        if method == "DELETE" { return bodyCount == 0 && fields.count == 1 && isImageID(fields[0]) }
+        if fields.count == 2 && fields[1] == "rename" { return bodyCount > 0 && isImageID(fields[0]) }
+        guard bodyCount == 0, fields.first == "restore" else { return false }
+        if fields.count == 2 { return fields[1] == "begin" }
+        return fields.count == 3 && isRestoreToken(fields[1]) && (fields[2] == "commit" || fields[2] == "rollback")
     }
 
     private struct ScreensaverPIN: Decodable, Equatable {

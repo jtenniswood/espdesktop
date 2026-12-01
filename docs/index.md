@@ -139,6 +139,8 @@ Switch scenes, mix audio, and control streaming and recording on Mac and Windows
 
 ## EspDesktop in action {#a-look-at-the-web-editor}
 
+The editor lets you resize cards, customise them with icons, colours or photos, and group them into subpages.
+
 In this macOS example, tap an app such as Slack to see its keyboard shortcuts, or tap Finder to see its folders. Tap the app icon on any subpage to go back home.
 
 <div class="homepage-editor-actions">
