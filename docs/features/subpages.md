@@ -56,14 +56,12 @@ Swipe right from the left edge of a subpage to use its **Back** action. This als
 
 ## Swipe-up page
 
-The swipe-up page is **off by default**. Turn on **Screen → Swipe-up Page → Enable swipe-up page** to use it. The setting is saved across restarts and included in backups; older backups without this setting leave it off. Turning it off hides the layout editor button and keeps the page’s saved cards.
+The swipe-up page gives you a separate set of cards that you can open from Home or a subpage. It is **off by default** and requires display firmware that supports it.
 
-When enabled, swipe up from the bottom edge of the home screen or a card subpage to open a
-separate page. A short upward swipe from the bottom edge opens it; a long drag
-is not needed. Choose **Configure swipe-up page** below the display preview in the web layout editor to add cards.
-On Windows, you can also open the display editor from EspDesktop while connected over USB. With the Windows companion connected, use **Keyboard Shortcut** cards to add shortcuts such as **Ctrl+W**.
+1. Open the display editor. If your PC is connected to the display over USB, [open it from EspDesktop for Windows](/windows#open-the-display-editor).
+2. In **Screen → Appearance**, expand **Swipe-up Page** and turn on **Enable swipe-up page**. The switch takes effect immediately.
+3. Open **Layout** and choose **Configure swipe-up page** below the display preview. Select an empty space to add a card. With the Windows companion connected, you can add a **Keyboard Shortcut** card for a shortcut such as **Ctrl+W**. The swipe-up page supports regular cards and has no nested subpages.
 
-It starts empty, supports ordinary cards, and cannot contain nested subpages.
-Swipe down from the top edge to close it and return to the screen you came
-from. Its **Close** button, marked with a cross icon, does the same. The gesture is unavailable on setup screens, screensavers and modals.
-The page is saved on the display and included in backups.
+On the touchscreen, start at the bottom edge and swipe up a short distance. Swipe down from the top edge or tap the **Close** card to return to the page you came from. The gestures work on the unlocked card layout and are unavailable while a dialog is open.
+
+Turning the feature off closes the page if it is open and hides **Configure swipe-up page**. Your cards stay saved for the next time you turn it on. The switch and the cards survive restarts and are included in backups. Restoring an older backup without the switch setting leaves the feature off.
