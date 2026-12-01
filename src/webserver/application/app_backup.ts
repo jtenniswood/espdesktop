@@ -294,7 +294,6 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
             ...layoutSnapshot,
             settings: {
                 special_page: nativeDocument ? nativeDocument.settings.special_page ?? "" : specialPageConfig(),
-
                 clock_bar: state.clockBarOn,
                 clock_bar_time: state.clockBarTimeOn,
                 clock_bar_night_mode: state.clockBarNightModeOn,
@@ -423,54 +422,29 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     requestApi.postQueueError = true;
                     throw Object.assign(new Error(message), { backupMessage: message });
                 }
-                function queueLegacyLayoutRestore() {
+                async function queueLegacyLayoutRestore() {
+                    if (Object.keys(nativeDocument.settings)
+                        .some(key => key !== "button_order" && key !== "button_on_color" && key !== "special_page")) {
+                        rejectBackup(NATIVE_BACKUP_UPDATE_REQUIRED_MESSAGE);
+                    }
                     const keys = specialPageEntityKeys();
-                    const specialPageValue = nativeDocument.settings.special_page || "";
-                    const specialPageEntities = Promise.all(keys.map((key) =>
-                        requestApi.getJsonFirst(
-                            requestApi.entityDetailPaths("text", [entityName(key)], "state"),
-                        )
-                    ));
-                    return specialPageEntities.then((available) => {
-                        const allSpecialPageEntitiesAvailable = available.every(Boolean);
-                        if (specialPageValue && !allSpecialPageEntitiesAvailable) {
-                            rejectBackup("This device does not support restoring the special page. Update its firmware and try again.");
-                        }
-                        return restoreLegacyLayoutDocument(nativeDocument, {
-                            slotCount: controllers.layout.numSlots,
-                            subpageEntityKeys: subpageEntityKeys(),
-                            entityName: entityName,
-                            entityNameForSlot: entityNameForSlot,
-                            splitSubpageConfigChunks: EspDesktopModel.splitSubpageConfigChunks,
-                            postText: requestApi.postTextLegacy,
-                            readText: readLegacyText,
-                        }).then(function (result: any) {
-                            if (!result.ok) {
-                                requestApi.postQueueError = true;
-                                throw Object.assign(new Error(legacyRestoreFailureMessage(result)), {
-                                    backupMessage: legacyRestoreFailureMessage(result),
-                                });
-                            }
-                            if (!allSpecialPageEntitiesAvailable) return "legacy-fallback";
-                            const chunks = EspDesktopModel.splitSubpageConfigChunks(
-                                specialPageValue, keys.length, 255,
-                            );
-                            if (!chunks) {
-                                rejectBackup("The special page is too large to restore.");
-                            }
-                            return Promise.all(keys.map((key, index) =>
-                                requestApi.postTextLegacy(entityName(key), chunks[index] || "")
-                            )).then(function (results: any[]) {
-                                if (!results.every(function (result: any) {
-                                    return result !== null && result !== undefined &&
-                                        (typeof result.ok !== "boolean" || result.ok);
-                                })) {
-                                    rejectBackup("The special page could not be restored to this device.");
-                                }
-                                return "legacy-fallback";
-                            });
-                        });
+                    const available = await Promise.all(keys.map(key => readLegacyText(entityName(key))));
+                    const supportsSpecialPage = Boolean(keys.length) && available.every(Boolean);
+                    if (nativeDocument.settings.special_page && !supportsSpecialPage) {
+                        rejectBackup("This device does not support restoring the swipe-up page. Update its firmware and try again.");
+                    }
+                    const result = await restoreLegacyLayoutDocument(nativeDocument, {
+                        slotCount: controllers.layout.numSlots,
+                        subpageEntityKeys: subpageEntityKeys(),
+                        specialPageEntityKeys: supportsSpecialPage ? keys : [],
+                        entityName,
+                        entityNameForSlot,
+                        splitSubpageConfigChunks: EspDesktopModel.splitSubpageConfigChunks,
+                        postText: requestApi.postTextLegacy,
+                        readText: readLegacyText,
                     });
+                    if (!result.ok) rejectBackup(legacyRestoreFailureMessage(result));
+                    return "legacy-fallback";
                 }
                 // Finish a pending grid move before the replacement so its
                 // debounce cannot publish the old order after the restore.
@@ -486,10 +460,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                 if (panelPageDocumentDepth(nativeDocument) > 1 &&
                     (nativeAvailability !== true || nativeController.writableNavigationDepth() < 2))
                     rejectBackup(NATIVE_BACKUP_UPDATE_REQUIRED_MESSAGE);
-                if ((nativeBackupHasInactiveRecords(nativeDocument, controllers.layout.numSlots) &&
-                     nativeController?.client?.preservesInactiveRecords() !== true) ||
-                    (nativeAvailability === "legacy-fallback" && Object.keys(nativeDocument.settings)
-                      .some(key => key !== "button_order" && key !== "button_on_color" && key !== "special_page"))) {
+                if (nativeBackupHasInactiveRecords(nativeDocument, controllers.layout.numSlots) &&
+                    nativeController?.client?.preservesInactiveRecords() !== true) {
                     rejectBackup(NATIVE_BACKUP_UPDATE_REQUIRED_MESSAGE);
                 }
                 if (Object.hasOwn(nativeDocument.settings, APP_SUBPAGE_MODE)) {
@@ -586,6 +558,12 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                         buildSubpageGrid(canonicalSubpage);
                         state.subpages[canonicalSubpageKey] = canonicalSubpage;
                     }
+                    const specialPage = nativeDocument.settings.special_page;
+                    if (specialPage) {
+                        const page = parseSubpageConfig(specialPage);
+                        buildSubpageGrid(page);
+                        state.subpages[-1] = page;
+                    }
                     const displayOrder = applyImportedButtonOrder(nativeDocument.settings.button_order || "", {});
                     if (!exactGraph) nativeDocument.settings.button_order = displayOrder;
                 }
@@ -616,7 +594,11 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     postSubpageChevron(importedSettings.subpageChevron);
                     postReturnHomeOnAppSwitch(importedSettings.returnHomeOnAppSwitch);
                     postSubpageTitleBar(importedSettings.subpageTitleBar);
-                    postSwipeUpPage(importedSettings.swipeUpPage);
+                    if (importedSettings.swipeUpPage || state.swipeUpPageOn || await requestApi.getJsonFirst(
+                        requestApi.entityDetailPaths("switch", [entityName("screen_swipe_up_page")], "state"),
+                    )) {
+                        postSwipeUpPage(importedSettings.swipeUpPage);
+                    }
                     var importedTimezone: any = importedSettings.timezone;
                     var importedLanguage: any = importedSettings.language;
                     var importedClockFormat: any = importedSettings.clockFormat;
