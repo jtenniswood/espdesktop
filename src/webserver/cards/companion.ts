@@ -29,6 +29,7 @@ import {
 } from "../model/companion_card";
 export { COMPANION_SYSTEM_METRICS } from "../generated/companion_capabilities";
 import type { CardDefinition, CardRegistry, CardUiServices } from "../application/card_registry";
+import { diagnostics } from "../application/diagnostics";
 import type { ControlsFieldsFeature } from "../application/controls_fields";
 import type { ConfigCodecFeature } from "../application/config_codec";
 import type { ButtonSettingsSelectionFeature } from "../application/button_settings_selection";
@@ -841,6 +842,7 @@ export function registerCompanionCardTypes(
             renderButtonSettings();
         });
         connectorStatus.onCompanionConnectionChange(function (connected) {
+            diagnostics("companion.connection", () => ({ connected }));
             if (connected) companionCatalogueMonitor.start();
             else {
                 companionCatalogueMonitor.stop();
@@ -1938,6 +1940,10 @@ export function registerCompanionCardTypes(
                     JSON.stringify(eligibleShortcutApps().map(app => [app.appId, app.label])) !==
                     JSON.stringify(catalogueApps.map(app => [app.appId, app.label]))) renderButtonSettings();
                 availableCompanionApps = applicationActions;
+                diagnostics("companion.applications", () => ({
+                    entity: card.entity,
+                    count: applicationActions.length,
+                }));
                 const folderActions = companionFolderActions(actions);
                 availableCompanionFolders = folderActions;
                 if (card.entity === "com.apple.finder" && companionAppShortcutFolderEnabled(card)) {
@@ -2025,7 +2031,11 @@ export function registerCompanionCardTypes(
                     folderSelect.appendChild(unavailable);
                 }
                 folderSelect.disabled = folderActions.length === 0;
-            }).catch(function () {
+            }).catch(function (error: unknown) {
+                diagnostics("companion.applications-failed", () => ({
+                    entity: card.entity,
+                    error: error instanceof Error ? error.message : String(error),
+                }));
                 availableCompanionApps = [];
                 availableCompanionFolders = [];
                 select.replaceChildren();
