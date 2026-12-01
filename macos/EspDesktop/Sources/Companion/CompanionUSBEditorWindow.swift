@@ -147,7 +147,7 @@ final class CompanionUSBEditorWindow: NSObject, WKNavigationDelegate, WKUIDelega
             return
         }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [.json, .zip, .image]
         panel.beginSheetModal(for: window) { result in
             completionHandler(result == .OK ? panel.urls : nil)
         }
@@ -275,8 +275,12 @@ final class CompanionUSBEditorWindow: NSObject, WKNavigationDelegate, WKUIDelega
                 replyHandler(nil, "The backup is too large or could not be read.")
                 return
             }
-            let name = URL(fileURLWithPath: filename).lastPathComponent
-            saveEditorFile(data, named: name.hasSuffix(".json") ? name : "EspDesktop Backup.json")
+            let file = URL(fileURLWithPath: filename)
+            guard ["json", "zip"].contains(file.pathExtension.lowercased()) else {
+                replyHandler(nil, "Choose a JSON or ZIP backup file name.")
+                return
+            }
+            saveEditorFile(data, named: file.lastPathComponent)
             replyHandler(true, nil)
             return
         }
