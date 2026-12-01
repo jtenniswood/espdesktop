@@ -569,7 +569,7 @@ describe("browserless application contracts", () => {
     const card = fs.readFileSync(path.join(ROOT, "src/webserver/cards/webhook.ts"), "utf8");
     const globals = fs.readFileSync(path.join(ROOT, "src/webserver/runtime/application_globals.d.ts"), "utf8");
     assert.doesNotMatch(card, /\b(?:GlobalDescriptors|staticGlobal|liveGlobal)\b/);
-    assert.match(entry, /registerWebhookCardTypes\(registry, context\.configuration\.webhookOptions, fields, cardUi\);/);
+    assert.match(entry, /registerWebhookCardTypes\(registry, context\.configuration\.webhookOptions, fields, cardUi,/);
     assert.doesNotMatch(entry, /registerCompatibility\(registerWebhookCardTypes/);
     assert.doesNotMatch(globals, /\bvar (?:WEBHOOK_CARD_METADATA|WEBHOOK_HEADERS_OPTION|WEBHOOK_METHODS|normalizeWebhookConfig|setWebhookHeaders|webhookHeaders|webhookMethod):/);
   });
