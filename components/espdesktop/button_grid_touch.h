@@ -66,6 +66,13 @@ inline bool touch_pointer_moved(lv_indev_t *device, lv_coord_t threshold = 24) {
   return false;
 }
 
+// Set while a full-screen image popup is open so screen paging ignores touch
+// gestures that belong to the popup.
+inline bool &image_popup_open() {
+  static bool open = false;
+  return open;
+}
+
 // Discrete buttons act on touch-down. Consume the pointer before an action can
 // replace/delete the control, so release cannot repeat it or hit the next UI.
 inline void consume_button_touch_press(lv_obj_t *button) {

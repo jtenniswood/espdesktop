@@ -65,6 +65,27 @@ Open **Screen → Swipe Gestures** and choose what a swipe up and a swipe down s
 
 On a subpage, swipe left or right anywhere to return to the previous screen. The left swipe pages forward on Home or an extra screen, so the direction always means "go forward" until you are inside a subpage.
 
+## Control screens from Home Assistant
+
+The panel exposes an **Active screen** text sensor and these actions:
+
+- `esphome.<device>_set_home_screen` with `screen` (0 is Home, 1 is the first extra screen).
+- `esphome.<device>_next_home_screen` and `esphome.<device>_previous_home_screen`.
+- `esphome.<device>_go_back` to leave a subpage or return Home from an extra screen.
+- `esphome.<device>_show_notification` with `message` and `duration_ms` to show a temporary message on the display.
+- `esphome.<device>_show_image_popup` with `url`, `caption`, and `duration_ms` to show a dismissable image popup. Swipe or tap to dismiss; it also wakes the display.
+- `esphome.<device>_dismiss_image_popup` to close it from an automation.
+
+For a camera event, pass a full snapshot URL and a caption. Home Assistant's camera `entity_picture` already contains a short-lived token:
+
+```yaml
+action: esphome.<device>_show_image_popup
+data:
+  url: "http://<home-assistant>:8123{{ state_attr('camera.garage', 'entity_picture') }}"
+  caption: "Garage: person detected"
+  duration_ms: 15000
+```
+
 ## Create a custom subpage
 
 See the [Subpages guide](/features/subpages) to create a subpage and group related cards.

@@ -341,6 +341,30 @@ inline bool navigation_run_swipe_action(const std::string &action, lv_indev_t *i
   return false;
 }
 
+// ── Home Assistant surface ───────────────────────────────────────────
+
+inline std::string navigation_active_page_label() {
+  lv_obj_t *screen = lv_scr_act();
+  const int index = navigation_screen_index(screen);
+  if (index == 0) return "Home";
+  if (index > 0) return "Screen " + std::to_string(index + 1);
+  for (const auto &entry : navigation_subpages())
+    if (entry.screen == screen) return entry.label.empty() ? "Subpage" : entry.label;
+  return "Setup";
+}
+
+inline bool navigation_back() {
+  lv_obj_t *screen = lv_scr_act();
+  for (const auto &entry : navigation_subpages()) {
+    if (entry.screen != screen || entry.back_button == nullptr ||
+        !lv_obj_is_valid(entry.back_button)) continue;
+    lv_obj_send_event(entry.back_button, LV_EVENT_SHORT_CLICKED, nullptr);
+    return true;
+  }
+  const int index = navigation_screen_index(screen);
+  return index > 0 && navigation_switch_screen(0, nullptr);
+}
+
 inline bool navigation_swipe_back(lv_indev_t *indev, lv_obj_t *screen) {
   for (const auto &entry : navigation_subpages()) {
     if (entry.screen != screen || entry.back_button == nullptr ||
@@ -350,6 +374,50 @@ inline bool navigation_swipe_back(lv_indev_t *indev, lv_obj_t *screen) {
     return true;
   }
   return false;
+}
+
+inline void navigation_show_notification(const std::string &message,
+                                         uint32_t duration_ms) {
+  if (message.empty()) return;
+  static lv_obj_t *active = nullptr;
+  static lv_timer_t *active_timer = nullptr;
+  if (active_timer != nullptr) {
+    lv_timer_del(active_timer);
+    active_timer = nullptr;
+  }
+  if (active != nullptr && lv_obj_is_valid(active)) lv_obj_del(active);
+  active = control_modal_create_top_layer_object();
+  if (active == nullptr) return;
+  lv_obj_remove_flag(active, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_width(active, lv_pct(72));
+  lv_obj_set_height(active, LV_SIZE_CONTENT);
+  lv_obj_set_style_bg_color(active, lv_color_hex(0x202124), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(active, LV_OPA_90, LV_PART_MAIN);
+  lv_obj_set_style_radius(active, 16, LV_PART_MAIN);
+  lv_obj_set_style_border_width(active, 0, LV_PART_MAIN);
+  lv_obj_set_style_pad_all(active, 14, LV_PART_MAIN);
+  lv_obj_align(active, LV_ALIGN_TOP_MID, 0, 24);
+  lv_obj_t *label = lv_label_create(active);
+  if (label != nullptr) {
+    lv_label_set_text(label, message.c_str());
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(label, lv_pct(100));
+    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    const lv_font_t *font = lv_obj_get_style_text_font(lv_scr_act(), LV_PART_MAIN);
+    if (font != nullptr) lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
+  }
+  const uint32_t period = std::max<uint32_t>(500, std::min<uint32_t>(duration_ms, 60000));
+  active_timer = lv_timer_create([](lv_timer_t *timer) {
+    auto *toast = static_cast<lv_obj_t *>(lv_timer_get_user_data(timer));
+    if (toast != nullptr && toast == active && lv_obj_is_valid(toast)) {
+      lv_obj_del(toast);
+      active = nullptr;
+    }
+    lv_timer_del(timer);
+    active_timer = nullptr;
+  }, period, active);
+  if (active_timer != nullptr) lv_timer_set_repeat_count(active_timer, 1);
 }
 
 struct NavigationGridGesturePress {
@@ -386,7 +454,7 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
     press.screen = nullptr;
     return;
   }
-  if (!navigation_display_mode_allows_grid_gesture() ||
+  if (image_popup_open() || !navigation_display_mode_allows_grid_gesture() ||
       screen_lock_enabled() || control_modal_active().overlay != nullptr ||
       control_modal_nested_active().overlay != nullptr) return;
 

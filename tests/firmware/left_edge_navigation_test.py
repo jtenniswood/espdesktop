@@ -28,7 +28,7 @@ struct lv_point_t { int x=0,y=0; };
 struct lv_indev_t { int direction=LV_DIR_TOP; lv_point_t point{0,420}, vector{0,-50}; } device;
 struct lv_event_t { int code=LV_EVENT_GESTURE; } event;
 struct Modal { lv_obj_t *overlay=nullptr; } modal, nested;
-bool allowed=true, locked=false, has_pointer=true, drag_start=false;
+bool allowed=true, locked=false, has_pointer=true, popup_open=false, drag_start=false;
 int screen_index=0, screen_count=1;
 lv_obj_t *active=&grid;
 int waited=0, returned=0, distance=50, velocity=3, callbacks=0;
@@ -40,6 +40,7 @@ lv_indev_t *lv_indev_active() { return has_pointer ? &device : nullptr; }
 int lv_indev_get_gesture_dir(lv_indev_t *p) { return p->direction; }
 bool navigation_display_mode_allows_grid_gesture() { return allowed; }
 bool screen_lock_enabled() { return locked; }
+bool image_popup_open() { return popup_open; }
 bool navigation_gesture_started_on_drag(lv_obj_t *, const lv_point_t &, int) { return drag_start; }
 void touch_record_press(lv_indev_t *, const lv_point_t &) {}
 void lv_obj_clear_flag(lv_obj_t *, int) {}
@@ -143,12 +144,13 @@ int main() {
   drag_start=false;
   assert(returned==2 && swiped_back==1);
 
-  // Guards: lock, display mode, modals, non-grid screens and pointers.
+  // Guards: lock, display mode, modals, popup, non-grid screens and pointers.
   for (int direction : {LV_DIR_RIGHT, LV_DIR_LEFT}) {
     begin(200,240); locked=true; gesture(200,240,direction); locked=false;
     begin(200,240); allowed=false; gesture(200,240,direction); allowed=true;
     begin(200,240); modal.overlay=&overlay; gesture(200,240,direction); modal.overlay=nullptr;
     begin(200,240); nested.overlay=&overlay; gesture(200,240,direction); nested.overlay=nullptr;
+    begin(200,240); popup_open=true; gesture(200,240,direction); popup_open=false;
     begin(200,240); active=&other; gesture(200,240,direction); active=&subpage;
     begin(200,240); has_pointer=false; gesture(200,240,direction); has_pointer=true;
     // A new press on an excluded screen cannot inherit the previous origin.
