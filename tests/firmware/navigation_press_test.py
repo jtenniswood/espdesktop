@@ -117,7 +117,6 @@ code += function("button_grid_navigation_driver.h", "inline bool navigation_hand
 grid = (HEADERS / "button_grid_grid.h").read_text()
 back = grid[grid.index("lv_obj_add_event_cb(back_btn,"):grid.index("navigation_register_subpage_back_button(navigation_slot")]
 code += r'''
-constexpr int LV_EVENT_PRESSED = 7;
 constexpr int LV_EVENT_SHORT_CLICKED = 8;
 struct lv_event_t { void *target; void *data; };
 void *lv_event_get_target(lv_event_t *e) { return e->target; }
