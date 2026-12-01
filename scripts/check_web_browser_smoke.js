@@ -8000,6 +8000,7 @@ async function assertSpecialPageEntry(browser, testCase, platform = "macos") {
       const shortcut = platform === "windows" ? /shortcut\.control(?:\+|%2B)w/ : /shortcut\.command(?:\+|%2B)w/;
       await waitForNativeState(nativeState, () => shortcut.test(nativeState.document.settings.special_page),
         `a new ${platform} keyboard shortcut saves on the swipe-up page`);
+      await page.locator(".sp-settings-overlay").waitFor({ state: "hidden" });
     }
 
     await openBackupControls(page);
