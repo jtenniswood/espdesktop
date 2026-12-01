@@ -182,16 +182,10 @@ esphome:
       then:
         - lambda: |-
             ESP_LOGI("jc8012p4a1_v2", "Bootfix marker 2026-05-26 active");
-    # LVGL initializes at PROCESSOR (400). Set its angle before it loads the
-    # first page, including when an OTA completion screen lights the backlight.
-    - priority: 401
-      then:
-        - lambda: |-
-            id(screen_rotation_select).publish_state(id(espdesktop_app).restore_boot_screen_rotation());
-        - script.execute: apply_screen_rotation
     - priority: -100
       then:
         - lambda: 'id(screen_rotation_ready) = true;'
+        - script.execute: apply_screen_rotation
 
 # ---------------------------------------------------------------------------
 # ESP32-C6 co-processor (provides WiFi/BLE via SDIO)
@@ -257,6 +251,7 @@ safe_mode:
 # ---------------------------------------------------------------------------
 packages:
   core_infra: !include ../../../common/device/core_infra.yaml
+  boot_rotation_backlight: !include ../../../common/device/boot_rotation_backlight.yaml
 
 # The 10.1" panel's USB-C serial output is exposed through a UART0 bridge.
 # ESPHome defaults ESP32-P4 logging to USB_SERIAL_JTAG, which leaves this port
@@ -279,7 +274,7 @@ esp_ldo:
 output:
   - platform: ledc
     pin: GPIO23
-    id: gpio_backlight_pwm
+    id: panel_backlight_pwm
     frequency: 20000Hz   # move above audible range to eliminate PWM whine
 
 light:
@@ -288,7 +283,7 @@ light:
     name: Display Backlight
     icon: mdi:lightbulb-on
     id: display_backlight
-    # Light the loading screen only after applying the saved rotation.
+    # The PWM gate reveals the first frame after rotation is restored.
     restore_mode: ALWAYS_OFF
     default_transition_length: 0s
     gamma_correct: 1.0

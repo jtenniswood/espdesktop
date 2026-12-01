@@ -252,6 +252,11 @@ EspDesktopApp::EspDesktopApp() = default;
 
 EspDesktopApp::~EspDesktopApp() = default;
 
+bool EspDesktopApp::boot_configuration_settled() const {
+  return native_configuration_initialized_ &&
+      (!native_configuration_runtime_ || !native_configuration_runtime_->boot_configuration_pending);
+}
+
 bool EspDesktopApp::connector_onboarding_complete() const {
   return connectors::onboarding_complete();
 }
@@ -525,61 +530,6 @@ void EspDesktopApp::save_screen_schedule_preferences(const ScreenSchedulePrefere
     ESP_LOGW(TAG, "Could not save a night schedule edit");
 }
 
-const std::string &EspDesktopApp::restore_boot_screen_rotation() {
-  boot_screen_rotation_ = read_boot_screen_rotation();
-  ESP_LOGI(TAG, "Screen rotation before display setup: %s", boot_screen_rotation_->c_str());
-  return *boot_screen_rotation_;
-}
-
-std::string EspDesktopApp::read_boot_screen_rotation() const {
-  using namespace configuration;
-  constexpr auto setting = ScalarSetting::SCREEN_ROTATION;
-  constexpr auto &rule = panel_settings::SCALAR_RULES[size_t(setting)];
-  const auto fallback = panel_scalar_value(setting);
-
-  // Read only the committed setting. Starting the full configuration service
-  // here would also restore cards and refresh the grid during ESPHome setup.
-  ConfigurationBuffer buffer(allocate_configuration_slot, release_configuration_slot);
-  auto *document = buffer.allocate(PANEL_CONFIG_FLASH_SLOT_BYTES);
-  if (!document) return std::string(fallback);
-
-  const auto loaded = read_panel_config_at_boot(
-      panel_config_card_images_storage_, PANEL_CONFIG_FLASH_SLOT_BYTES,
-      document, PANEL_CONFIG_FLASH_SLOT_BYTES, allocate_configuration_slot, release_configuration_slot);
-  if (!loaded.ok()) return std::string(fallback);
-
-  std::string_view rotation;
-  PanelConfigReader legacy(document, loaded.payload_size);
-  if (legacy.begin() == PanelConfigStatus::OK) {
-    PanelConfigRecord record;
-    PanelConfigStatus status;
-    while ((status = legacy.next(&record)) == PanelConfigStatus::OK) {
-      if (record.type == PanelConfigRecordType::SETTING &&
-          std::string_view(reinterpret_cast<const char *>(record.key), record.key_size) == rule.key) {
-        rotation = {reinterpret_cast<const char *>(record.value), record.value_size};
-      }
-    }
-    if (status != PanelConfigStatus::END) return std::string(fallback);
-  } else {
-    PanelConfigV2Reader reader(document, loaded.payload_size);
-    size_t size = 0;
-    if (reader.workspace_bytes(&size) != PanelConfigStatus::OK) return std::string(fallback);
-    ConfigurationBuffer workspace(allocate_configuration_slot, release_configuration_slot);
-    auto *index = workspace.allocate(size);
-    if (!index || reader.validate(index, size) != PanelConfigStatus::OK) return std::string(fallback);
-
-    PanelConfigV2Record record;
-    for (size_t i = 0; i < reader.record_count(); ++i) {
-      if (reader.record(i, &record) && record.kind == PanelConfigV2Kind::SETTING &&
-          reader.string(record.id) == rule.key) {
-        rotation = reader.string(record.first);
-        break;
-      }
-    }
-  }
-  return std::string(rule.valid(rotation) ? rotation : fallback);
-}
-
 std::string_view EspDesktopApp::panel_scalar_value(ScalarSetting setting) const {
   const auto *runtime = native_configuration_runtime_.get();
   return runtime && runtime->grid_runtime ? runtime->grid_runtime->scalar_setting_value(setting)
@@ -588,14 +538,7 @@ std::string_view EspDesktopApp::panel_scalar_value(ScalarSetting setting) const 
 
 void EspDesktopApp::bind_panel_scalar(ScalarSetting setting, ScalarPublisher publish) {
   scalar_publishers_[size_t(setting)] = publish;
-  if (!publish) return;
-  if (setting == ScalarSetting::SCREEN_ROTATION && boot_screen_rotation_) {
-    // Keep the angle already in use by LVGL while the full layout restores.
-    publish(*boot_screen_rotation_);
-    boot_screen_rotation_.reset();
-    return;
-  }
-  publish(panel_scalar_value(setting));
+  if (publish) publish(panel_scalar_value(setting));
 }
 
 void EspDesktopApp::edit_panel_scalar(ScalarSetting setting, std::string_view value) {

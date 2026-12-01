@@ -592,20 +592,19 @@ def test_square_s3_reapplies_clock_bar_after_screen_changes() -> None:
     ) in device, "S3 rotation changes must reapply the fixed clock bar"
 
 
-def test_ten_inch_restores_rotation_before_lvgl_setup() -> None:
+def test_ten_inch_reveals_the_rotated_boot_frame() -> None:
+    gate = (ROOT / "common/device/boot_rotation_backlight.yaml").read_text(encoding="utf-8")
+    assert "if (id(boot_rotation_frame_ready)) id(panel_backlight_pwm).set_level(state);" in gate
+    ordered = ("boot_configuration_settled()", "script.execute: apply_screen_rotation",
+               "lv_refr_now(nullptr);", "id(boot_rotation_frame_ready) = true;",
+               "id(panel_backlight_pwm).set_level(id(boot_backlight_level));")
+    assert [gate.index(step) for step in ordered] == sorted(gate.index(step) for step in ordered)
     for suffix in ("", "-v2", "-v3"):
         slug = f"guition-esp32-p4-jc8012p4a1{suffix}"
         device = (ROOT / "devices" / slug / "device/device.yaml").read_text(encoding="utf-8")
-        boot = device.split("  on_boot:", 1)[1].split("\n# ", 1)[0]
-        rotation = next(block for block in boot.split("    - priority: ")
-                        if "restore_boot_screen_rotation()" in block)
-        assert int(rotation.splitlines()[0]) > 400, (
-            f"{slug}: restore rotation before ESPHome initializes LVGL at priority 400"
-        )
-        assert rotation.index("restore_boot_screen_rotation()") < rotation.index("script.execute: apply_screen_rotation")
-        assert "restore_mode: ALWAYS_OFF" in device, (
-            f"{slug}: leave the backlight off until an oriented screen is ready"
-        )
+        assert "boot_rotation_backlight.yaml" in device, f"{slug}: gate backlight at boot"
+        assert "id: panel_backlight_pwm" in device and "output: gpio_backlight_pwm" in device
+        assert "restore_mode: ALWAYS_OFF" in device
 
 
 def test_rotation_refresh_rebuilds_subpages() -> None:
@@ -914,7 +913,7 @@ def main() -> int:
     test_upgrades_do_not_reset_saved_panel_config()
     test_p4_crash_restart_preserves_safe_mode_counter()
     test_square_s3_reapplies_clock_bar_after_screen_changes()
-    test_ten_inch_restores_rotation_before_lvgl_setup()
+    test_ten_inch_reveals_the_rotated_boot_frame()
     test_rotation_refresh_rebuilds_subpages()
     test_local_display_header_has_no_ha_bindings()
     test_seven_inch_width_compensation_rotates_with_screen()

@@ -1,0 +1,31 @@
+# Hold the 10.1-inch panel dark until its saved angle has reached a frame.
+globals:
+  - id: boot_backlight_level
+    type: float
+    initial_value: '0.0'
+
+output:
+  - platform: template
+    type: float
+    id: gpio_backlight_pwm
+    write_action:
+      - lambda: |-
+          id(boot_backlight_level) = state;
+          if (id(boot_rotation_frame_ready)) id(panel_backlight_pwm).set_level(state);
+
+esphome:
+  on_boot:
+    - priority: -220
+      then:
+        - wait_until:
+            condition:
+              lambda: 'return id(espdesktop_app).boot_configuration_settled();'
+            # Keep setup accessible if configuration restoration cannot finish.
+            timeout: 15s
+        - script.execute: apply_screen_rotation
+        - lambda: |-
+            lv_refr_now(nullptr);
+            id(boot_rotation_frame_ready) = true;
+            id(panel_backlight_pwm).set_level(id(boot_backlight_level));
+            ESP_LOGI("boot", "Revealed first frame at %d degrees",
+                     static_cast<int>(id(main_lvgl).get_rotation()));

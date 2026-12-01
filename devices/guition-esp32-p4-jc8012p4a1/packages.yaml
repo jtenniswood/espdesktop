@@ -7,6 +7,7 @@
 # =============================================================================
 
 substitutions:
+  wait_for_boot_rotation_frame: "true"
   device_slug: "guition-esp32-p4-jc8012p4a1"
   firmware_manifest_slug: "guition-esp32-p4-jc8012p4a1"
   firmware_version: "dev"
