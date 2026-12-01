@@ -1,8 +1,9 @@
 # EspDesktop Linux companion
 
-A Linux companion for the 4-inch Guition 4848S040 EspDesktop display, with
-support for Ubuntu Desktop (GNOME) and KDE Plasma 6. It speaks the same Companion
-protocol v4 as the macOS app, so the display treats it as its paired desktop.
+An experimental, unsupported companion for the 4-inch Guition 4848S040
+EspDesktop display, available for testing on Ubuntu Desktop (GNOME) and KDE
+Plasma 6. It speaks the same Companion protocol v4 as the macOS app, so the
+display treats it as its paired desktop.
 
 ## What works
 
@@ -102,7 +103,7 @@ The standalone `EspDesktop-Companion-<version>-linux-x86_64` executable bundles
 Python and PyQt6 so it can run without the system packages. It is built in a
 pinned Debian bookworm container and therefore needs Docker on the build
 machine. Pass `--skip-deb` or `--skip-standalone` to build only one artifact.
-Both artifacts can be attached to a release.
+These packages are for local testing.
 
 
 ## Home Assistant
