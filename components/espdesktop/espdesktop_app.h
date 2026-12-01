@@ -56,6 +56,7 @@ class EspDesktopApp : public esphome::Component {
   using ScalarSetting = panel_settings::ScalarSetting;
   using ScalarPublisher = void (*)(std::string_view);
   void bind_panel_scalar(ScalarSetting setting, ScalarPublisher publish);
+  std::string boot_screen_rotation() const;
   void edit_panel_scalar(ScalarSetting setting, std::string_view value);
   void edit_panel_number(ScalarSetting setting, float value);
   using BrightnessPublisher = void (*)(const DisplayBrightnessPreferences &);

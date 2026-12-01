@@ -187,7 +187,9 @@ esphome:
             ESP_LOGI("jc8012p4a1", "Bootfix marker 2026-05-26 active");
     - priority: -100
       then:
-        - lambda: 'id(screen_rotation_ready) = true;'
+        - lambda: |-
+            id(screen_rotation_select).publish_state(id(espdesktop_app).boot_screen_rotation());
+            id(screen_rotation_ready) = true;
         - script.execute: apply_screen_rotation
 
 # ---------------------------------------------------------------------------
@@ -284,7 +286,8 @@ light:
     name: Display Backlight
     icon: mdi:lightbulb-on
     id: display_backlight
-    restore_mode: RESTORE_DEFAULT_ON
+    # Light the loading screen only after applying the saved rotation.
+    restore_mode: ALWAYS_OFF
     default_transition_length: 0s
     gamma_correct: 1.0
     on_turn_on: !include ../../../common/device/display_backlight_on.yaml
