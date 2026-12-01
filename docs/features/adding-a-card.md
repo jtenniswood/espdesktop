@@ -40,8 +40,8 @@ Right-click a saved card in **Layout** and choose **Edit Card**.
 
 ## Customise the colours
 
-1. Expand **Custom Colours** in the card editor. Choose a preset for the card background, or use the eyedropper button to open the custom colour picker.
+1. Expand **Background → Colour** in the card editor. Some cards show **Custom Colours**. Choose a preset for the card background, or use the eyedropper button to open the custom colour picker.
 2. Where **Active state colour** is available, choose **Matching** for a shade based on the card background, **Global** to use the screen’s active colour, or **Custom** to pick a separate colour.
-3. Select **Save**. For a quick background change, right-click the card and choose **Card Colour**.
+3. Select **Save**. For cards without a photo background, right-click and choose **Card Colour** to change the colour quickly. To use a picture, see [Use a photo as a card background](/features/home#use-a-photo-as-a-card-background).
 
 See [Screen grid](/features/home) for moving and resizing cards.
