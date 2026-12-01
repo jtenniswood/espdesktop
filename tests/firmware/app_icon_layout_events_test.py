@@ -30,6 +30,7 @@ struct Event { int code; Callback callback; void *data; };
 struct lv_obj_t {
   int width = 100, height = 100;
   int image_align = LV_IMAGE_ALIGN_CONTAIN, scale_x = 256, scale_y = 256;
+  int top = 0;
   bool hidden = false;
   void *data = nullptr;
   lv_obj_t *parent = nullptr;
@@ -45,6 +46,7 @@ struct CompanionAppIconImageData {
   espdesktop::app_icon::Insets artwork_insets{};
   bool artwork_insets_ready = false;
   bool compact_icon = false;
+  std::string application_id;
   struct {
     bool enabled = false;
     std::vector<uint8_t> storage;
@@ -68,7 +70,7 @@ const lv_font_t *lv_obj_get_style_text_font(lv_obj_t *o, int) { return &o->font;
 bool lv_obj_has_flag(lv_obj_t *o, int) { return o->hidden; }
 int lv_obj_get_height(lv_obj_t *o) { return o->height; }
 void lv_obj_set_size(lv_obj_t *o, int w, int h) { o->width = w; o->height = h; }
-void lv_obj_align(lv_obj_t *, int, int, int) {}
+void lv_obj_align(lv_obj_t *o, int, int, int y) { o->top = y; }
 void lv_obj_move_foreground(lv_obj_t *o) {
   auto &children = o->parent->children;
   children.erase(std::remove(children.begin(), children.end(), o), children.end());
@@ -147,7 +149,16 @@ int main() {
   assert(icon.width == 80);
   data.compact_icon = true;
   emit(button, LV_EVENT_SIZE_CHANGED);
-  assert(icon.width == 40);
+  assert(icon.width == 40 && icon.top == 0);
+  data.application_id = "windows.test";
+  emit(button, LV_EVENT_LAYOUT_CHANGED);
+  assert(icon.top == 25);
+  label.hidden = true;
+  emit(label, LV_EVENT_SIZE_CHANGED);
+  assert(icon.top == 50);
+  label.hidden = false;
+  emit(label, LV_EVENT_SIZE_CHANGED);
+  assert(icon.top == 25);
   icon_width_compensation_percent() = 95;
   emit(button, LV_EVENT_LAYOUT_CHANGED);
   // If the resized allocation fails, compensate the original image's fit zoom.

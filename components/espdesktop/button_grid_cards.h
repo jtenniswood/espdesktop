@@ -200,10 +200,16 @@ inline void companion_layout_card_app_icon(CompanionAppIconImageData &source, lv
   const int compensation = width_compensation_scale(icon_width_compensation_percent());
   const bool vertical = width_compensation_vertical_axis();
   const int corrected_side = (side * compensation + 128) / 256;
+  const int vertical_side = vertical ? corrected_side : side;
+  int top = -(insets.top * vertical_side + canvas / 2) / canvas;
+  if (source.application_id.compare(0, 8, "windows.") == 0) {
+    const int free_height = height - label_height - (label_height > 0 ? gap : 0);
+    const int artwork_height = ((canvas - insets.top - insets.bottom) * vertical_side + canvas / 2) / canvas;
+    top += std::max(0, free_height - artwork_height) / 2;
+  }
   lv_obj_set_size(image, side, side);
   lv_obj_align(image, LV_ALIGN_TOP_LEFT,
-      -(insets.left * (vertical ? side : corrected_side) + canvas / 2) / canvas,
-      -(insets.top * (vertical ? corrected_side : side) + canvas / 2) / canvas);
+      -(insets.left * (vertical ? side : corrected_side) + canvas / 2) / canvas, top);
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 4, 0)
   if (compensation == 256) {
     lv_image_set_inner_align(image, LV_IMAGE_ALIGN_CONTAIN);
