@@ -220,14 +220,14 @@ internal static partial class Audio
             {
                 registration.Enumerator = Activator.CreateInstance(
                     Type.GetTypeFromCLSID(new("BCDE0395-E52F-467C-8E3D-C4579291692E"))!);
-                Check(((IMMDeviceEnumerator)registration.Enumerator!).GetDefaultAudioEndpoint(
+                Marshal.ThrowExceptionForHR(((IMMDeviceEnumerator)registration.Enumerator!).GetDefaultAudioEndpoint(
                     input ? 1 : 0, 1, out var device));
                 registration.Device = device;
                 var guid = typeof(IAudioEndpointVolume).GUID;
-                Check(device.Activate(in guid, 23, 0, out var raw));
+                Marshal.ThrowExceptionForHR(device.Activate(in guid, 23, 0, out var raw));
                 registration.Endpoint = (IAudioEndpointVolume)raw!;
                 registration.Callback = new VolumeCallback(changed);
-                Check(registration.Endpoint.RegisterControlChangeNotify(registration.Callback));
+                Marshal.ThrowExceptionForHR(registration.Endpoint.RegisterControlChangeNotify(registration.Callback));
                 Registrations.Add(registration);
             }
             catch (COMException) { registration.Release(); }
