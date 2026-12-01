@@ -30,7 +30,7 @@ On supported 4-inch firmware, open **Connectors → Home Assistant** to enable E
 
 ### Mac screen lock {#protect-the-touchscreen}
 
-Locking your paired computer also locks the touchscreen while EspDesktop is running. If the connection drops while locked, the display waits for EspDesktop to reconnect and report that your computer has unlocked.
+With one paired computer, locking it also locks the touchscreen while EspDesktop is running. When several computers are connected, locking one blocks its assigned cards and marks them with a lock badge. The touchscreen lock appears when all connected computers and any computers that disconnected while locked are locked. If the connection drops while locked, the display waits for EspDesktop to reconnect and report that your computer has unlocked.
 
 ### Rename the display {#naming-your-panel}
 
