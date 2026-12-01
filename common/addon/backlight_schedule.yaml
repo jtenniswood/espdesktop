@@ -140,7 +140,6 @@ esphome:
               if (!id(brightness_mode_runtime_ready)) return;
               id(backlight_apply_brightness).execute();
               const auto mode = id(espdesktop_app).display().current_mode();
-              if (mode == espdesktop::DisplayMode::DIMMED) id(screensaver_dimmed_refresh_brightness).execute();
               if (mode == espdesktop::DisplayMode::CLOCK) id(clock_screensaver_refresh_brightness).execute();
             });
             settings_backlight_service().read = []() {
@@ -1039,13 +1038,6 @@ interval:
               return changed;
           then:
             - script.execute: backlight_apply_brightness
-            - if:
-                condition:
-                  lambda: |-
-                    return id(espdesktop_app).display().current_mode_is(
-                        espdesktop::DisplayMode::DIMMED);
-                then:
-                  - script.execute: screensaver_dimmed_refresh_brightness
       - if:
           condition:
             lambda: |-

@@ -8,7 +8,6 @@ import type { PreviewPlacementController } from "../features/preview_placement_c
 
 import type { ClockBarController } from "../features/clock_bar_controller";
 import type { ScreenScheduleController } from "../features/screen_schedule_controller";
-import type { ScreensaverController } from "../features/screensaver_controller";
 import type { SettingsUiFeature } from "../features/settings";
 
 import type { BackupFeature } from "../features/backup";
@@ -153,7 +152,6 @@ export interface ApplicationContext {
     readonly screenSchedule: ScreenScheduleController;
     readonly screenScheduleState: ScreenScheduleStateFeature;
     readonly screenRotation: ScreenRotationFeature;
-    readonly screensaver: ScreensaverController;
     readonly screensaverTimeout: ScreensaverTimeoutFeature;
     readonly settingsUi: SettingsUiFeature;
 
@@ -230,7 +228,6 @@ export interface ApplicationContextOptions {
   readonly screenSchedule: ScreenScheduleController;
   readonly screenScheduleState: ScreenScheduleStateFeature;
   readonly screenRotation: ScreenRotationFeature;
-  readonly screensaver: ScreensaverController;
   readonly screensaverTimeout: ScreensaverTimeoutFeature;
   readonly settingsUi: SettingsUiFeature;
 
@@ -328,7 +325,6 @@ export function createApplicationContext(options: ApplicationContextOptions): Ap
       screenSchedule: options.screenSchedule,
       screenScheduleState: options.screenScheduleState,
       screenRotation: options.screenRotation,
-      screensaver: options.screensaver,
       screensaverTimeout: options.screensaverTimeout,
       settingsUi: options.settingsUi,
 

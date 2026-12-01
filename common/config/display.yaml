@@ -72,12 +72,6 @@ esphome:
             app.bind_panel_scalar(Setting::SCREEN_SAVER_DIMMED_BRIGHTNESS, [](std::string_view value) {
               id(screensaver_dimmed_brightness).publish_state(std::atoi(std::string(value).c_str()));
             });
-            app.bind_panel_scalar(Setting::SCREEN_SAVER_DAYTIME_DIMMED_BRIGHTNESS, [](std::string_view value) {
-              id(screensaver_dimmed_brightness_day).publish_state(std::atoi(std::string(value).c_str()));
-            });
-            app.bind_panel_scalar(Setting::SCREEN_SAVER_NIGHTTIME_DIMMED_BRIGHTNESS, [](std::string_view value) {
-              id(screensaver_dimmed_brightness_night).publish_state(std::atoi(std::string(value).c_str()));
-            });
             app.bind_panel_scalar(Setting::SCREEN_SAVER_DAYTIME_CLOCK_BRIGHTNESS, [](std::string_view value) {
               id(clock_brightness_day).publish_state(std::atoi(std::string(value).c_str()));
             });
@@ -455,56 +449,6 @@ switch:
       - script.execute: clock_screensaver_update_time
 
 number:
-  - platform: template
-    name: "${entity_screen_saver_daytime_dimmed_brightness}"
-    internal: true
-    id: screensaver_dimmed_brightness_day
-    min_value: 1
-    max_value: 100
-    step: 1
-    initial_value: 10
-    restore_value: false
-    optimistic: false
-    unit_of_measurement: "%"
-    entity_category: config
-    icon: "mdi:brightness-7"
-    web_server:
-      sorting_group_id: sg_screensaver
-    set_action:
-      - lambda: 'id(espdesktop_app).edit_panel_number(espdesktop::panel_settings::ScalarSetting::SCREEN_SAVER_DAYTIME_DIMMED_BRIGHTNESS, x);'
-    on_value:
-      then:
-        - if:
-            condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::DIMMED);'
-            then:
-              - script.execute: screensaver_dimmed_refresh_brightness
-
-  - platform: template
-    name: "${entity_screen_saver_nighttime_dimmed_brightness}"
-    internal: true
-    id: screensaver_dimmed_brightness_night
-    min_value: 1
-    max_value: 100
-    step: 1
-    initial_value: 10
-    restore_value: false
-    optimistic: false
-    unit_of_measurement: "%"
-    entity_category: config
-    icon: "mdi:brightness-4"
-    web_server:
-      sorting_group_id: sg_screensaver
-    set_action:
-      - lambda: 'id(espdesktop_app).edit_panel_number(espdesktop::panel_settings::ScalarSetting::SCREEN_SAVER_NIGHTTIME_DIMMED_BRIGHTNESS, x);'
-    on_value:
-      then:
-        - if:
-            condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::DIMMED);'
-            then:
-              - script.execute: screensaver_dimmed_refresh_brightness
-
   - platform: template
     name: "${entity_screen_saver_daytime_clock_brightness}"
     internal: true

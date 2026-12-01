@@ -18,8 +18,16 @@ assert rules["screensaver_mode"] == {
     "default": "disabled", "choices": ["disabled", "timer", "companion"],
 }
 display = (ROOT / "common/config/display.yaml").read_text()
-for setting in ("SCREENSAVER_MODE", "SCREEN_SAVER_ACTION", "SCREENSAVER_TIMEOUT"):
+for setting in (
+    "SCREENSAVER_MODE", "SCREEN_SAVER_ACTION", "SCREENSAVER_TIMEOUT",
+    "SCREEN_SAVER_DAYTIME_DIMMED_BRIGHTNESS", "SCREEN_SAVER_NIGHTTIME_DIMMED_BRIGHTNESS",
+):
     assert f"bind_panel_scalar(Setting::{setting}," not in display
+backlight = yaml.load((ROOT / "common/addon/backlight.yaml").read_text(), Loader)
+dimmed = next(script for script in backlight["script"] if script["id"] == "screensaver_dimmed_refresh_brightness")
+brightness = dimmed["then"][0]["lambda"]
+assert "id(screensaver_dimmed_brightness).state" in brightness
+assert "brightness_mode" not in brightness and "panel_time" not in brightness
 trigger = next(item for item in config["text"] if item["id"] == "screen_schedule_trigger")
 assert not trigger["restore_value"] and not trigger["optimistic"]
 assert trigger["initial_value"] == "disabled"

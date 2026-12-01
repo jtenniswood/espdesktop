@@ -85,7 +85,6 @@ import { createClockBarController } from "./features/clock_bar_controller";
 import { createScreenScheduleController } from "./features/screen_schedule_controller";
 import { createSettingsUiFeature } from "./features/settings";
 
-import { createScreensaverController } from "./features/screensaver_controller";
 import { createBackupImportController } from "./features/backup_import_controller";
 import { createBackupExportController } from "./features/backup_export_controller";
 import { createBackupFileController } from "./features/backup_file_controller";
@@ -570,18 +569,9 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     createDisclosureChevron: shell.createDisclosureChevron,
   });
 
-  const screensaver = createScreensaverController({
-    action: (value) => {
-      const action = Model.normalizeScreensaverAction(value);
-      return action === "camera" && !layout.config.features?.cameraScreensaver ? "off" : action;
-    },
-    dimBrightness: (value) => Model.normalizeScreensaverDimmedBrightness(value),
-    clockBrightness: (value, fallback) => Model.normalizeClockBrightness(value, fallback),
-  });
   settingsHelpers = createSettingsPageHelpersFeature({
     settingsUiFeature: settingsUi,
 
-    screensaver,
     codec: configurationCodec,
     runtime,
     screenScheduleState,
@@ -1057,7 +1047,6 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     screenScheduleState,
     screenRotation,
     screensaverTimeout,
-    screensaver,
     settingsUi,
 
     environment,

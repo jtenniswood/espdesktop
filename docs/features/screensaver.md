@@ -10,7 +10,7 @@ Open **Screen > Sleep & Schedule > Companion Screen Sleep** in the [panel settin
 - **Dim screen after** defaults to **30 seconds**.
 - **Turn screen off after** defaults to **1 minute**.
 
-Choose **Never** to skip either action. If the screen-off delay comes first, the panel goes straight to off. In Manual brightness mode, set one dimmed brightness level. Automatic and Timed modes let you set separate daytime and nighttime levels.
+Choose **Never** to skip either action. If the screen-off delay comes first, the panel goes straight to off. **Dimmed Screen Brightness** sets the same level at any time of day.
 
 Unlocking or reconnecting an unlocked computer restores the panel. A tap on the panel wakes the display and restarts the delays if the computer is still locked or disconnected. The panel controls stay locked until the companion app reports that the computer is unlocked.
 

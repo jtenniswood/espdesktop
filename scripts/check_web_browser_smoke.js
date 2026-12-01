@@ -1582,32 +1582,20 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
     `${label}: companion screen off defaults to one minute`);
   assert.strictEqual(await screensaverCard.getByRole("button", { name: "Timer", exact: true }).count(), 0,
     `${label}: retired timer mode is absent`);
-  const manualDimmedBrightness = screensaverCard.locator("#sp-set-dimmed-brightness");
-  const daytimeDimmedBrightness = screensaverCard.locator("#sp-set-daytime-dimmed-brightness");
-  const nighttimeDimmedBrightness = screensaverCard.locator("#sp-set-nighttime-dimmed-brightness");
-  await brightnessCard.getByRole("button", { name: "Manual", exact: true }).click();
-  assert(await manualDimmedBrightness.isVisible(), `${label}: Manual mode shows one dimmed-screen brightness`);
-  assert.strictEqual(await daytimeDimmedBrightness.isVisible(), false, `${label}: Manual mode hides daytime dimmed brightness`);
-  assert.strictEqual(await nighttimeDimmedBrightness.isVisible(), false, `${label}: Manual mode hides nighttime dimmed brightness`);
-  await brightnessCard.getByRole("button", { name: "Automatic", exact: true }).click();
-  assert.strictEqual(await manualDimmedBrightness.isVisible(), false, `${label}: Automatic mode hides the manual dimmed brightness`);
-  assert(await daytimeDimmedBrightness.isVisible(), `${label}: Automatic mode shows daytime dimmed brightness`);
-  assert(await nighttimeDimmedBrightness.isVisible(), `${label}: Automatic mode shows nighttime dimmed brightness`);
+  const dimmedBrightness = screensaverCard.getByRole("slider", { name: "Dimmed Screen Brightness", exact: true });
+  for (const mode of ["Manual", "Automatic", "Timed"]) {
+    await brightnessCard.getByRole("button", { name: mode, exact: true }).click();
+    assert(await dimmedBrightness.isVisible(), label + ": " + mode + " shows the same dimmed brightness slider");
+    assert.strictEqual(await screensaverCard.getByRole("slider").count(), 1);
+  }
   const dimmedBrightnessPostStart = posts.length;
-  await daytimeDimmedBrightness.evaluate((input) => {
-    input.value = "30";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await dimmedBrightness.fill("30");
   await waitForPost(
     posts,
-    { domain: "number", name: "screen_saver__daytime_dimmed_brightness", action: "set", value: "30" },
-    `${label}: Automatic mode posts daytime dimmed brightness`,
+    { domain: "number", name: "screen_saver__dimmed_brightness", action: "set", value: "30" },
+    label + ": saves the shared dimmed brightness",
     dimmedBrightnessPostStart,
   );
-  await brightnessCard.getByRole("button", { name: "Timed", exact: true }).click();
-  assert(await daytimeDimmedBrightness.isVisible(), `${label}: Timed mode keeps daytime dimmed brightness visible`);
-  assert(await nighttimeDimmedBrightness.isVisible(), `${label}: Timed mode keeps nighttime dimmed brightness visible`);
   assert(
     await nightScheduleCard.isVisible(),
     `${label}: night schedule settings card should render`,
@@ -7514,6 +7502,18 @@ async function assertCompanionScreenSleep(browser, testCase) {
   };
   try {
     await openSleepSettings();
+    const sleep = page.locator("#sp-settings .card").filter({
+      has: page.getByRole("heading", { name: "Companion Screen Sleep", exact: true }),
+    });
+    const brightness = sleep.getByRole("slider", { name: "Dimmed Screen Brightness", exact: true });
+    await page.evaluate(() => window.__seedEspState([
+      { id: "number-screen_saver__dimmed_brightness", state: "17 %", value: 17 },
+      { id: "number-screen_saver__daytime_dimmed_brightness", state: "31 %", value: 31 },
+      { id: "number-screen_saver__nighttime_dimmed_brightness", state: "3 %", value: 3 },
+    ]));
+    assert.strictEqual(await sleep.getByRole("slider").count(), 1);
+    assert.strictEqual(await brightness.inputValue(), "17", "saved companion level is used in every brightness mode");
+
     const dim = page.getByLabel("Dim screen after", { exact: true });
     const off = page.getByLabel("Turn screen off after", { exact: true });
     await page.waitForFunction(() => !document.getElementById("sp-set-companion-dim-delay")?.disabled);

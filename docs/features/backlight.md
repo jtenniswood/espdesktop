@@ -46,7 +46,7 @@ For example, select **Fixed times**, then set Dawn to `07:00` and Dusk to `22:00
 
 ## Companion Screen Sleep
 
-When [Companion Screen Sleep](/features/screensaver) dims the panel, Manual mode uses the saved dimmed level. Automatic and Timed modes use separate daytime and nighttime levels at the same boundaries as the main backlight. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
+When [Companion Screen Sleep](/features/screensaver) dims the panel, it uses the same saved dimmed level at any time of day. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
 
 ## Screen Schedule
 
