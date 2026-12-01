@@ -73,6 +73,22 @@ class CompanionReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'release artifacts'):
                 verify(path, firmware, companion, windows, revision, version, tested_fingerprint=fingerprint)
             arm64.write_bytes(original_installer)
+            linux = root / 'espdesktop-companion-linux.deb'
+            with self.assertRaisesRegex(ValueError, 'Linux installer'):
+                manifest(firmware, companion, windows, revision, version, linux_package=linux)
+            linux.write_bytes(b'Linux package fixture')
+            linux_record = manifest(firmware, companion, windows, revision, version, linux_package=linux)
+            self.assertEqual(linux_record['artifacts'][linux.name],
+                             {'sha256': digest(linux), 'bytes': linux.stat().st_size})
+            path.write_text(json.dumps(linux_record))
+            linux_fingerprint = digest(path)
+            verify(path, firmware, companion, windows, revision, version,
+                   tested_fingerprint=linux_fingerprint, linux_package=linux)
+            linux.write_bytes(b'different Linux package')
+            with self.assertRaisesRegex(ValueError, 'release artifacts'):
+                verify(path, firmware, companion, windows, revision, version,
+                       tested_fingerprint=linux_fingerprint, linux_package=linux)
+            path.write_text(json.dumps(record))
             wrong_version = arm64.rename(windows / 'EspDesktop-Windows-9.8.6-arm64-Setup.exe')
             with self.assertRaisesRegex(ValueError, 'Expected Windows installers'):
                 verify(path, firmware, companion, windows, revision, version, tested_fingerprint=fingerprint)

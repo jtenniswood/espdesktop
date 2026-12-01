@@ -103,7 +103,8 @@ The standalone `EspDesktop-Companion-<version>-linux-x86_64` executable bundles
 Python and PyQt6 so it can run without the system packages. It is built in a
 pinned Debian bookworm container and therefore needs Docker on the build
 machine. Pass `--skip-deb` or `--skip-standalone` to build only one artifact.
-These packages are for local testing.
+Tagged releases publish the experimental `.deb` through the Linux support
+reference page. The standalone executable is for local testing.
 
 
 ## Home Assistant

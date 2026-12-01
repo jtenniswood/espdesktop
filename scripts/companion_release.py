@@ -52,7 +52,7 @@ def esp32_application_elf_sha256(path):
     return header[176:208].hex()
 
 
-def manifest(firmware_dir, companion_dir, windows_dir, source_revision, version, root=ROOT):
+def manifest(firmware_dir, companion_dir, windows_dir, source_revision, version, root=ROOT, *, linux_package=None):
     if not re.fullmatch(r'[0-9a-f]{40}', source_revision):
         raise ValueError('A full source revision is required')
     version_match = re.fullmatch(r'v?([0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?', version)
@@ -85,16 +85,23 @@ def manifest(firmware_dir, companion_dir, windows_dir, source_revision, version,
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f'Missing or empty Windows installer: {path.name}')
         artifacts[path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
+    if linux_package is not None:
+        if (linux_package.name != 'espdesktop-companion-linux.deb'
+                or not linux_package.is_file() or linux_package.stat().st_size == 0):
+            raise ValueError(f'Missing, misnamed, or empty Linux installer: {linux_package}')
+        artifacts[linux_package.name] = {'sha256': digest(linux_package), 'bytes': linux_package.stat().st_size}
     return {**contract, 'sourceRevision': source_revision, 'releaseVersion': version,
             'firmwareManifestSha256': hashlib.sha256(provenance_bytes).hexdigest(),
             'artifacts': artifacts,
             'validation': {'automated': 'release workflow checks', 'physicalDeviceTesting': 'not asserted'}}
 
 
-def verify(path, firmware_dir, companion_dir, windows_dir, source_revision, version, root=ROOT, *, tested_fingerprint=None):
+def verify(path, firmware_dir, companion_dir, windows_dir, source_revision, version, root=ROOT, *,
+           tested_fingerprint=None, linux_package=None):
     if tested_fingerprint is not None and digest(path) != tested_fingerprint:
         raise ValueError('Candidate fingerprint does not match the confirmed build')
-    expected = manifest(firmware_dir, companion_dir, windows_dir, source_revision, version, root)
+    expected = manifest(firmware_dir, companion_dir, windows_dir, source_revision, version, root,
+                        linux_package=linux_package)
     if json.loads(path.read_text()) != expected:
         raise ValueError('Companion compatibility manifest or release artifacts do not match')
 
@@ -105,6 +112,7 @@ def main():
     parser.add_argument('--firmware-dir', type=Path, required=True)
     parser.add_argument('--companion-dir', type=Path, required=True)
     parser.add_argument('--windows-dir', type=Path, required=True)
+    parser.add_argument('--linux-package', type=Path)
     parser.add_argument('--source-revision', required=True)
     parser.add_argument('--version', required=True)
     parser.add_argument('--out', type=Path, required=True)
@@ -113,10 +121,12 @@ def main():
     if args.command == 'create':
         if args.tested_fingerprint is not None:
             parser.error('--tested-fingerprint requires verify')
-        args.out.write_text(json.dumps(manifest(args.firmware_dir, args.companion_dir, args.windows_dir, args.source_revision, args.version), indent=2) + '\n')
+        record = manifest(args.firmware_dir, args.companion_dir, args.windows_dir, args.source_revision, args.version,
+                          linux_package=args.linux_package)
+        args.out.write_text(json.dumps(record, indent=2) + '\n')
     else:
         verify(args.out, args.firmware_dir, args.companion_dir, args.windows_dir, args.source_revision, args.version,
-               tested_fingerprint=args.tested_fingerprint)
+               tested_fingerprint=args.tested_fingerprint, linux_package=args.linux_package)
 
 
 if __name__ == '__main__':
