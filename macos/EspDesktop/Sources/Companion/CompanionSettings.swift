@@ -746,7 +746,9 @@ struct CompanionSettings: View {
                     }
                 case .connected:
                     if CompanionUSBPort.path(from: store.panelHost) != nil {
-                        Button("Done", action: finishPairingFlow).buttonStyle(.borderedProminent)
+                        Button("Done", action: finishPairingFlow)
+                            .buttonStyle(.borderedProminent)
+                            .tint(.blue)
                     } else {
                         CompanionPairingActions(finishLabel: "Done", openSetup: store.openPanelSetup, onComplete: finishPairingFlow)
                     }

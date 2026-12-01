@@ -185,7 +185,7 @@ void CompanionService::setup() {
     return;
   }
 #ifdef USE_COMPANION_USB
-  if (this->usb_bridge_ && !this->usb_bridge_->setup()) {
+  if (this->usb_bridge_ && !this->usb_bridge_->setup(this->port_)) {
     this->usb_bridge_.reset();
     ESP_LOGE(TAG, "Could not start Companion USB serial");
   }
@@ -204,7 +204,7 @@ void CompanionService::loop() {
   const uint32_t now = millis();
 #ifdef USE_COMPANION_USB
   if (this->usb_bridge_) {
-    this->usb_bridge_->loop(this->port_, now);
+    this->usb_bridge_->loop(now);
     this->usb_editor_.update_wifi();
   }
 #endif
@@ -419,6 +419,7 @@ esp_err_t CompanionService::legacy_websocket_handler_(httpd_req_t *request) {
 esp_err_t CompanionService::websocket_opened_(httpd_req_t *request) {
   auto *service = static_cast<CompanionService *>(request->user_ctx);
   if (!service) return ESP_FAIL;
+  service->server_task_.store(xTaskGetCurrentTaskHandle());
   const std::string_view uri(request->uri);
   const int legacy_protocol = legacy_protocol_for_path(uri.substr(0, uri.find('?')), COMPANION_PROTOCOL_VERSION);
   const int socket_fd = httpd_req_to_sockfd(request);
@@ -1120,15 +1121,46 @@ void CompanionService::reset_app_icon_transfer_() {
   this->app_icon_offset_ = 0;
 }
 
-bool CompanionService::send_(int socket_fd, const std::string &message) {
+bool CompanionService::send_(int socket_fd, std::string message) {
   if (!this->server_ || socket_fd < 0) return false;
+  if (xTaskGetCurrentTaskHandle() == this->server_task_.load()) {
+    return this->send_on_server_(socket_fd, message);
+  }
+  const uint32_t generation = this->session_.generation();
+  if (socket_fd != this->session_.authenticated_socket()) return false;
+  struct PendingMessage {
+    CompanionService *service;
+    int socket_fd;
+    uint32_t generation;
+    std::string text;
+  };
+  auto pending = std::unique_ptr<PendingMessage>(
+      new (std::nothrow) PendingMessage{this, socket_fd, generation, std::move(message)});
+  if (!pending) return false;
+
+  // ESP-IDF writes WebSocket headers and payloads directly, despite the
+  // async function name. Send on the HTTP server task so TLS writes cannot
+  // overlap. Do not block the display loop, which also runs the USB relay.
+  if (httpd_queue_work(this->server_, [](void *argument) {
+        std::unique_ptr<PendingMessage> message(static_cast<PendingMessage *>(argument));
+        auto &service = *message->service;
+        if (!service.session_.current(message->generation) ||
+            service.session_.authenticated_socket() != message->socket_fd) return;
+        if (!service.send_on_server_(message->socket_fd, message->text))
+          httpd_sess_trigger_close(service.server_, message->socket_fd);
+      }, pending.get()) != ESP_OK) return false;
+  pending.release();
+  return true;
+}
+
+bool CompanionService::send_on_server_(int socket_fd, const std::string &message) {
   httpd_ws_frame_t frame{};
   frame.type = HTTPD_WS_TYPE_TEXT;
   frame.payload = reinterpret_cast<uint8_t *>(const_cast<char *>(message.data()));
   frame.len = message.size();
   const esp_err_t result = httpd_ws_send_frame_async(this->server_, socket_fd, &frame);
   if (result != ESP_OK) {
-    ESP_LOGW(TAG, "Failed to queue Companion message: %s", esp_err_to_name(result));
+    ESP_LOGW(TAG, "Failed to send Companion message: %s", esp_err_to_name(result));
     return false;
   }
   return true;
@@ -1433,8 +1465,12 @@ bool CompanionService::revoke_pairing_locked_(const PairingCode *code, bool show
     }
   });
   if (previous_socket >= 0) {
-    this->send_(previous_socket, "{\"type\":\"error\",\"protocol\":" +
-        std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"code\":\"pairing_reset\"}");
+    // An app-driven reset gets its reply on the current WebSocket. For a
+    // touchscreen reset, the next authentication attempt reports the reset.
+    if (xTaskGetCurrentTaskHandle() == this->server_task_.load()) {
+      this->send_on_server_(previous_socket, "{\"type\":\"error\",\"protocol\":" +
+          std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"code\":\"pairing_reset\"}");
+    }
     httpd_sess_trigger_close(this->server_, previous_socket);
   }
   return true;
