@@ -33,6 +33,7 @@ internal interface IDesktop
     bool SetCoughValue(int value, object session);
     Task<bool> SetObsValue(string id, int value, object owner, CancellationToken token) => Task.FromResult(false);
     void AbandonObsHolds(object owner) { }
+    Task<AllowanceReading[]?> ReadAllowance(string provider, CancellationToken token) => TokenUsage.Read(provider, token);
     IEnumerable<AudioValue> Values();
     Dictionary<string, object?> Metrics(uint generation);
 }
@@ -230,6 +231,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         private readonly Dictionary<string, Uri> focusTargets = new(StringComparer.Ordinal);
         private readonly Dictionary<string, AudioValue> values = new(StringComparer.Ordinal);
         private readonly HashSet<string> dirtyAudioValues = new(StringComparer.Ordinal);
+        private const uint TokenUsageVersion = 25;
+        private const uint TokenUsageDemandVersion = 26;
+        private readonly AllowanceRefresh allowance = new(desktop.ReadAllowance, token);
         private readonly Stopwatch slowTick = Stopwatch.StartNew();
         private readonly TaskCompletionSource<bool> pairingReset = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -257,6 +261,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             var tick = timer.WaitForNextTickAsync(lifetime.Token).AsTask();
             try
             {
+                if (capabilityVersion == TokenUsageVersion) allowance.Request(TokenUsage.Providers);
                 await Publish(fastOnly: false);
                 while (!token.IsCancellationRequested)
                 {
@@ -278,6 +283,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             }
             finally
             {
+                allowance.Dispose();
                 pairingReset.TrySetResult(false);
                 if (capabilityVersion >= CoughVersion) desktop.SetCoughValue(0, this);
                 desktop.AbandonObsHolds(this);
@@ -303,6 +309,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");
             if (capabilityVersion >= 18 && desktop.SupportsObs) capabilities.Add("obs_brb");
+            if (capabilityVersion >= TokenUsageDemandVersion) capabilities.Add("token_usage_demand");
             if (!obsOnly) await Send("capabilities", ("values", capabilities));
             var obsCatalogue = desktop.ObsCatalogue(capabilityVersion);
             var entries = (obsOnly ? obsCatalogue : desktop.Catalogue().Concat(obsCatalogue)).Where(item => SupportsAudioValue(item.Id)).Select(item =>
@@ -350,6 +357,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             if (revision != desktop.CatalogueRevision) await Catalogue();
             else if (obsRevision != desktop.ObsCatalogueRevision && capabilityVersion >= 13)
                 await Catalogue(obsOnly: capabilityVersion >= 22);
+            if (capabilityVersion >= TokenUsageVersion && allowance.Poll(DateTimeOffset.UtcNow) is { } readings)
+                await Send("token_usage", ("readings", readings));
             var currentState = desktop.SessionState;
             if (capabilityVersion >= 7 && currentState != sessionState)
             {
@@ -408,6 +417,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     pairingReset.TrySetResult(false);
                     break;
                 case "catalogue.request": await Catalogue(); break;
+                case "token_usage.demand" when capabilityVersion >= TokenUsageDemandVersion:
+                    allowance.Request(m.GetProperty("providers").EnumerateArray().Select(item => item.GetString()!));
+                    break;
                 case "shortcut.catalogue.request" when capabilityVersion >= OnDemandShortcutsVersion:
                     var appId = Text(m, "appId");
                     var page = UInt(m, "page");

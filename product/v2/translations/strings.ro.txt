@@ -390,3 +390,5 @@ obs_already_on_program=Deja în program
 obs_transitioning=Tranziție în curs
 obs_replay_not_confirmed=Reluare neconfirmată
 obs_check=Verifică OBS
+token_usage_resets=Resetare în
+token_usage_last_known=Ultima valoare
