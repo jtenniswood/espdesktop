@@ -39,6 +39,7 @@ internal sealed class LocalSettings
     public Dictionary<string, ObsBreakChoice> ObsBreakChoices { get; set; } = new(StringComparer.Ordinal);
     public bool ObsBreakNeedsReview { get; set; }
     public string MicMuteSource { get; set; } = "system";
+    public string ClientId { get; set; } = "";
     public HashSet<string> AllowedApps { get; set; } = [];
     public List<ApprovedFolder> Folders { get; set; } = [];
 
@@ -84,6 +85,9 @@ internal sealed class LocalStore
                         !pairing.Fingerprint.All(Uri.IsHexDigit) || !fingerprints.Add(pairing.Fingerprint))
                         throw new IOException("Invalid saved pairing.");
                     _ = DisplayEndpoint.Parse(pairing.Address);
+                    if (pairing.ComputerId is { } computerId &&
+                        (computerId.Length != 16 || !computerId.All(Uri.IsHexDigit)))
+                        pairing = pairing with { ComputerId = null };
                     return pairing with { DisplayName = Discovery.FriendlyName(pairing.DisplayName) };
                 }).ToArray();
                 PairingUnavailable = false;
@@ -135,6 +139,16 @@ internal sealed class LocalStore
         catch (DirectoryNotFoundException) { }
         PairingUnavailable = false;
     }
+    public string ClientId()
+    {
+        if (Settings.ClientId is not { Length: 32 } id || !id.All(Uri.IsHexDigit))
+        {
+            Settings.ClientId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+            Save();
+        }
+        return Settings.ClientId;
+    }
+
     public void Save() => Write("settings.json", JsonSerializer.SerializeToUtf8Bytes(Settings));
     private LocalSettings LoadSettings()
     {

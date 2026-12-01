@@ -190,16 +190,17 @@ inline void show_apple_shortcut_completion(lv_obj_t *button, uint32_t binding) {
 }
 
 inline void run_apple_shortcut_card(lv_obj_t *button, const std::string &action_id,
-                                    const std::string &request_id) {
+                                    const std::string &request_id,
+                                    const std::string &computer_id = "") {
   for (const auto &ref : companion_card_refs()) {
     if (ref.button != button || !ref.shortcut_detail) continue;
     companion_expect_action_result(request_id, [button, binding = ref.shortcut_binding]() {
       show_apple_shortcut_completion(button, binding);
-    }, 0, CompanionActionSuccess::PERFORMED);
+    }, 0, computer_id, CompanionActionSuccess::PERFORMED);
     break;
   }
-  if (!invoke_companion_action(action_id, request_id)) {
-    companion_cancel_action_result(request_id);
+  if (!invoke_companion_action(action_id, request_id, "new_window", computer_id)) {
+    companion_cancel_action_result(request_id, computer_id);
     ESP_LOGW("companion", "Action unavailable: %s", action_id.c_str());
     return;
   }
@@ -226,16 +227,21 @@ inline void run_apple_shortcut_card(lv_obj_t *button, const std::string &action_
 struct CompanionSubpageActionContext {
   ParsedCfg card;
   std::string subpage_application;
+  std::string computer_id;
 };
 
 inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *button,
                                           const std::string &request_id) {
-  if (!button || screen_lock_enabled()) return false;
+  const std::string computer_id = companion_card_computer(card);
+  if (!button || screen_lock_enabled())
+    return false;
+  auto *runtime = companion_runtime_for_command(computer_id);
+  if (!runtime) return false;
   const auto shown = companion_rendered_obs_action(button);
   if (shown.id.empty() || !companion_action_available(shown.id)) return false;
   const auto mode = cfg_option_value(card.options, "obs_confirm");
   if (!companion_obs_needs_confirmation(card.entity, mode, shown.label, shown.obs_state))
-    return invoke_companion_action(shown.id, request_id);
+    return invoke_companion_action(shown.id, request_id, "new_window", computer_id);
 
   using Kind = ControlModalKind;
   const auto &fonts = obs_confirmation_fonts();
@@ -296,17 +302,19 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
 
   struct Confirmation {
     std::string action;
+    std::string computer;
     lv_obj_t *screen;
     uint32_t armed_at;
   };
   auto *checked = grid_delete_with_owner(confirm,
-      new Confirmation{shown.id, lv_obj_get_screen(button), esphome::millis()});
+      new Confirmation{shown.id, computer_id, lv_obj_get_screen(button), esphome::millis()});
   lv_obj_add_event_cb(confirm, [](lv_event_t *event) {
     auto *checked = static_cast<Confirmation *>(lv_event_get_user_data(event));
-    if (checked && !screen_lock_enabled() && checked->screen == lv_scr_act() &&
+    const bool locked = !checked ? true : screen_lock_enabled();
+    if (checked && !locked && checked->screen == lv_scr_act() &&
         esphome::millis() - checked->armed_at <= 15000) {
       const auto request = "obs-" + std::to_string(companion_next_request_number());
-      invoke_companion_action(checked->action, request);
+      invoke_companion_action(checked->action, request, "new_window", checked->computer);
     }
     control_modal_force_close_active();
   }, LV_EVENT_CLICKED, checked);
@@ -315,18 +323,23 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
 
 inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string &request_id,
                                          const std::string &subpage_application = {},
-                                         lv_obj_t *button = nullptr) {
+                                         lv_obj_t *button = nullptr,
+                                         const std::string &default_computer = "") {
+  std::string computer_id = companion_card_computer(card);
+  if (computer_id.empty()) computer_id = default_computer;
   if (companion_obs_confirmation_supported(card.entity))
     return invoke_confirmable_obs_action(card, button, request_id);
   if (companion_obs_tokenized_card(card.entity))
-    return invoke_companion_action(companion_rendered_obs_action(button).id, request_id);
+    return invoke_companion_action(companion_rendered_obs_action(button).id, request_id,
+                                   "new_window", computer_id);
   if (companion_obs_status_card(card.entity)) return false;
   return companion_encoded_url(card.sensor).empty()
     ? invoke_companion_action_for_app(card.entity, request_id, subpage_application,
                                      companion_folder_open_behavior(card),
                                      cfg_option_value(card.options, "app_shortcut_preset"),
-                                     esphome::millis())
-    : invoke_companion_url(card.sensor, request_id, companion_url_opens_new_window(card));
+                                     esphome::millis(), computer_id)
+    : invoke_companion_url(card.sensor, request_id, companion_url_opens_new_window(card),
+                          computer_id);
 }
 
 inline bool basic_action_driver_bind_subpage(
@@ -342,18 +355,23 @@ inline bool basic_action_driver_bind_subpage(
           companion_app_shortcuts_enabled(*environment.parent_config) &&
           config.entity.rfind("shortcut.", 0) == 0)
         subpage_application = environment.parent_config->entity;
+      std::string computer_id = companion_card_computer(config);
+      if (computer_id.empty() && environment.parent_config)
+        computer_id = companion_card_computer(*environment.parent_config);
       auto *click = grid_delete_with_owner(slot.btn,
-        new CompanionSubpageActionContext{config, subpage_application});
+        new CompanionSubpageActionContext{config, subpage_application, computer_id});
+      companion_require_card_focus(slot.btn, subpage_application);
       const auto action = [](lv_event_t *event) {
         auto *context = static_cast<CompanionSubpageActionContext *>(lv_event_get_user_data(event));
-        if (!context) return;
+        if (!context || screen_lock_enabled()) return;
         const auto *card = &context->card;
         if (companion_app_shortcuts_enabled(*card)) {
           auto *button = static_cast<lv_obj_t *>(lv_event_get_target(event));
           const auto started = esphome::millis();
-          auto *screen = companion_app_subpage_opens_on_press(card->entity)
+          auto *screen = companion_app_subpage_opens_on_press(card->entity, context->computer_id)
               ? navigation_screen_for_button(button) : nullptr;
           if (screen && lv_obj_is_valid(screen)) {
+            if (!context->computer_id.empty()) companion_set_active_computer(context->computer_id);
             navigation_begin_page_open(screen, started);
             navigation_show_companion_subpage(screen, /*from_card=*/true);
             refresh_visible_image_cards();
@@ -365,11 +383,11 @@ inline bool basic_action_driver_bind_subpage(
                  static_cast<unsigned long>(companion_next_request_number()));
         if (companion_apple_shortcut_action(card->entity)) {
           run_apple_shortcut_card(static_cast<lv_obj_t *>(lv_event_get_target(event)),
-                                  card->entity, request_id);
+                                  card->entity, request_id, context->computer_id);
           return;
         }
         const bool invoked = invoke_saved_companion_card(*card, request_id, context->subpage_application,
-          static_cast<lv_obj_t *>(lv_event_get_target(event)));
+          static_cast<lv_obj_t *>(lv_event_get_target(event)), context->computer_id);
         if (!invoked) {
           ESP_LOGW("companion", "Action unavailable: %s", card->entity.c_str());
         }
@@ -398,14 +416,17 @@ inline bool basic_action_driver_handle_main_click(
       snprintf(request_id, sizeof(request_id), "%08lx-%d",
                static_cast<unsigned long>(companion_next_request_number()), slot_number);
       if (companion_apple_shortcut_action(config.entity)) {
-        run_apple_shortcut_card(button, config.entity, request_id);
+        run_apple_shortcut_card(button, config.entity, request_id,
+                                companion_card_computer(config));
         break;
       }
+      const std::string card_computer = companion_card_computer(config);
       if (companion_app_shortcuts_enabled(config) && button &&
-          companion_app_subpage_opens_on_press(config.entity)) {
+          companion_app_subpage_opens_on_press(config.entity, card_computer)) {
         const auto started = esphome::millis();
         auto *screen = navigation_screen_for_button(button);
         if (screen && lv_obj_is_valid(screen)) {
+          if (!card_computer.empty()) companion_set_active_computer(card_computer);
           navigation_begin_page_open(screen, started);
           navigation_show_companion_subpage(screen, /*from_card=*/true);
           // The manual press opens the page of an already active app.
