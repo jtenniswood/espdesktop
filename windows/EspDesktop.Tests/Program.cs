@@ -78,6 +78,12 @@ VerifyAudioLevelPolicy();
 await Sta.Run(() => { VerifyFallbackAppIcons(); return true; });
 Check(SystemDisplayBrightness.SupportedLevel([0, 20, 40, 100], 38) == 40, "round brightness to a supported laptop level");
 Check(SystemDisplayBrightness.SupportedLevel([10, 30, 100], 0) == 10, "respect the laptop minimum level");
+Check(SystemDisplayBrightness.SupportedLevel([0, 40, 100], 50, current: 40, direction: 1) == 100,
+    "a brighter press advances on a laptop with sparse levels");
+Check(SystemDisplayBrightness.SupportedLevel([0, 40, 100], 30, current: 40, direction: -1) == 0,
+    "a dimmer press advances on a laptop with sparse levels");
+Check(SystemDisplayBrightness.SupportedLevel([0, 40, 100], 0, current: 0, direction: -1) == 0,
+    "a dimmer press at the minimum stays at the minimum");
 var exerciseDesktopActions = args is ["--verify-native-windows", "--exercise-desktop-actions"];
 var verifyWindowsLock = args is ["--verify-windows-lock"];
 if (verifyWindowsLock && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")

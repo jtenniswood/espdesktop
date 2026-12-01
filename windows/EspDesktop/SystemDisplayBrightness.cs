@@ -20,22 +20,22 @@ internal sealed class SystemDisplayBrightness
     }
 
     public bool Set(int value, Func<bool> canWrite) =>
-        Update(_ => value, canWrite);
+        Update(_ => value, canWrite, direction: 0);
 
     public bool Adjust(int step, Func<bool> canWrite) =>
-        Update(current => current + step, canWrite);
+        Update(current => current + step, canWrite, Math.Sign(step));
 
-    private bool Update(Func<int, int> target, Func<bool> canWrite)
+    private bool Update(Func<int, int> target, Func<bool> canWrite, int direction)
     {
         sampledAt = null;
         return WithMonitor((current, write) =>
         {
             var value = Math.Clamp(target(current), 0, 100);
             return canWrite() && write(value, canWrite) ? value : null;
-        }).HasValue;
+        }, direction).HasValue;
     }
 
-    private static int? WithMonitor(Func<int, Func<int, Func<bool>, bool>, int?> use)
+    private static int? WithMonitor(Func<int, Func<int, Func<bool>, bool>, int?> use, int direction = 0)
     {
         var builtInFound = false;
         try
@@ -51,7 +51,8 @@ internal sealed class SystemDisplayBrightness
                         monitor["CurrentBrightness"] is not byte current ||
                         monitor["Level"] is not byte[] levels || levels.Length == 0) continue;
                     builtInFound = true;
-                    return use(current, (target, allowed) => SetBuiltIn(instance, levels, target, allowed));
+                    return use(current, (target, allowed) =>
+                        SetBuiltIn(instance, SupportedLevel(levels, target, current, direction), allowed));
                 }
             }
         }
@@ -63,10 +64,16 @@ internal sealed class SystemDisplayBrightness
         return WithPrimaryMonitor(use);
     }
 
-    internal static byte SupportedLevel(byte[] levels, int target) =>
-        levels.MinBy(level => Math.Abs(level - Math.Clamp(target, 0, 100)));
+    internal static byte SupportedLevel(byte[] levels, int target, byte current = 0, int direction = 0)
+    {
+        var clamped = Math.Clamp(target, 0, 100);
+        // Brightness buttons should move even when the hardware's steps are wider than 10 points.
+        var candidates = direction == 0 ? levels : levels
+            .Where(level => Math.Sign(level - current) == direction).DefaultIfEmpty(current);
+        return candidates.MinBy(level => Math.Abs(level - clamped));
+    }
 
-    private static bool SetBuiltIn(string instance, byte[] levels, int target, Func<bool> canWrite)
+    private static bool SetBuiltIn(string instance, byte target, Func<bool> canWrite)
     {
         using var search = new ManagementObjectSearcher(@"root\wmi",
             "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active = TRUE");
@@ -80,7 +87,7 @@ internal sealed class SystemDisplayBrightness
 
                 using var input = method.GetMethodParameters("WmiSetBrightness");
                 input["Timeout"] = 0u;
-                input["Brightness"] = SupportedLevel(levels, target);
+                input["Brightness"] = target;
                 if (!canWrite()) return false;
                 using var result = method.InvokeMethod("WmiSetBrightness", input, null);
                 return result?["ReturnValue"] is 0u;
@@ -103,13 +110,13 @@ internal sealed class SystemDisplayBrightness
         try
         {
             var handle = monitors[0].Handle;
-            if (!GetMonitorBrightness(handle, out var min, out var current, out var max) ||
+            if (!GetMonitorCapabilities(handle, out var capabilities, out _) ||
+                (capabilities & brightnessCapability) == 0 ||
+                !GetMonitorBrightness(handle, out var min, out var current, out var max) ||
                 max <= min || current < min || current > max) return null;
 
             var percent = (int)Math.Round(100d * (current - min) / (max - min));
-            return use(percent, (target, allowed) =>
-                GetMonitorCapabilities(handle, out var capabilities, out _) &&
-                (capabilities & brightnessCapability) != 0 && allowed() &&
+            return use(percent, (target, allowed) => allowed() &&
                 SetMonitorBrightness(handle, min + (uint)Math.Round((max - min) * (target / 100d))));
         }
         finally { _ = DestroyPhysicalMonitors(1, monitors); }

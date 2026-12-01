@@ -1773,7 +1773,7 @@ export function registerCompanionCardTypes(
             });
             const systemNote = document.createElement("div");
             systemNote.className = "sp-field-info-text sp-visible";
-            systemNote.textContent = "Each press changes the paired computer’s screen brightness by 10 percentage points on supported displays.";
+            systemNote.textContent = "Each press requests a 10-point change in screen brightness. The actual change depends on your display.";
             systemField.append(systemSelect, systemNote);
             panel?.appendChild(systemField);
             helpers.markCardPrimaryField(systemField, "system");

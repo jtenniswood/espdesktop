@@ -25,7 +25,7 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 
 ### Adjust your computer’s screen brightness {#mac-display-brightness}
 
-With current firmware and the paired Mac or Windows app, add **Companion → Display brightness** for a 0–100% slider. To add a button, choose **Companion → Screen brightness**, then select **Screen Brighter** or **Screen Dimmer**. Each tap requests a 10-point change, rounded to a level your screen supports.
+With current firmware and the paired Mac or Windows app, add **Companion → Display brightness** for a 0–100% slider. To add a button, choose **Companion → Screen brightness**, then select **Screen Brighter** or **Screen Dimmer**. Each tap requests a 10-point change. Windows uses the next level in that direction if the screen’s brightness steps are too far apart.
 
 The slider follows brightness changes made on your computer. On macOS the cards control the main display when macOS exposes its brightness. On Windows the cards use the built-in screen when Windows exposes its brightness, or the primary monitor when it supports DDC/CI brightness control.
 
