@@ -8,7 +8,7 @@ import type { NativePanelConfigController } from "../controllers/native_panel_co
 import { requestedConnectorFromSearch, type ConnectorsPageFeature } from "./connectors_page";
 import type { ControlsFieldsFeature } from "./controls_fields";
 import type { ControlsShellFeature } from "./controls_shell";
-import { createCompanionPairingDetails, type CompanionPairingState } from "./settings_companion_section";
+import { createCompanionPairingDetails, requestCompanionPairing, type CompanionPairingState } from "./settings_companion_section";
 import {
     appleShortcutPageActions,
     companionShortcutDefaultTabs,
@@ -305,33 +305,65 @@ export function createFirstRunSetup(deps: FirstRunSetupDependencies): { start():
     function renderPairing(content: HTMLElement): void {
         const status = element("p", "", "sp-companion-status");
         status.setAttribute("role", "status");
+        const connection = element("div", "", "sp-setup-connection");
         if (connected) {
             status.classList.add("sp-companion-status-connected");
             status.textContent = "Computer connected. Choose Next.";
-            content.appendChild(status);
+            connection.appendChild(status);
+            content.appendChild(connection);
             return;
         }
-        const actions = element("p", "", "sp-setup-pairing");
-        const open = element("a", "Open EspDesktop");
+        const actions = element("div", "", "sp-setup-pairing-actions");
+        const open = element("a", "", "sp-action-btn sp-save-btn");
         open.href = "espdesktop://open";
-        const download = element("a", "Download EspDesktop");
+        open.append(deps.shell.createMdiIcon("open-in-new"), "Open EspDesktop");
+        const download = element("a", "", "sp-action-btn sp-neutral-btn");
         download.href = "https://github.com/jtenniswood/espdesktop/releases/latest";
         download.target = "_blank";
         download.rel = "noopener noreferrer";
+        download.append(deps.shell.createMdiIcon("download"), "Download EspDesktop");
         actions.append(open, download);
         const details = createCompanionPairingDetails(deps, deps.shell.createActionButton);
-        content.append(details.element, actions, status);
-        updatePairingView = () => {
+        const statusRow = element("div", "", "sp-setup-connection-status");
+        let requestingReset = false;
+        let resetMessage = "";
+        const rePair = button("Re-pair device", async () => {
+            if (requestingReset || !pairingState?.paired) return;
+            requestingReset = true;
+            resetMessage = "";
+            updateStatus();
+            try {
+                const state = await requestCompanionPairing(deps.fetch, true);
+                if (!state.available) throw new Error("Pairing is unavailable");
+                if (state.paired) resetMessage = "Confirm Reset pairing on the touchscreen.";
+            } catch {
+                resetMessage = "Could not open the pairing prompt. Try again or open pairing on the touchscreen.";
+            } finally {
+                requestingReset = false;
+                updateStatus();
+            }
+        });
+        statusRow.append(status, rePair);
+        connection.append(details.element, statusRow);
+        content.append(actions, connection);
+        function updateStatus(): void {
             details.update(pairingState ?? null);
+            if (pairingState && !pairingState.paired) resetMessage = "";
             let message = "Open Settings → Unpaired on the display to get a pairing code.";
             if (pairingState === undefined) message = "Checking for a pairing code…";
             else if (!pairingState) message = "Could not load the pairing code. Retrying…";
-            else if (pairingState.paired) message = "Open EspDesktop on your computer to reconnect.";
-            status.hidden = !details.element.hidden;
-            status.classList.toggle("sp-hidden", status.hidden);
+            else if (pairingState.paired) message = "Waiting for your computer to reconnect.";
+            if (requestingReset) message = "Opening the pairing prompt…";
+            else if (resetMessage) message = resetMessage;
+            statusRow.hidden = !details.element.hidden;
+            statusRow.classList.toggle("sp-hidden", statusRow.hidden);
+            rePair.hidden = !pairingState?.paired;
+            rePair.classList.toggle("sp-hidden", rePair.hidden);
+            rePair.disabled = requestingReset;
             if (status.textContent !== message) status.textContent = message;
-        };
-        updatePairingView();
+        }
+        updatePairingView = updateStatus;
+        updateStatus();
     }
     function render(): void {
         if (!dialog) return;
@@ -349,6 +381,7 @@ export function createFirstRunSetup(deps: FirstRunSetupDependencies): { start():
         const pageKind = includesWorkflows ? "app subpage" : "keyboard shortcut page";
         const lastStep = addShortcutPages && supportedCount > 0 ? 3 : 2;
         step = Math.min(step, lastStep);
+        dialog.classList.toggle("sp-first-run-connection", step === 0);
         const titles = ["Connect your computer", "Choose your apps",
             includesWorkflows ? "App subpages" : "Keyboard shortcut pages", "Finish setup"];
         const pairingOffset = Number(includePairingStep);
@@ -356,7 +389,7 @@ export function createFirstRunSetup(deps: FirstRunSetupDependencies): { start():
         const title = element("h1", titles[step], "sp-setup-title");
         title.id = "sp-setup-title";
         const explanations = [
-            "Connect to a computer on the same network.",
+            "Use EspDesktop on a Mac or Windows PC on the same network as your display.",
             `Pick your favourite apps to display (up to ${appLimit} apps).`,
             "Choose what you can do from your app cards.",
             `Choose when the display opens an app’s ${pageKind}.`,

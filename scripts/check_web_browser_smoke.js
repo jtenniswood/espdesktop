@@ -9467,6 +9467,7 @@ async function assertFirstRunSetup(browser, testCase) {
     await dialog.getByRole("button", { name: "Close setup", exact: true }).click();
     assert.equal(Object.keys(fixture.document.subpages).length, 0, "Done saves launch-only cards directly from step two");
     // A fresh display offers download and pairing in the same wizard.
+    await page.setViewportSize({ width: 900, height: 800 });
     fixture.document = { deviceProfile: testCase.slug, buttons: {}, subpages: {}, settings: {} };
     Object.assign(status.mac_companion, { configured: false, paired: false, connected: false });
     Object.assign(pairingState, {
@@ -9483,10 +9484,21 @@ async function assertFirstRunSetup(browser, testCase) {
     assert.equal(await download.getAttribute("href"), "https://github.com/jtenniswood/espdesktop/releases/latest");
     assert.equal(await download.getAttribute("target"), "_blank");
     const next = dialog.getByRole("button", { name: "Next", exact: true });
+    const rePair = dialog.getByRole("button", { name: "Re-pair device", exact: true });
     assert(await next.isDisabled(), "the wizard waits for the Mac connection");
     await dialog.getByText("Could not load the pairing code. Retrying…", { exact: true }).waitFor();
+    const desktopBounds = await dialog.boundingBox();
+    assert(desktopBounds.height < 440, "the connection step fits its content instead of reserving space for the app list");
+    assert.equal((await openApp.boundingBox()).y, (await download.boundingBox()).y, "desktop actions sit side by side");
+    const desktopViewport = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 640 });
+    assert((await download.boundingBox()).y > (await openApp.boundingBox()).y, "mobile actions stack");
+    const mobileFooter = await next.boundingBox();
+    assert(mobileFooter.y >= 0 && mobileFooter.y + mobileFooter.height <= 640, "the mobile footer is reachable");
+    await page.setViewportSize(desktopViewport);
     pairingUnavailable = false;
     await dialog.getByText("ABCD-EFGH", { exact: true }).waitFor();
+    assert.equal(await rePair.count(), 0, "unpaired displays show the code without a reset option");
     await page.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", { value: undefined });
       document.execCommand = command => {
@@ -9503,11 +9515,23 @@ async function assertFirstRunSetup(browser, testCase) {
     assert.equal(await dialog.getByText("ABCD-EFGH", { exact: true }).count(), 0, "the old code is cleared");
     Object.assign(status.mac_companion, { configured: true, paired: true });
     Object.assign(pairingState, { active: false, paired: true, pairing_code: "" });
-    await dialog.getByText("Open EspDesktop on your computer to reconnect.", { exact: true }).waitFor();
+    await dialog.getByText("Waiting for your computer to reconnect.", { exact: true }).waitFor();
     assert(await openApp.isVisible(), "the launch link stays available when reconnecting");
     assert(await download.isVisible(), "the download link stays available when reconnecting");
     assert(await next.isDisabled(), "a saved pairing still needs a live connection");
     assert.equal(await dialog.getByRole("button", { name: "Copy pairing code" }).count(), 0);
+    assert.equal(displayCodeRequests, 0, "setup waits for the user to request a reset");
+    await rePair.click();
+    await dialog.getByText("Confirm Reset pairing on the touchscreen.", { exact: true }).waitFor();
+    assert.equal(displayCodeRequests, 1, "re-pair only requests the touchscreen confirmation");
+    assert.equal(await dialog.getByRole("button", { name: "Copy pairing code" }).count(), 0,
+      "the existing pairing remains in place while confirmation is pending");
+    Object.assign(status.mac_companion, { configured: false, paired: false });
+    Object.assign(pairingState, { active: true, paired: false, pairing_code: "QWRT" });
+    await dialog.getByText("QWRT", { exact: true }).waitFor();
+    assert.equal(await rePair.count(), 0, "the reset option is replaced by the fresh code after confirmation");
+    Object.assign(status.mac_companion, { configured: true, paired: true });
+    Object.assign(pairingState, { active: false, paired: true, pairing_code: "" });
     status.mac_companion.connected = pairingState.connected = true;
     await dialog.getByText("Computer connected. Choose Next.", { exact: true }).waitFor();
     await next.click();
@@ -9518,7 +9542,7 @@ async function assertFirstRunSetup(browser, testCase) {
     await pairingTitle.waitFor();
 
     // Pairing links remain usable before connecting; connection offers setup.
-    assert.equal(displayCodeRequests, 0, "opening the normal editor and wizard does not show a code on the display");
+    assert.equal(displayCodeRequests, 1, "opening the normal editor and wizard does not show a code on the display");
     status.mac_companion.connected = pairingState.connected = false;
     const showCode = page.waitForResponse(response => new URL(response.url()).searchParams.get("show_on_display") === "1");
     await open("&connector=mac_companion");
@@ -9530,7 +9554,7 @@ async function assertFirstRunSetup(browser, testCase) {
       const url = new URL(response.url());
       return url.pathname === "/companion/pairing" && !url.search;
     });
-    assert.equal(displayCodeRequests, 1, "the pairing link shows the code once and subsequent polling leaves the display alone");
+    assert.equal(displayCodeRequests, 2, "the pairing link shows the code once and subsequent polling leaves the display alone");
     await page.waitForTimeout(200);
     assert.equal(await dialog.count(), 0, "pairing page must remain accessible");
     Object.assign(status.mac_companion, { configured: false, paired: false });
