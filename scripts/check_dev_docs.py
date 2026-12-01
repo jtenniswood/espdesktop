@@ -211,6 +211,7 @@ PUBLIC_DOCS_BY_TYPE: dict[str, str | None] = {
     "lock": "docs/card-types/locks.md",
     "media": "docs/card-types/media.md",
     "push": "docs/card-types/buttons.md",
+    "webhook": "docs/card-types/webhooks.md",
     "slider": "docs/card-types/sliders.md",
     "subpage": "docs/features/subpages.md",
     "timer": "docs/card-types/timers.md",
