@@ -74,8 +74,9 @@ def directory_size_kib(root: pathlib.Path) -> int:
 
 
 def write_control(stage: pathlib.Path, version: str) -> None:
+    debian_version = re.sub(r"^(\d+\.\d+\.\d+)-", r"\1~", version)
     control = f"""Package: espdesktop-companion
-Version: {version}
+Version: {debian_version}
 Architecture: all
 Maintainer: jdnla <jdnla@users.noreply.github.com>
 Installed-Size: {directory_size_kib(stage)}
@@ -114,7 +115,14 @@ def build_deb(version: str, output: pathlib.Path) -> pathlib.Path:
     stage = pathlib.Path(tempfile.mkdtemp(prefix="espdesktop-deb-"))
     try:
         library = stage / "usr/lib/espdesktop-companion"
-        copy_package(library / "espdesktop_companion")
+        package_dir = library / "espdesktop_companion"
+        copy_package(package_dir)
+        version_file = package_dir / "__init__.py"
+        source = version_file.read_text(encoding="utf-8")
+        version_file.write_text(
+            re.sub(r'__version__\s*=\s*"[^"]+"', f'__version__ = "{version}"', source),
+            encoding="utf-8",
+        )
         shutil.copy2(LINUX / "run.py", library / "run.py")
         (library / "run.py").chmod(0o755)
 

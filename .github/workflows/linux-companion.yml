@@ -7,6 +7,14 @@ on:
       - 'product/v2/companion_capabilities.json'
       - 'compatibility/fixtures/companion_protocol_v4.json'
       - '.github/workflows/linux-companion.yml'
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
 
       - name: Install system Qt bindings
@@ -33,13 +42,27 @@ jobs:
         run: /usr/bin/python3 -m unittest discover -s linux/tests -v
 
       - name: Build and verify the Ubuntu installer
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          /usr/bin/python3 -I linux/Packaging/build_linux_release.py --skip-standalone
-          sudo apt-get install -y ./dist/linux/espdesktop-companion_*_all.deb
-          espdesktop-companion --version
+          args=(--skip-standalone)
+          if [[ -n "${RELEASE_TAG}" ]]; then
+            args+=(--version "${RELEASE_TAG}")
+          fi
+          /usr/bin/python3 -I linux/Packaging/build_linux_release.py "${args[@]}"
+          packages=(dist/linux/espdesktop-companion_*_all.deb)
+          [[ ${#packages[@]} == 1 && -s "${packages[0]}" ]]
+          installer=dist/linux/espdesktop-companion-linux.deb
+          mv "${packages[0]}" "${installer}"
+          sudo apt-get install -y "./${installer}"
+          installed_version="$(espdesktop-companion --version)"
+          echo "${installed_version}"
+          if [[ -n "${RELEASE_TAG}" ]]; then
+            [[ "${installed_version}" == "espdesktop-companion ${RELEASE_TAG#v}" ]]
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
           name: EspDesktop-Companion-Ubuntu
-          path: dist/linux/*.deb
+          path: dist/linux/espdesktop-companion-linux.deb
           if-no-files-found: error

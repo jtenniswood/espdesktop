@@ -27,7 +27,9 @@ class DebianPackageTests(unittest.TestCase):
         builder = load_builder()
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "out"
-            deb = builder.build_deb("0.0.1", output)
+            deb = builder.build_deb("0.0.1-beta.1", output)
+            version = subprocess.check_output(["dpkg-deb", "-f", str(deb), "Version"], text=True)
+            self.assertEqual(version.strip(), "0.0.1~beta.1")
             extracted = Path(temporary) / "root"
             subprocess.run(["dpkg-deb", "-x", str(deb), str(extracted)], check=True)
             library = extracted / "usr/lib/espdesktop-companion"
@@ -38,10 +40,11 @@ class DebianPackageTests(unittest.TestCase):
             environment["PYTHONPATH"] = str(library)
             result = subprocess.run(
                 [sys.executable, "-c",
-                 "from espdesktop_companion.protocol import Protocol; print(Protocol.load().version)"],
+                 "from espdesktop_companion import __version__; "
+                 "from espdesktop_companion.protocol import Protocol; print(__version__, Protocol.load().version)"],
                 capture_output=True, text=True, env=environment, check=True,
             )
-            self.assertEqual(result.stdout.strip(), "4")
+            self.assertEqual(result.stdout.strip(), "0.0.1-beta.1 4")
 
 
 if __name__ == "__main__":
