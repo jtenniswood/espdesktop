@@ -245,6 +245,7 @@ inline constexpr CompanionMetricCapability COMPANION_METRIC_CAPABILITIES[] = {
   {"stat.battery_used", "Battery", "battery", "%"},
   {"stat.network_throughput", "Network", "network_throughput", "MB/s"},
   {"stat.ip_address", "IP address", "ip_address", ""},
+  {"stat.tailscale", "Tailscale Status", "tailscale_status", ""},
 };
 
 inline const CompanionWindowCapability *companion_window_capability(const std::string &id) {

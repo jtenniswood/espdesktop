@@ -162,6 +162,7 @@ struct SystemMetrics {
   std::optional<double> storageUsagePercent{};
   std::optional<double> batteryPercent{};
   std::optional<double> networkThroughputKBps{};
+  std::optional<std::string> tailscaleStatus{};
   std::optional<std::vector<SystemMetricsStorageDevicesItem>> storageDevices{};
   std::optional<std::vector<SystemMetricsNetworkInterfacesItem>> networkInterfaces{};
 };
@@ -393,6 +394,7 @@ inline void encode(JsonObject root, const SystemMetrics &message) {
   if (message.storageUsagePercent) root["storageUsagePercent"] = *message.storageUsagePercent;
   if (message.batteryPercent) root["batteryPercent"] = *message.batteryPercent;
   if (message.networkThroughputKBps) root["networkThroughputKBps"] = *message.networkThroughputKBps;
+  if (message.tailscaleStatus) root["tailscaleStatus"] = *message.tailscaleStatus;
   if (message.storageDevices) {
   auto values_storageDevices = root["storageDevices"].to<JsonArray>();
   for (const auto &item : *message.storageDevices) {
@@ -905,6 +907,9 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!root["networkThroughputKBps"].isUnbound()) {
       if (!(number_valid(root["networkThroughputKBps"], 0, 1000000000.0, false))) return std::nullopt;
     }
+    if (!root["tailscaleStatus"].isUnbound()) {
+      if (!(string_valid(root["tailscaleStatus"], 1, 15) && (std::string_view(root["tailscaleStatus"].as<const char *>()) == "connected" || std::string_view(root["tailscaleStatus"].as<const char *>()) == "connecting" || std::string_view(root["tailscaleStatus"].as<const char *>()) == "disconnected" || std::string_view(root["tailscaleStatus"].as<const char *>()) == "action_required" || std::string_view(root["tailscaleStatus"].as<const char *>()) == "unavailable"))) return std::nullopt;
+    }
     if (!root["storageDevices"].isUnbound()) {
       if (!(root["storageDevices"].is<JsonArrayConst>() && root["storageDevices"].size() <= 16)) return std::nullopt;
       for (JsonVariantConst item : root["storageDevices"].as<JsonArrayConst>()) {
@@ -948,6 +953,7 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!root["storageUsagePercent"].isUnbound()) result.storageUsagePercent = root["storageUsagePercent"].as<double>();
     if (!root["batteryPercent"].isUnbound()) result.batteryPercent = root["batteryPercent"].as<double>();
     if (!root["networkThroughputKBps"].isUnbound()) result.networkThroughputKBps = root["networkThroughputKBps"].as<double>();
+    if (!root["tailscaleStatus"].isUnbound()) result.tailscaleStatus = root["tailscaleStatus"].as<std::string>();
     if (!root["storageDevices"].isUnbound()) {
     result.storageDevices.emplace();
     for (JsonVariantConst item : root["storageDevices"].as<JsonArrayConst>()) {

@@ -23,3 +23,9 @@ Open the DMG, drag **EspDesktop** to **Applications**, then open it. Allow **Loc
 4. Choose **Configure Screen** to [set up your first layout](/features/first-run).
 
 [Get pairing help](/getting-started/troubleshooting#the-display-will-not-pair).
+
+## Show Tailscale status
+
+In the paired display’s web editor, add a **Stats** card and choose **Tailscale Status** under **Statistic**. The card
+reads the paired Mac’s Tailscale client and shows **Status unavailable** when
+EspDesktop cannot read it, including when the Mac Companion is offline.

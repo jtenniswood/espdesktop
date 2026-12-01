@@ -36,6 +36,28 @@ final class CompanionTransportPolicyTests: XCTestCase {
         XCTAssertTrue(CompanionConnection.shouldPublishSystemMetrics(previous: changed, current: initial, elapsedSeconds: 2))
     }
 
+    func testTailscaleStatusChangesPublishWithoutWaitingForHeartbeat() {
+        let initial = snapshot(generation: 1, cpu: 20, memory: 40, storage: 60, battery: nil, network: nil)
+        var connected = initial
+        connected.tailscaleStatus = .connected
+        XCTAssertTrue(CompanionConnection.shouldPublishSystemMetrics(previous: initial, current: connected, elapsedSeconds: 2))
+        XCTAssertTrue(CompanionConnection.shouldPublishSystemMetrics(previous: connected, current: initial, elapsedSeconds: 2))
+    }
+
+    func testTailscaleStatusUsesOnlyTheLocalBackendState() {
+        let states: [(String, TailscaleStatus)] = [
+            ("Running", .connected), ("Starting", .connecting), ("Stopped", .disconnected),
+            ("NeedsLogin", .actionRequired), ("NeedsMachineAuth", .actionRequired),
+            ("NoState", .unavailable), ("FutureState", .unavailable),
+        ]
+        for (backendState, expected) in states {
+            let payload = "{\"BackendState\":\"\(backendState)\",\"Other\":[]}"
+            XCTAssertEqual(TailscaleStatus.decode(Data(payload.utf8)), expected)
+        }
+        XCTAssertEqual(TailscaleStatus.decode(Data("failed to query client".utf8)), .unavailable)
+        XCTAssertEqual(TailscaleStatus.decode(Data("{}".utf8)), .unavailable)
+    }
+
     private func snapshot(
         generation: UInt32, cpu: Double, memory: Double, storage: Double,
         battery: Double?, network: Double?

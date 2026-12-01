@@ -24,6 +24,7 @@ struct CompanionSystemMetricsSnapshot: Equatable, Sendable {
     let networkThroughputKBps: Double?
     var networkInterfaces: [CompanionNetworkInterface] = []
     var storageDevices: [CompanionStorageDevice] = []
+    var tailscaleStatus: TailscaleStatus = .unavailable
 }
 
 @MainActor
@@ -73,7 +74,8 @@ final class SystemMetricsProvider {
                 batteryPercent: sample.batteryPercent,
                 networkThroughputKBps: sample.networkThroughputKBps,
                 networkInterfaces: sample.networkInterfaces,
-                storageDevices: sample.storageDevices
+                storageDevices: sample.storageDevices,
+                tailscaleStatus: sample.tailscaleStatus
             )
             self.lastSnapshot = snapshot
             self.onSnapshot?(snapshot)
@@ -89,12 +91,15 @@ private struct SystemMetricsSample: Sendable {
     let networkThroughputKBps: Double?
     var networkInterfaces: [CompanionNetworkInterface] = []
     var storageDevices: [CompanionStorageDevice] = []
+    var tailscaleStatus: TailscaleStatus = .unavailable
 }
 
 private actor SystemMetricsSampler {
     private var activeSession: UInt64?
     private var previousCPUTicks: (active: UInt64, total: UInt64)?
     private var previousNetworkCounters: NetworkCounters?
+    private var tailscaleStatus: TailscaleStatus = .unavailable
+    private var nextTailscaleCheck: ContinuousClock.Instant?
 
     private struct NetworkCounters {
         let interfaceName: String
@@ -108,10 +113,16 @@ private actor SystemMetricsSampler {
             activeSession = session
             previousCPUTicks = nil
             previousNetworkCounters = nil
+            nextTailscaleCheck = nil
         }
         guard let cpu = sampleCPUUsagePercent(),
               let memory = Self.memoryUsagePercent(),
               let storage = Self.storageUsagePercent() else { return nil }
+        let clock = ContinuousClock()
+        if nextTailscaleCheck.map({ clock.now >= $0 }) ?? true {
+            tailscaleStatus = TailscaleStatus.read()
+            nextTailscaleCheck = clock.now.advanced(by: .seconds(5))
+        }
         return SystemMetricsSample(
             cpuUsagePercent: cpu,
             memoryUsagePercent: memory,
@@ -119,7 +130,8 @@ private actor SystemMetricsSampler {
             batteryPercent: Self.batteryPercent(),
             networkThroughputKBps: sampleNetworkThroughputKBps(),
             networkInterfaces: Self.networkInterfaces(),
-            storageDevices: Self.storageDevices()
+            storageDevices: Self.storageDevices(),
+            tailscaleStatus: tailscaleStatus
         )
     }
 
