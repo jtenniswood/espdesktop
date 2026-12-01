@@ -3337,6 +3337,16 @@
       "pickerKey": "companion_output_volume",
       "allowInSubpage": true,
       "domains": [],
+      "options": [
+        {
+          "name": "hold_end_call",
+          "label": "Hold to end Teams call",
+          "kind": "flag",
+          "omitDefault": true,
+          "hidden": true,
+          "docsHidden": true
+        }
+      ],
       "normalization": {
         "fields": {
           "entity": {
@@ -3374,11 +3384,13 @@
             "policy": "clear"
           },
           "options": {
-            "policy": "clear"
+            "policy": "keep"
           }
         },
         "unknownOptions": "drop",
-        "canonicalOptionOrder": []
+        "canonicalOptionOrder": [
+          "hold_end_call"
+        ]
       },
       "default": {
         "entity": "media.input_mute",

@@ -157,6 +157,16 @@ inline bool numeric_selectable_driver_bind_subpage(
   }
   numeric_selectable_driver_bind_slider(slot, config, environment.display);
   if (!companion_mute_control_valid(config.entity)) return true;
+  if (teams_mute_has_hold_action(config)) {
+    lv_obj_add_event_cb(slot.btn, [](lv_event_t *event) {
+      auto *button = static_cast<lv_obj_t *>(lv_event_get_target(event));
+      card_hold_end_call(button);
+    }, LV_EVENT_LONG_PRESSED, nullptr);
+    lv_obj_add_event_cb(slot.btn, [](lv_event_t *) {
+      if (!screen_lock_enabled()) companion_toggle_mute("media.input_mute");
+    }, LV_EVENT_SHORT_CLICKED, nullptr);
+    return true;
+  }
   std::string *entity = grid_delete_with_owner(slot.btn, new std::string(config.entity));
   bind_immediate_button_action(slot.btn, [](lv_event_t *event) {
     auto *value = static_cast<std::string *>(lv_event_get_user_data(event));

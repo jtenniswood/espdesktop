@@ -1753,6 +1753,8 @@ inline std::string switch_confirmation_no_text(const ParsedCfg &p) {
   return value.empty() ? espdesktop_i18n(std::string("No")) : value;
 }
 
+// Card-specific behaviour while a touch is held. Empty keeps the established
+// treat-as-tap behaviour.
 inline int parse_precision(const std::string &s) {
   if (s.empty()) return 0;
   int v = atoi(s.c_str());

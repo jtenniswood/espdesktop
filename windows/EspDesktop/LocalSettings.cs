@@ -38,6 +38,7 @@ internal sealed class LocalSettings
     public string? ObsProtectedPassword { get; set; }
     public Dictionary<string, ObsBreakChoice> ObsBreakChoices { get; set; } = new(StringComparer.Ordinal);
     public bool ObsBreakNeedsReview { get; set; }
+    public string MicMuteSource { get; set; } = "system";
     public HashSet<string> AllowedApps { get; set; } = [];
     public List<ApprovedFolder> Folders { get; set; } = [];
 
@@ -143,6 +144,7 @@ internal sealed class LocalStore
             if (settings?.AllowedApps is null || settings.Folders is null ||
                 settings.Folders.Any(folder => folder is null || string.IsNullOrWhiteSpace(folder.Id) ||
                     string.IsNullOrWhiteSpace(folder.Path))) throw new JsonException("Invalid saved settings.");
+            if (settings.MicMuteSource is not ("system" or "teams")) settings.MicMuteSource = "system";
             return settings;
         }
         catch (FileNotFoundException) { return new(); }

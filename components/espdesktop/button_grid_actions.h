@@ -22,6 +22,22 @@ inline bool navigation_handle_button_press(const ParsedCfg &config, int slot_num
 inline void handle_button_click(const std::string &cfg, int slot_num,
                                 lv_obj_t *btn_obj, bool touch_followup = false);
 
+namespace espdesktop::cards {
+inline bool card_hold_action_end_call(const ParsedCfg &card, lv_obj_t *button);
+}
+
+inline bool teams_mute_has_hold_action(const ParsedCfg &card) {
+  return card.entity == "media.input_mute" && cfg_option_enabled(card.options, "hold_end_call");
+}
+
+inline bool handle_teams_mute_hold(const std::string &cfg, int slot_num, lv_obj_t *button) {
+  if (slot_num <= 0 || slot_num > MAX_GRID_SLOTS) return false;
+  const auto card = grid_layout_card_config(slot_num, cfg);
+  if (!teams_mute_has_hold_action(card)) return false;
+  espdesktop::cards::card_hold_action_end_call(card, button);
+  return true;
+}
+
 inline bool obs_action_keeps_touch(const ParsedCfg &config) {
   return config.type == "companion" && companion_obs_momentary_action(config.entity);
 }
@@ -35,6 +51,7 @@ inline void handle_button_press(const std::string &cfg, int slot_num,
     cough_button_press(btn_obj);
     return;
   }
+  if (teams_mute_has_hold_action(p)) return;
   if (navigation_handle_button_press(p, slot_num, btn_obj)) return;
   // These OBS actions stay on the page and use the native pressed colour until release.
   if (!obs_action_keeps_touch(p)) consume_button_touch_press(btn_obj);

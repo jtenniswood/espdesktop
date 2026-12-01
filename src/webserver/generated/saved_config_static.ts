@@ -59,7 +59,7 @@ export function normalizeSavedConfigStatic(config: CardConfig): boolean {
     config.unit = "";
     config.type = "companion_input_mute";
     config.precision = "";
-    config.options = "";
+    config.options = ["hold_end_call"].filter(name => configOptionEnabled(config.options, name)).join(",");
     return true;
   }
   if (config.type === "companion_cough") {
