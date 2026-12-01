@@ -135,6 +135,8 @@ Start a focus timer or run a saved workflow on your Mac.
 
 ## EspDesktop in action
 
+The editor lets you customise cards with icons, colours or photos.
+
 Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app icon on a subpage to go back.
 
 <div class="homepage-editor-actions">

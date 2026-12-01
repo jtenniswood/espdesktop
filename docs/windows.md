@@ -25,6 +25,8 @@ Open **EspDesktop** from Start.
 3. Type one letter in each box or paste the whole code, then choose **Connect**. If your display shows eight letters and only four boxes appear, choose **Change code length**. If the display is already paired, confirm **Reset pairing** on the touchscreen first. If no prompt appears, open pairing from Settings on the touchscreen or choose **Open pairing webpage**.
 4. On **You’re connected**, choose **Configure screen** to [set up your first layout](/features/first-run), or choose **Done** to return to Display.
 
+On compatible display firmware, open **Edit Card → Background → Image** to add a photo to a Windows app or shortcut card. The Windows USB editor also supports the Image Library and ZIP backups with images. See [card backgrounds](/features/home#use-a-photo-as-a-card-background).
+
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
 ## Uninstall EspDesktop

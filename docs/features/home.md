@@ -49,6 +49,14 @@ Right-click a card to open its menu.
 - **Name.** Choose **Edit Card**, change the **Label**, and select **Save**. You can also click a visible card name in the grid, type the new name and press **Enter**.
 - **Background colour.** Open **Card Colour** and pick a preset or use the eyedropper to choose a custom colour. Choose **Reset Colour** to restore the default background.
 
+### Use a photo as a card background
+
+Open **Edit Card**, choose **Background → Image**, and upload a picture or select one from the library. Choose **Save** to apply it. In **Screen → Appearance → Image Library**, you can upload, rename or delete pictures. Deleting a picture used by a card clears that card’s image background.
+
+The same background controls work on cards that launch Windows or Mac apps and shortcuts.
+
+If the image option shows a storage message, follow [Enable image storage](/features/image-storage).
+
 ## Add a card
 
 Select **+** in an empty spot. See [Adding a card](/features/adding-a-card) for choosing a card type and setting its name, icon, and colours.
