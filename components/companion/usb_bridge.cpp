@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cstring>
 #include <fcntl.h>
+#include <sdkconfig.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
@@ -14,6 +16,25 @@
 #endif
 
 namespace esphome::companion {
+
+bool is_usb_socket(int fd) {
+  sockaddr_storage peer{};
+  socklen_t length = sizeof(peer);
+  if (getpeername(fd, reinterpret_cast<sockaddr *>(&peer), &length) != 0) return false;
+  if (peer.ss_family == AF_INET && length >= sizeof(sockaddr_in)) {
+    const auto &ipv4 = reinterpret_cast<const sockaddr_in &>(peer);
+    return ntohl(ipv4.sin_addr.s_addr) == INADDR_LOOPBACK;
+  }
+#ifdef CONFIG_LWIP_IPV6
+  if (peer.ss_family == AF_INET6 && length >= sizeof(sockaddr_in6)) {
+    // A dual-stack listener can report the IPv4 loopback as a mapped address.
+    constexpr uint8_t mapped_loopback[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 127, 0, 0, 1};
+    const auto &ipv6 = reinterpret_cast<const sockaddr_in6 &>(peer);
+    return std::memcmp(&ipv6.sin6_addr, mapped_loopback, sizeof(mapped_loopback)) == 0;
+  }
+#endif
+  return false;
+}
 
 bool CompanionUSBBridge::setup() {
 #ifdef USE_COMPANION_USB_UART

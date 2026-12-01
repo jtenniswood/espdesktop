@@ -346,6 +346,34 @@ bool CompanionService::start_server_() {
       .user_ctx = this, .is_websocket = true, .handle_ws_control_frames = false,
       .ws_post_handshake_cb = &CompanionService::websocket_opened_};
   if (httpd_register_uri_handler(this->server_, &legacy_websocket) != ESP_OK) return false;
+#ifdef USE_COMPANION_USB
+  const httpd_uri_t usb_pairing = {
+    .uri = "/companion/usb-pairing", .method = HTTP_POST,
+    .handler = [](httpd_req_t *request) -> esp_err_t {
+      if (!is_usb_socket(httpd_req_to_sockfd(request)))
+        return httpd_resp_send_err(request, HTTPD_404_NOT_FOUND, "Not found");
+      if (request->content_len != 0)
+        return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Expected an empty request");
+      const auto &runtime = companion_runtime_service();
+      const auto snapshot = companion_pairing_status(true,
+          [&] { return runtime.pairing_provider ? runtime.pairing_provider() : CompanionPairingSnapshot{}; },
+          [&] { if (runtime.begin_pairing) runtime.begin_pairing(); });
+      if (companion_pairing_can_show_on_display(*snapshot) && runtime.request_pairing_display)
+        runtime.request_pairing_display();
+      // The touchscreen provides the code and confirms any reset.
+      const auto response = json::build_json([&](JsonObject object) {
+        object["available"] = snapshot->available;
+        object["active"] = snapshot->active;
+        object["paired"] = snapshot->paired;
+        object["code_length"] = COMPANION_PAIRING_CODE_LENGTH;
+      });
+      httpd_resp_set_type(request, "application/json");
+      httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+      return httpd_resp_send(request, response.c_str(), response.size());
+    },
+  };
+  if (httpd_register_uri_handler(this->server_, &usb_pairing) != ESP_OK) return false;
+#endif
   uint8_t digest[32]{};
   return mbedtls_sha256(this->identity_.certificate, this->identity_.certificate_len, digest, 0) == 0 &&
       this->home_assistant_.start(

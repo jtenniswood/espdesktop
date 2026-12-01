@@ -13,6 +13,9 @@
 
 namespace esphome::companion {
 
+// The serial relay connects to the Companion listener over IPv4 loopback.
+bool is_usb_socket(int fd);
+
 // Carry the existing TLS byte stream between USB serial and the local Companion
 // listener. No pairing codes, credentials or control messages are sent in cleartext.
 class CompanionUSBBridge {

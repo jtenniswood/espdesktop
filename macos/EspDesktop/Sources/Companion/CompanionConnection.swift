@@ -456,7 +456,7 @@ final class CompanionConnection: NSObject {
         }
     }
 
-    private static func serverIdentity(from challenge: URLAuthenticationChallenge)
+    nonisolated static func serverIdentity(from challenge: URLAuthenticationChallenge)
         -> (trust: SecTrust, fingerprint: String)? {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
               let trust = challenge.protectionSpace.serverTrust,

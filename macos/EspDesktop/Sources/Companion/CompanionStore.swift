@@ -119,6 +119,7 @@ final class CompanionStore: NSObject, ObservableObject {
     private(set) var pairingRecoveryMessage = ""
     var hasSavedPairing: Bool { !displays.isEmpty }
     var hasSavedPairingInProgress: Bool { pairingDisplay.hasSavedPairing }
+    var pairingCertificateFingerprint: String? { pairingDisplay.certificateFingerprint }
     var panelHost: String {
         get { pairingDisplay.panelHost }
         set { pairingDisplay.panelHost = newValue }
