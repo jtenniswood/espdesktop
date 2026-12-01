@@ -40,3 +40,7 @@ When EspDesktop is connected, locking your computer also locks the touchscreen c
   <source type="image/avif" srcset="/images/display-locked-with-mac-640.avif">
   <img src="/images/display-locked-with-mac.jpg" alt="EspDesktop display showing a lock icon and the message ‘Unlock your Mac to use this screen’" width="640" height="640" loading="lazy" decoding="async">
 </picture>
+
+## Swipe-up page
+
+Turn on **Enable swipe-up page** to open a spare page of cards by swiping up from the bottom edge. The switch is off by default. See [how to set up the swipe-up page](/features/subpages#swipe-up-page).

@@ -541,6 +541,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     gridMigration,
     {
       subpageEntityKeys: configurationPersistence.subpageEntityKeys,
+      specialPageEntityKeys: configurationPersistence.specialPageEntityKeys,
       connectEvents: () => appEvents.connect(),
       publishCompanionURLTargets: () => {
         void focusTargetCatalogue.saveFocusRegistrations(
@@ -722,6 +723,11 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     canApply: () => !grid.hasPendingMainGridSave(),
   });
   configurationCodec.connectNativePageRefresh(() => nativePages.refresh());
+  const leaveSwipeUpPage = () => {
+    if (state.editingSubpage !== -1) return;
+    selection.closeSettings();
+    configurationCodec.exitSubpage();
+  };
   const stateEventHandlers = createAppStateEventHandlersFeature(
     runtime,
     core,
@@ -738,6 +744,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     grid,
     settingsHelpers,
     preview,
+    leaveSwipeUpPage,
   );
   const backupModel = createBackupFeature({
     deviceId: layout.deviceId,
@@ -970,6 +977,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
         shell.showBanner("Could not save the theme. Check the display’s connection and try again.", "error");
       }
     },
+    leaveSwipeUpPage,
   );
   const firstRunSetup = createFirstRunSetup({
     ...dom, capacity: layout.numSlots, deviceProfile: layout.deviceId, supported: !!layout.config.features?.companion,
