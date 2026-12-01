@@ -201,6 +201,16 @@ export default defineConfig({
       }
     }
 
+    if (relativePath === 'reference/linux-support.md') {
+      const linuxReleaseTag = process.env.ESPDESKTOP_LINUX_RELEASE_TAG
+      if (linuxReleaseTag) {
+        if (!/^v?\d+\.\d+\.\d+$/.test(linuxReleaseTag)) {
+          throw new Error(`Invalid Linux release tag: ${linuxReleaseTag}`)
+        }
+        frontmatter.linuxInstallerUrl = `https://github.com/jtenniswood/espdesktop/releases/download/${linuxReleaseTag}/espdesktop-companion-linux.deb`
+      }
+    }
+
     // These pages have no page-level sidebar link to determine their next step.
     if (relativePath === 'reference/companion-compatibility.md') {
       frontmatter.next = { text: 'Install the display', link: '/screens/4848s040#install' }
@@ -386,6 +396,7 @@ export default defineConfig({
         items: [
           { text: 'FAQ', link: '/reference/faq' },
           { text: 'Compatibility', link: '/reference/companion-compatibility' },
+          { text: 'Linux support', link: '/reference/linux-support' },
           { text: 'Support', link: '/reference/support' },
           { text: 'Privacy', link: '/reference/privacy' },
         ],

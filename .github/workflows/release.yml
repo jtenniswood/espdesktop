@@ -662,9 +662,17 @@ jobs:
       release_tag: ${{ inputs.release_tag }}
       source_sha: ${{ needs.preflight.outputs.source_sha }}
 
+  linux-release:
+    name: Build experimental Linux installer
+    needs: preflight
+    uses: ./.github/workflows/linux-companion.yml
+    with:
+      release_tag: ${{ inputs.release_tag }}
+      source_sha: ${{ needs.preflight.outputs.source_sha }}
+
   prepare-candidate:
     name: Prepare Release Candidate
-    needs: [preflight, assemble-release, espdesktop-release, windows-release]
+    needs: [preflight, assemble-release, espdesktop-release, windows-release, linux-release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -690,6 +698,12 @@ jobs:
           merge-multiple: true
           path: dist/windows
 
+      - name: Download the experimental Linux installer
+        uses: actions/download-artifact@v8
+        with:
+          name: EspDesktop-Companion-Ubuntu
+          path: dist/linux
+
       - name: Record the firmware and desktop app candidates
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -697,10 +711,12 @@ jobs:
         run: |
           python3 scripts/companion_release.py create \
             --firmware-dir dist/firmware --companion-dir dist/companion --windows-dir dist/windows \
+            --linux-package dist/linux/espdesktop-companion-linux.deb \
             --source-revision "${SOURCE_SHA}" \
             --version "${RELEASE_TAG}" --out dist/companion/companion-compatibility.json
           python3 scripts/companion_release.py verify \
             --firmware-dir dist/firmware --companion-dir dist/companion --windows-dir dist/windows \
+            --linux-package dist/linux/espdesktop-companion-linux.deb \
             --source-revision "${SOURCE_SHA}" \
             --version "${RELEASE_TAG}" --out dist/companion/companion-compatibility.json
           FINGERPRINT="$(sha256sum dist/companion/companion-compatibility.json | cut -d ' ' -f 1)"

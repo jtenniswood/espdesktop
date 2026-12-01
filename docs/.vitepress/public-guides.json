@@ -44,6 +44,7 @@
   ],
   "Optional": [
     "screens/4848s040-stand.md",
+    "reference/linux-support.md",
     "reference/privacy.md",
     "reference/code-signing.md",
     "reference/support.md",
