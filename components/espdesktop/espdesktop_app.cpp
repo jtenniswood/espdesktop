@@ -252,6 +252,11 @@ EspDesktopApp::EspDesktopApp() = default;
 
 EspDesktopApp::~EspDesktopApp() = default;
 
+bool EspDesktopApp::boot_configuration_settled() const {
+  return native_configuration_initialized_ &&
+      (!native_configuration_runtime_ || !native_configuration_runtime_->boot_configuration_pending);
+}
+
 bool EspDesktopApp::connector_onboarding_complete() const {
   return connectors::onboarding_complete();
 }
@@ -523,6 +528,70 @@ void EspDesktopApp::edit_screen_schedule_number(unsigned ScreenSchedulePreferenc
 void EspDesktopApp::save_screen_schedule_preferences(const ScreenSchedulePreferences &settings) {
   if (!save_panel_setting(SCREEN_SCHEDULE_PREFERENCES_KEY, encode_screen_schedule_preferences(settings)))
     ESP_LOGW(TAG, "Could not save a night schedule edit");
+}
+
+std::optional<std::string> EspDesktopApp::read_committed_boot_rotation() const {
+  using namespace configuration;
+  constexpr auto setting = ScalarSetting::SCREEN_ROTATION;
+  constexpr auto &rule = panel_settings::SCALAR_RULES[size_t(setting)];
+  const auto fallback = panel_scalar_value(setting);
+
+  ConfigurationBuffer buffer(allocate_configuration_slot, release_configuration_slot);
+  auto *payload = buffer.allocate(PANEL_CONFIG_FLASH_SLOT_BYTES);
+  if (!payload) return std::nullopt;
+  const auto stored = read_panel_config_at_boot(
+      panel_config_card_images_storage_, PANEL_CONFIG_FLASH_SLOT_BYTES,
+      payload, PANEL_CONFIG_FLASH_SLOT_BYTES, allocate_configuration_slot, release_configuration_slot);
+  if (stored.status == StoreStatus::EMPTY) return std::string(fallback);
+  if (!stored.ok()) return std::nullopt;
+  const auto document = unwrap_stored_configuration(payload, stored.payload_size);
+  if (!document.data) return std::nullopt;
+
+  std::string_view rotation;
+  if (document.version == PANEL_CONFIG_DOCUMENT_VERSION) {
+    PanelConfigReader reader(document.data, document.size);
+    if (reader.begin() != PanelConfigStatus::OK) return std::nullopt;
+    PanelConfigRecord record;
+    PanelConfigStatus status;
+    while ((status = reader.next(&record)) == PanelConfigStatus::OK) {
+      if (record.type == PanelConfigRecordType::SETTING &&
+          std::string_view(reinterpret_cast<const char *>(record.key), record.key_size) == rule.key) {
+        rotation = {reinterpret_cast<const char *>(record.value), record.value_size};
+      }
+    }
+    if (status != PanelConfigStatus::END) return std::nullopt;
+  } else if (document.version == PANEL_CONFIG_DOCUMENT_VERSION_2) {
+    PanelConfigV2Reader reader(document.data, document.size);
+    size_t size = 0;
+    if (reader.workspace_bytes(&size) != PanelConfigStatus::OK) return std::nullopt;
+    ConfigurationBuffer workspace(allocate_configuration_slot, release_configuration_slot);
+    auto *index = workspace.allocate(size);
+    if (!index || reader.validate(index, size) != PanelConfigStatus::OK) return std::nullopt;
+    PanelConfigV2Record record;
+    for (size_t i = 0; i < reader.record_count(); ++i) {
+      if (reader.record(i, &record) && record.kind == PanelConfigV2Kind::SETTING &&
+          reader.string(record.id) == rule.key) {
+        rotation = reader.string(record.first);
+        break;
+      }
+    }
+  } else {
+    return std::nullopt;
+  }
+
+  if (rotation.empty()) return std::string(fallback);
+  if (!rule.valid(rotation)) return std::nullopt;
+  return std::string(rotation);
+}
+
+void EspDesktopApp::record_first_visible_boot_frame(int rotation) {
+#ifdef USE_WEBSERVER
+  auto &frame = first_visible_boot_frame();
+  frame.rotation = rotation;
+  frame.uptime_ms.store(esphome::millis() + 1, std::memory_order_release);
+#else
+  (void) rotation;
+#endif
 }
 
 std::string_view EspDesktopApp::panel_scalar_value(ScalarSetting setting) const {

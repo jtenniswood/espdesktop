@@ -313,9 +313,17 @@ bool successful_save_dual_writes() {
   const std::vector<uint8_t> expected = bytes("dual-write");
   const ServiceSaveResult saved =
       service.save_current(expected.data(), expected.size());
+  std::array<uint8_t, 64> payload{};
+  const auto persisted = store.load(payload.data(), payload.size());
+  const auto document = unwrap_stored_configuration(payload.data(), persisted.payload_size);
   return saved.ok() && saved.generation == 1 && legacy.mirror_calls == 1 &&
          legacy.mirrored_version == CURRENT_CONFIGURATION_DOCUMENT_VERSION &&
-         legacy.mirrored == expected;
+         legacy.mirrored == expected && persisted.ok() && document.data &&
+         document.version == CURRENT_CONFIGURATION_DOCUMENT_VERSION &&
+         document.size == expected.size() &&
+         std::equal(expected.begin(), expected.end(), document.data) &&
+         !unwrap_stored_configuration(document.data, document.size).data &&
+         !unwrap_stored_configuration(payload.data(), CONFIGURATION_DOCUMENT_HEADER_SIZE - 1).data;
 }
 
 bool successful_save_updates_the_native_runtime() {

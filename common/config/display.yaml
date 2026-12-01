@@ -5,7 +5,13 @@
 # All values persist across reboots and are editable via the webserver v3 UI.
 # =============================================================================
 
+substitutions:
+  wait_for_boot_rotation_frame: "false"
+
 globals:
+  - id: boot_rotation_frame_ready
+    type: bool
+    initial_value: '!${wait_for_boot_rotation_frame}'
   - id: screen_rotation_ready
     type: bool
     restore_value: no

@@ -92,6 +92,17 @@ class RuntimePreparation {
 
 }  // namespace
 
+StoredConfigurationDocument unwrap_stored_configuration(
+    const uint8_t *payload, size_t size) {
+  if (!payload || size < CONFIGURATION_DOCUMENT_HEADER_SIZE ||
+      read_u32(payload + DOCUMENT_MAGIC_OFFSET) != DOCUMENT_MAGIC ||
+      read_u16(payload + DOCUMENT_HEADER_SIZE_OFFSET) != CONFIGURATION_DOCUMENT_HEADER_SIZE)
+    return {};
+  return {payload + CONFIGURATION_DOCUMENT_HEADER_SIZE,
+          size - CONFIGURATION_DOCUMENT_HEADER_SIZE,
+          read_u16(payload + DOCUMENT_VERSION_OFFSET)};
+}
+
 bool ConfigurationService::supports_version(uint16_t document_version) const {
   return validator_ != nullptr ? validator_->supports_version(document_version)
                                : supported_version(document_version);
@@ -309,24 +320,19 @@ ServiceLoadResult ConfigurationService::load_unlocked(uint8_t *output,
     return {ServiceStatus::ALLOCATION_FAILED, StoreStatus::ALLOCATION_FAILED};
   const LoadResult stored = store_.load(encoded, encoded_capacity);
   if (stored.ok()) {
-    if (stored.payload_size < CONFIGURATION_DOCUMENT_HEADER_SIZE ||
-        read_u32(encoded + DOCUMENT_MAGIC_OFFSET) != DOCUMENT_MAGIC ||
-        read_u16(encoded + DOCUMENT_HEADER_SIZE_OFFSET) !=
-            CONFIGURATION_DOCUMENT_HEADER_SIZE) {
+    const auto unpacked = unwrap_stored_configuration(encoded, stored.payload_size);
+    if (!unpacked.data) {
       return {ServiceStatus::INVALID_DOCUMENT, stored.status, 0,
               stored.generation, stored.payload_size};
     }
 
-    const uint16_t version =
-        read_u16(encoded + DOCUMENT_VERSION_OFFSET);
-    const size_t document_size =
-        stored.payload_size - CONFIGURATION_DOCUMENT_HEADER_SIZE;
+    const uint16_t version = unpacked.version;
+    const size_t document_size = unpacked.size;
     if (!supports_version(version)) {
       return {ServiceStatus::UNSUPPORTED_VERSION, stored.status, version,
               stored.generation, document_size};
     }
-    const uint8_t *document =
-        encoded + CONFIGURATION_DOCUMENT_HEADER_SIZE;
+    const uint8_t *document = unpacked.data;
     const auto validation = document_validation_status(version, document, document_size);
     if (validation != ServiceStatus::OK) {
       return {validation, stored.status, version,

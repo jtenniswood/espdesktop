@@ -10,6 +10,7 @@ substitutions:
   device_slug: "guition-esp32-p4-jc8012p4a1-v2"
   firmware_manifest_slug: "guition-esp32-p4-jc8012p4a1-v2"
   firmware_version: "dev"
+  wait_for_boot_rotation_frame: "true"
   screen_width: "1280"
   screen_height: "800"
   content_width: "760"

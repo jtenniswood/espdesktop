@@ -66,6 +66,11 @@ private:
   StoreStatus sync_failure_{StoreStatus::SYNC_FAILED};
 };
 
+// Read the newest committed layout, including layouts awaiting migration.
+LoadResult read_panel_config_at_boot(
+    bool prefer_card_images, size_t flash_slot_capacity, uint8_t *output, size_t output_capacity,
+    ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release);
+
 // Copy the newest previously committed layout before the service can import
 // legacy text entities. Keep the old copy intact through interrupted upgrades.
 StoreStatus migrate_expanded_panel_config(

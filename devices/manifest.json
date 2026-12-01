@@ -941,6 +941,7 @@
         "package": {
           "firmwareVersion": "dev",
           "substitutions": {
+            "wait_for_boot_rotation_frame": "\"true\"",
             "screen_width": "\"1280\"",
             "screen_height": "\"800\"",
             "content_width": "\"760\"",
@@ -1101,6 +1102,7 @@
         "package": {
           "firmwareVersion": "dev",
           "substitutions": {
+            "wait_for_boot_rotation_frame": "\"true\"",
             "screen_width": "\"1280\"",
             "screen_height": "\"800\"",
             "content_width": "\"760\"",
@@ -1261,6 +1263,7 @@
         "package": {
           "firmwareVersion": "dev",
           "substitutions": {
+            "wait_for_boot_rotation_frame": "\"true\"",
             "screen_width": "\"1280\"",
             "screen_height": "\"800\"",
             "content_width": "\"760\"",

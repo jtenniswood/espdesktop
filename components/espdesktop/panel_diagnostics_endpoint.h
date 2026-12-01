@@ -1,5 +1,6 @@
 #pragma once
 #ifdef USE_WEBSERVER
+#include <atomic>
 #include <esp_app_desc.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
@@ -17,6 +18,16 @@
 #endif
 
 namespace espdesktop {
+struct FirstVisibleBootFrame {
+  std::atomic<uint32_t> uptime_ms{0};
+  int rotation{0};
+};
+
+inline FirstVisibleBootFrame &first_visible_boot_frame() {
+  static FirstVisibleBootFrame frame;
+  return frame;
+}
+
 // Read-only health information. No entity values, credentials or saved layout.
 class PanelDiagnosticsHandler final : public esphome::web_server_idf::AsyncWebHandler {
  public:
@@ -45,6 +56,12 @@ class PanelDiagnosticsHandler final : public esphome::web_server_idf::AsyncWebHa
       root["boot_id"] = boot_id;
       root["uptime_ms"] = esphome::millis_64();
       root["reset_reason"] = static_cast<unsigned>(esp_reset_reason());
+      const auto &first_frame = first_visible_boot_frame();
+      if (const auto stamp = first_frame.uptime_ms.load(std::memory_order_acquire)) {
+        JsonObject boot_frame = root["first_visible_boot_frame"].to<JsonObject>();
+        boot_frame["uptime_ms"] = stamp - 1;
+        boot_frame["rotation"] = first_frame.rotation;
+      }
       JsonObject firmware = root["firmware"].to<JsonObject>();
       firmware["esphome_version"] = ESPHOME_VERSION;
       char build[esphome::Application::BUILD_TIME_STR_SIZE];

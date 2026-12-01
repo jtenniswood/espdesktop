@@ -322,27 +322,60 @@ bool EspIdfPanelConfigBlobStorage::write_range(uint8_t slot, size_t offset,
 #endif
 }
 
+static LoadResult read_panel_config_slots(
+    EspIdfPanelConfigBlobStorage &source, size_t slot_capacity,
+    uint8_t *output, size_t output_capacity,
+    ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release) {
+  TransientBlobStorageBackend<PANEL_CONFIG_EXPANDED_FLASH_SLOT_BYTES> backend(
+      source, allocate, release);
+  if (!backend.begin(slot_capacity)) return {StoreStatus::READ_FAILED};
+  ConfigurationStore store(backend);
+  return store.load(output, output_capacity);
+}
+
+static LoadResult read_panel_config_nvs(
+    uint8_t *output, size_t output_capacity,
+    ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release) {
+  EspIdfPanelConfigBlobStorage nvs;
+  if (!nvs.begin_read_only_nvs()) return {StoreStatus::READ_FAILED};
+  return read_panel_config_slots(nvs, PANEL_CONFIG_NVS_SLOT_BYTES,
+                                 output, output_capacity, allocate, release);
+}
+
+static LoadResult read_previous_panel_config(
+    uint8_t *output, size_t output_capacity,
+    ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release) {
+  EspIdfPanelConfigBlobStorage partition;
+  if (!partition.begin_card_images_partition(PANEL_CONFIG_LEGACY_FLASH_SLOT_BYTES))
+    return {StoreStatus::READ_FAILED};
+
+  const auto previous = read_panel_config_slots(partition, PANEL_CONFIG_LEGACY_FLASH_SLOT_BYTES,
+                                                output, output_capacity, allocate, release);
+  if (previous.status != StoreStatus::EMPTY) return previous;
+  return read_panel_config_nvs(output, output_capacity, allocate, release);
+}
+
+LoadResult read_panel_config_at_boot(
+    bool prefer_card_images, size_t flash_slot_capacity, uint8_t *output, size_t output_capacity,
+    ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release) {
+  EspIdfPanelConfigBlobStorage partition;
+  if (!prefer_card_images || !partition.begin_card_images_partition(flash_slot_capacity))
+    return read_panel_config_nvs(output, output_capacity, allocate, release);
+
+  const auto loaded = read_panel_config_slots(partition, flash_slot_capacity,
+                                              output, output_capacity, allocate, release);
+  if (loaded.status == StoreStatus::EMPTY && flash_slot_capacity == PANEL_CONFIG_EXPANDED_FLASH_SLOT_BYTES)
+    return read_previous_panel_config(output, output_capacity, allocate, release);
+  return loaded;
+}
+
 StoreStatus migrate_expanded_panel_config(
     ConfigurationStore &destination, uint8_t *scratch, size_t scratch_size,
     ConfigurationBuffer::Allocate allocate, ConfigurationBuffer::Release release) {
   const auto current = destination.load_prefix(nullptr, 0);
   if (current.status != StoreStatus::EMPTY) return current.status;
 
-  const auto read_source = [&](bool from_flash) -> LoadResult {
-    EspIdfPanelConfigBlobStorage source;
-    const size_t capacity = from_flash ? PANEL_CONFIG_LEGACY_FLASH_SLOT_BYTES
-                                       : PANEL_CONFIG_NVS_SLOT_BYTES;
-    const bool opened = from_flash ? source.begin_card_images_partition(capacity)
-                                    : source.begin_read_only_nvs();
-    TransientBlobStorageBackend<PANEL_CONFIG_LEGACY_FLASH_SLOT_BYTES> backend(
-        source, allocate, release);
-    if (!opened || !backend.begin(capacity)) return {StoreStatus::READ_FAILED};
-    ConfigurationStore store(backend);
-    return store.load(scratch, scratch_size);
-  };
-
-  auto previous = read_source(true);
-  if (previous.status == StoreStatus::EMPTY) previous = read_source(false);
+  const auto previous = read_previous_panel_config(scratch, scratch_size, allocate, release);
   if (!previous.ok()) return previous.status;
   return destination.initialize_from(previous.generation, scratch,
                                      previous.payload_size).status;

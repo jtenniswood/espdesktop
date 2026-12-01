@@ -128,6 +128,14 @@ script:
   - id: navigate_after_api
     mode: restart
     then:
+      - if:
+          condition:
+            lambda: 'return !id(boot_rotation_frame_ready);'
+          then:
+            - wait_until:
+                lambda: 'return id(boot_rotation_frame_ready);'
+            # Keep the first upright boot message visible before opening setup.
+            - delay: 250ms
       - script.execute: setup_screen_dim_cancel
       - if:
           condition:

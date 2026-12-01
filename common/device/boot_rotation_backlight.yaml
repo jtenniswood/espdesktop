@@ -1,0 +1,52 @@
+# Hold the 10.1-inch panel dark until its saved angle has reached a frame.
+globals:
+  - id: committed_boot_rotation_read
+    type: bool
+    initial_value: 'false'
+  - id: boot_backlight_lit
+    type: bool
+    initial_value: 'false'
+  - id: boot_backlight_level
+    type: float
+    initial_value: '0.0'
+
+output:
+  - platform: template
+    type: float
+    id: gpio_backlight_pwm
+    write_action:
+      - lambda: |-
+          id(boot_backlight_level) = state;
+          if (!id(boot_rotation_frame_ready)) return;
+          id(panel_backlight_pwm).set_level(state);
+          if (state > 0 && !id(boot_backlight_lit)) {
+            id(boot_backlight_lit) = true;
+            id(espdesktop_app).record_first_visible_boot_frame(
+                static_cast<int>(id(main_lvgl).get_rotation()));
+          }
+
+esphome:
+  on_boot:
+    # Read the committed setting after the select is bound and before the
+    # board's -100 rotation hook. The card layout restores independently.
+    - priority: -99
+      then:
+        - lambda: |-
+            if (const auto rotation = id(espdesktop_app).read_committed_boot_rotation()) {
+              id(screen_rotation_select).publish_state(*rotation);
+              id(committed_boot_rotation_read) = true;
+            }
+    - priority: -220
+      then:
+        - wait_until:
+            condition:
+              lambda: |-
+                return id(committed_boot_rotation_read) ||
+                    id(espdesktop_app).boot_configuration_settled();
+            # Keep setup accessible if configuration restoration cannot finish.
+            timeout: 15s
+        - script.execute: apply_screen_rotation
+        - lambda: |-
+            lv_refr_now(nullptr);
+            id(boot_rotation_frame_ready) = true;
+            id(gpio_backlight_pwm).set_level(id(boot_backlight_level));

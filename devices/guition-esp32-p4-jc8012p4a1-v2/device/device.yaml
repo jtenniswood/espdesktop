@@ -251,6 +251,7 @@ safe_mode:
 # ---------------------------------------------------------------------------
 packages:
   core_infra: !include ../../../common/device/core_infra.yaml
+  boot_rotation_backlight: !include ../../../common/device/boot_rotation_backlight.yaml
 
 # The 10.1" panel's USB-C serial output is exposed through a UART0 bridge.
 # ESPHome defaults ESP32-P4 logging to USB_SERIAL_JTAG, which leaves this port
@@ -273,7 +274,7 @@ esp_ldo:
 output:
   - platform: ledc
     pin: GPIO23
-    id: gpio_backlight_pwm
+    id: panel_backlight_pwm
     frequency: 20000Hz   # move above audible range to eliminate PWM whine
 
 light:
@@ -282,7 +283,8 @@ light:
     name: Display Backlight
     icon: mdi:lightbulb-on
     id: display_backlight
-    restore_mode: RESTORE_DEFAULT_ON
+    # The PWM gate reveals the first frame after rotation is restored.
+    restore_mode: ALWAYS_OFF
     default_transition_length: 0s
     gamma_correct: 1.0
     on_turn_on: !include ../../../common/device/display_backlight_on.yaml
