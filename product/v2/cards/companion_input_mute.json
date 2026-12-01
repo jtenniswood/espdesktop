@@ -3,9 +3,6 @@
   "pickerKey": "companion_output_volume",
   "allowInSubpage": true,
   "domains": [],
-  "options": [
-    { "name": "hold_end_call", "label": "Hold to end Teams call", "kind": "flag", "omitDefault": true, "hidden": true, "docsHidden": true }
-  ],
   "normalization": {
     "fields": {
       "entity": { "policy": "default", "value": "media.input_mute" },
@@ -16,10 +13,10 @@
       "unit": { "policy": "clear" },
       "type": { "policy": "default", "value": "companion_input_mute" },
       "precision": { "policy": "clear" },
-      "options": { "policy": "keep" }
+      "options": { "policy": "clear" }
     },
     "unknownOptions": "drop",
-    "canonicalOptionOrder": ["hold_end_call"]
+    "canonicalOptionOrder": []
   },
   "default": {
     "entity": "media.input_mute", "label": "Input State", "icon": "Microphone", "icon_on": "Auto",

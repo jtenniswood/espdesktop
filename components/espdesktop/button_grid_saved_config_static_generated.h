@@ -61,12 +61,7 @@ inline bool normalize_saved_config_static(Config &config) {
     config.unit.clear();
     config.type = "companion_input_mute";
     config.precision.clear();
-    std::string normalized_options;
-    if (("," + config.options + ",").find(",hold_end_call,") != std::string::npos) {
-      if (!normalized_options.empty()) normalized_options += ",";
-      normalized_options += "hold_end_call";
-    }
-    config.options = normalized_options;
+    config.options.clear();
     return true;
   }
   if (config.type == "companion_cough") {

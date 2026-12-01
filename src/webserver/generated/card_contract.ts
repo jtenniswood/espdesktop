@@ -2801,16 +2801,6 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
     "pickerKey": "companion_output_volume",
     "allowInSubpage": true,
     "domains": [],
-    "options": [
-      {
-        "name": "hold_end_call",
-        "label": "Hold to end Teams call",
-        "kind": "flag",
-        "omitDefault": true,
-        "hidden": true,
-        "docsHidden": true
-      }
-    ],
     "normalization": {
       "fields": {
         "entity": {
@@ -2848,13 +2838,11 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
           "policy": "clear"
         },
         "options": {
-          "policy": "keep"
+          "policy": "clear"
         }
       },
       "unknownOptions": "drop",
-      "canonicalOptionOrder": [
-        "hold_end_call"
-      ]
+      "canonicalOptionOrder": []
     },
     "default": {
       "entity": "media.input_mute",
@@ -4389,7 +4377,6 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "garage_mode": "garage_mode",
   "gate_mode": "gate_mode",
   "generated_card_exclusions": "generated_card_exclusions",
-  "hold_end_call": "hold_end_call",
   "icon_display": "icon_display",
   "image_icon": "image_icon",
   "image_label": "image_label",
