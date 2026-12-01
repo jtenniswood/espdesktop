@@ -27,6 +27,7 @@ The picker depends on which computer is connected and the versions of EspDesktop
 | [Subpage](/features/subpages) | Group cards on the display. | Both platforms, also usable without a paired computer |
 | [Sound](/card-types/sound) | Adjust speaker, microphone, or app volume. | macOS and Windows. Hold-to-mute is macOS only. |
 | [Apple Shortcuts](/mac-controls/apple-shortcuts) | Run a workflow or group workflows on a page. | macOS |
+| [Tailscale Status](/macos#show-tailscale-status) | See the paired Mac’s Tailscale connection state on a Stats card. | macOS |
 | [OBS Studio](/obs-studio) | Switch scenes, mix audio, and control recording and streaming. | Mac and Windows, depending on your EspDesktop release. |
 
 <span id="set-up-the-card"></span>

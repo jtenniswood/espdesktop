@@ -26,6 +26,22 @@ Open the DMG, drag **EspDesktop** to **Applications**, then open it. Allow **Loc
 
 ## Show Tailscale status
 
-In the paired display’s web editor, add a **Stats** card and choose **Tailscale Status** under **Statistic**. The card
-reads the paired Mac’s Tailscale client and shows **Status unavailable** when
-EspDesktop cannot read it, including when the Mac Companion is offline.
+Use a **Tailscale Status** card to see whether your paired Mac is connected to Tailscale. Install Tailscale on that Mac and use an EspDesktop Mac app and display firmware that both support the card. EspDesktop reads the client locally, so setup requires no Tailscale API key.
+
+1. In EspDesktop on the Mac, choose **Configure Screen** for your paired display.
+2. In the web editor, open **Layout**, click **+** in an empty spot, and choose **Stats**. Open the **Companion** tab if the card picker shows tabs.
+3. Under **Statistic**, choose **Tailscale Status**, then select **Save**.
+
+Read the live status on the touchscreen. The web editor shows a sample label.
+
+| Status | What it means |
+| --- | --- |
+| **Connected** | The Mac’s Tailscale client reports that it is connected. |
+| **Connecting** | Tailscale is starting the connection. |
+| **Disconnected** | The Mac’s Tailscale client is turned off. |
+| **Sign-in or approval required** | Open Tailscale on the Mac to sign in or check whether the device needs approval. |
+| **Status unavailable** | EspDesktop cannot read a current Tailscale state from the paired Mac. |
+
+If the touchscreen shows **Status unavailable**, check that the display is connected in the EspDesktop Mac app and that Tailscale opens on the same Mac. Give the card a few seconds to update. If **Tailscale Status** is missing from the editor, check that the display has firmware that includes the card.
+
+The card updates automatically. Use the Tailscale app on the Mac to connect or disconnect.
