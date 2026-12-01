@@ -2505,6 +2505,18 @@ export function registerCompanionCardTypes(
             onSelect: (card) => Object.assign(card, defaults),
             renderSettings: (panel, card, _slot, helpers) => {
                 renderCompanionComputerField(panel, card, helpers);
+                if (type === "companion_input_mute") {
+                    helpers.renderCardOptionToggle(panel, card, helpers, {
+                        label: "Hold to end Teams call",
+                        idSuffix: "hold-end-call",
+                        checked: configOptionValue(card.options, "hold_action") === "end_call",
+                        onChange: (_: unknown, __: unknown, checked: boolean) => {
+                            card.options = setConfigOptionValue(card.options, "hold_action",
+                                checked ? "end_call" : "");
+                            helpers.saveField("options", card.options);
+                        },
+                    });
+                }
                 helpers.renderCardIconPicker(panel, card, helpers, metadata.icon);
             },
             renderPreview: (card, helpers) => cardBadgePreview(card, helpers, {

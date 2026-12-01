@@ -116,10 +116,13 @@ private struct CompanionPermissionRow: View {
 }
 
 private struct CompanionAccessibilityRow: View {
+    var title = "Enable Keyboard Shortcuts"
+    var detail = "Accessibility access is required to let your display send keyboard shortcuts to this Mac."
+
     var body: some View {
         HStack {
-            Text("Enable Keyboard Shortcuts")
-                .help("Accessibility access is required to let your display send keyboard shortcuts to this Mac.")
+            Text(title)
+                .help(detail)
             Spacer()
             Button {
                 // Leave the SwiftUI control transaction before opening another app.
@@ -1025,6 +1028,20 @@ struct CompanionSettings: View {
 
     private var applicationsPage: some View {
         Form {
+            Section {
+                Picker("Microphone mute source", selection: $store.usesTeamsMicrophone) {
+                    Text("System microphone").tag(false)
+                    Text("Microsoft Teams").tag(true)
+                }
+                if store.usesTeamsMicrophone && !accessibilityGranted {
+                    CompanionAccessibilityRow(
+                        title: "Enable Teams Controls",
+                        detail: "Allow EspDesktop in Accessibility to control your Microsoft Teams call."
+                    )
+                }
+            } footer: {
+                Text("The Input State card controls the selected microphone source.")
+            }
             Section {
                 Toggle("All available apps", isOn: Binding(
                     get: { !showingApplicationCustomization },

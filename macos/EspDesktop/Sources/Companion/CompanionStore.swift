@@ -139,6 +139,15 @@ final class CompanionStore: NSObject, ObservableObject {
     @Published private(set) var refreshingAppleShortcuts = false
     private var runningAppleShortcutIDs: Set<UUID> = []
     @Published private(set) var foldersNeedingAccess: Set<UUID> = []
+    @Published var usesTeamsMicrophone: Bool {
+        didSet {
+            guard usesTeamsMicrophone != oldValue else { return }
+            defaults.set(usesTeamsMicrophone, forKey: Keys.usesTeamsMicrophone)
+            clearTeamsMicrophone()
+            publishMediaControlValues()
+            refreshTeamsMicrophone()
+        }
+    }
     @Published private(set) var launchAtLoginEnabled = false
     @Published private(set) var launchAtLoginMessage = ""
     @Published private(set) var systemMetricsStatus = "Waiting for a display connection"
@@ -147,6 +156,7 @@ final class CompanionStore: NSObject, ObservableObject {
         static let onboardingCompleted = "companion.onboarding.completed"
         static let approvedApplications = "approvedApplications"
         static let knownApplications = "knownApplications"
+        static let usesTeamsMicrophone = "usesTeamsMicrophone"
         static let approvedFolders = "approvedFolders"
         static let approvedAppleShortcuts = "approvedAppleShortcuts"
         static let allAppleShortcutsApproved = "allAppleShortcutsApproved"
@@ -162,6 +172,10 @@ final class CompanionStore: NSObject, ObservableObject {
     private var metricsDisplays: [CompanionDisplay] { connectedDisplays.filter(\.supportsSystemMetrics) }
     private var systemMetricsActive = false
     private let mediaController: any MediaControlling
+    private let teamsCall = TeamsCallController()
+    private var teamsMicrophoneValue: Int?
+    private var teamsMicrophoneRefresh: Task<Void, Never>?
+    private var teamsCommandInProgress = false
     private let systemMetricsProvider: any SystemMetricsProviding
     private let remoteCatalogueStore = RemoteCompanionCatalogueStore()
     private var latestSystemMetricsSnapshot: CompanionSystemMetricsSnapshot?
@@ -199,6 +213,7 @@ final class CompanionStore: NSObject, ObservableObject {
             ? UserDefaults.standard
             : (UserDefaults(suiteName: Self.preferencesSuite) ?? .standard))
         self.defaults = stableDefaults
+        usesTeamsMicrophone = stableDefaults.bool(forKey: Keys.usesTeamsMicrophone)
         obs = OBSConnection(defaults: stableDefaults)
         let savedDisplays = CompanionSavedDisplays(defaults: stableDefaults)
         self.savedDisplays = savedDisplays
@@ -1040,6 +1055,7 @@ final class CompanionStore: NSObject, ObservableObject {
             if previousCount == 0 {
                 _ = mediaController.refreshInputDevices()
                 startMediaControlPublishing()
+                refreshTeamsMicrophone()
             }
             if display.connection.appleShortcutsSupported && appleShortcutsTimer == nil {
                 let timer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
@@ -1062,6 +1078,7 @@ final class CompanionStore: NSObject, ObservableObject {
             activatedApplicationPID = nil
             invalidateBrowserFocusQuery()
             lastMediaControlValues = [:]
+            clearTeamsMicrophone()
             coughStateRefresh?.cancel()
             coughStateRefresh = nil
             lastAppVolumeValues = [:]
@@ -1199,6 +1216,10 @@ final class CompanionStore: NSObject, ObservableObject {
                              folderOpenBehavior: String = "new_window",
                              shortcutAppID: String? = nil) async -> String {
         guard !sessionLock.refresh() else { return "not_allowed" }
+        if actionIdentifier == TeamsCallController.endCallID {
+            return await performTeamsCommand { await teamsCall.endCall(isAllowed: canControlTeams) }
+                ? "performed" : "not_allowed"
+        }
         if actionIdentifier.hasPrefix(AppleShortcut.actionPrefix) {
             return await runAppleShortcut(actionIdentifier)
         }
@@ -1380,6 +1401,9 @@ final class CompanionStore: NSObject, ObservableObject {
             refreshAppVolumeValues()
             return changed
         }
+        if usesTeamsMicrophone, controlIdentifier == SystemMediaController.inputMuteID {
+            return await performTeamsCommand { await teamsCall.setMicrophoneValue(value, isAllowed: canControlTeams) }
+        }
         guard mediaController.setValue(value, controlIdentifier: controlIdentifier) else { return false }
         publishMediaControlValues(force: true)
         return true
@@ -1462,6 +1486,39 @@ final class CompanionStore: NSObject, ObservableObject {
         }
     }
 
+    private func canControlTeams() -> Bool {
+        usesTeamsMicrophone && connectedDisplayCount > 0 && !sessionLock.refresh() && sessionLock.displayAwake != false
+    }
+
+    private func performTeamsCommand(_ command: () async -> Bool) async -> Bool {
+        guard !teamsCommandInProgress, canControlTeams() else { return false }
+        teamsCommandInProgress = true
+        teamsMicrophoneRefresh?.cancel()
+        teamsMicrophoneRefresh = nil
+        let performed = await command()
+        teamsCommandInProgress = false
+        refreshTeamsMicrophone()
+        return performed
+    }
+
+    private func clearTeamsMicrophone() {
+        teamsMicrophoneRefresh?.cancel()
+        teamsMicrophoneRefresh = nil
+        teamsMicrophoneValue = nil
+    }
+
+    private func refreshTeamsMicrophone() {
+        guard usesTeamsMicrophone, connectedDisplayCount > 0,
+              !teamsCommandInProgress, teamsMicrophoneRefresh == nil else { return }
+        teamsMicrophoneRefresh = Task { [weak self, teamsCall] in
+            let value = await teamsCall.microphoneValue()
+            guard let self, !Task.isCancelled else { return }
+            teamsMicrophoneRefresh = nil
+            teamsMicrophoneValue = value
+            publishMediaControlValues()
+        }
+    }
+
     private func startMediaControlPublishing() {
         if mediaControlTimer == nil {
             mediaControlTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -1471,6 +1528,7 @@ final class CompanionStore: NSObject, ObservableObject {
                         self.publishToConnectedDisplays { $0.publishCatalogue() }
                     }
                     self.publishMediaControlValues()
+                    self.refreshTeamsMicrophone()
                     self.refreshAppVolumeValues()
                 }
             }
@@ -1489,7 +1547,10 @@ final class CompanionStore: NSObject, ObservableObject {
 
     private func publishMediaControlValues(force: Bool = false, to display: CompanionDisplay? = nil) {
         guard connectedDisplayCount > 0 else { return }
-        let values = mediaController.values()
+        var values = mediaController.values()
+        if usesTeamsMicrophone {
+            values[SystemMediaController.inputMuteID] = teamsMicrophoneValue
+        }
         guard force || values != lastMediaControlValues else { return }
         let unavailable = mediaController.unavailableVolumeIDs(
             values: values,

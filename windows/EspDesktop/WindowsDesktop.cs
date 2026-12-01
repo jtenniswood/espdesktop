@@ -195,6 +195,9 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             return Start(ExplorerExe, "/n,", folder.Path) ? "opened" : "failed";
         }
 
+        if (id == "teams.call.end")
+            return settings.MicMuteSource == "teams" && TeamsCall.End() ? "performed" : "not_allowed";
+
         var selected = apps.FirstOrDefault(a => a.Id == id && Allowed(a));
         if (selected is null) return "not_allowed";
         return await ActivateApplication(selected, token);
@@ -490,7 +493,10 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     public void AbandonObsHolds(object owner) => obs?.AbandonDisplay(owner);
 
     public bool SetValue(string id, int value) => !SessionState.Locked &&
-        (id.StartsWith("media.", StringComparison.Ordinal) ? Audio.Set(id, value) : Audio.SetTarget(id, value, IdentifyAudioApp));
+        (id == "media.input_mute" && settings.MicMuteSource == "teams"
+            ? TeamsMute.Set(value)
+            : (id.StartsWith("media.", StringComparison.Ordinal) ? Audio.Set(id, value)
+               : Audio.SetTarget(id, value, IdentifyAudioApp)));
 
     public bool SetCoughValue(int value, object session) =>
         cough.Set(value, session, () => SessionState is { Locked: false, DisplayAwake: not false });
@@ -503,7 +509,11 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             audioInputs = inputs;
             Changed();
         }
-        return Audio.Read().Concat(levels.Select(pair => new AudioValue(pair.Key, pair.Value)))
+        var teamMute = settings.MicMuteSource == "teams" ? TeamsMute.Read() : null;
+        return Audio.Read()
+            .Select(value => value.Id == "media.input_mute" && settings.MicMuteSource == "teams"
+                ? value with { Value = teamMute } : value)
+            .Concat(levels.Select(pair => new AudioValue(pair.Key, pair.Value)))
             .Concat(obs?.AudioValues() ?? []).ToArray();
     }
 

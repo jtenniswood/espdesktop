@@ -163,6 +163,14 @@ inline bool normalize_saved_config_static(Config &config) {
         normalized_options += option_source.substr(begin + 1, end - begin - 1);
       }
     }
+    { const size_t begin = option_source.find(",hold_action=");
+      if (begin != std::string::npos) {
+        size_t end = option_source.find(',', begin + 1);
+        if (end == std::string::npos) end = option_source.size();
+        if (!normalized_options.empty()) normalized_options += ",";
+        normalized_options += option_source.substr(begin + 1, end - begin - 1);
+      }
+    }
     config.options = normalized_options;
     return true;
   }

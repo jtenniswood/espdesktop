@@ -861,6 +861,20 @@ internal sealed class SettingsWindow : Window
             Save();
         });
         permissions.Children.Add(shortcuts);
+        var micSource = new ComboBox { MinWidth = 240 };
+        micSource.Items.Add(new ComboBoxItem { Content = "System microphone", Tag = "system" });
+        micSource.Items.Add(new ComboBoxItem { Content = "Microsoft Teams", Tag = "teams" });
+        micSource.SelectedIndex = store.Settings.MicMuteSource == "teams" ? 1 : 0;
+        micSource.SelectionChanged += (_, _) =>
+        {
+            store.Settings.MicMuteSource = micSource.SelectedIndex == 1 ? "teams" : "system";
+            desktop.Changed();
+            Save();
+        };
+        Field(permissions, "Microphone mute source", micSource);
+        permissions.Children.Add(Paragraph(
+            "Microsoft Teams reads and toggles Teams' own Mute button through Windows accessibility. " +
+            "Teams must be running. This is experimental and may depend on the Teams version and language."));
         permissions.Children.Add(Toggle("Start EspDesktop when I sign in", LocalStore.StartsAtLogin, enabled =>
         {
             try { LocalStore.StartsAtLogin = enabled; }
