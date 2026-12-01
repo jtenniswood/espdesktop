@@ -5615,7 +5615,7 @@ async function assertScreenBrightnessControls(browser) {
     await page.getByRole("button", { name: "Close settings", exact: true }).click();
     await page.locator(".sp-main .sp-empty-cell").first().click();
     await page.getByRole("button", { name: "Display brightness card type", exact: true }).click();
-    assert.strictEqual(await page.locator('[id$="slider-control"]').inputValue(), "display_brightness");
+    assert.strictEqual(await page.locator('.sp-settings-modal [id$="slider-control"]').count(), 0);
     await page.getByRole("button", { name: "Close settings", exact: true }).click();
     await editSlot(1);
     const actions = page.getByLabel("Screen brightness action", { exact: true });
@@ -5625,9 +5625,8 @@ async function assertScreenBrightnessControls(browser) {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => String(nativeState.document.buttons[1]).startsWith("system.brightness_down;"), "Screen brightness action saves");
     await editSlot(4);
-    const slider = page.locator('[id$="slider-control"]');
-    assert.strictEqual(await slider.inputValue(), "display_brightness");
-    assert.strictEqual(await slider.locator('option[value="display_brightness"]').textContent(), "Computer screen brightness");
+    assert.strictEqual(await page.locator('.sp-settings-modal [id$="slider-control"]').count(), 0,
+      "the brightness slider cannot be switched to a retired audio mode");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => String(nativeState.document.buttons[4]).startsWith("display.brightness;"), "Display brightness slider saves");
     await page.reload();

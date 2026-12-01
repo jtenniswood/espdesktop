@@ -197,7 +197,6 @@ export function registerSliderCardTypes(
                         ["mac_input", "Mic"],
                         ["mac_output_mute", "Output mute"],
                         ["mac_input_mute", "Input State"],
-                        ["display_brightness", "Computer screen brightness"],
                     ],
                     value: companionSliderMode,
                 },
@@ -242,18 +241,17 @@ export function registerSliderCardTypes(
                 if (opts.lightControlType)
                     renderLightControlTypeField(panel, b, helpers);
                 var sliderMode: any = opts.companionVolumeModes ? companionSliderMode(b) : "home_assistant";
-                if (opts.companionVolumeModes && companionSupported) {
+                if (opts.companionVolumeModes && companionSupported && mode !== "display_brightness") {
                     helpers.renderCardModeSelector(panel, b, helpers, {
                         mode: Object.assign({}, metadata.companionVolume.mode, {
                             value: function (this: any) { return sliderMode; },
                             onChange: function (this: HTMLSelectElement) {
-                                const defaultLabels = ["Volume", "Output Volume", "Mic", "Input Volume", "Input volume", "Mute", "Output Mute", "Input State", "Input Mute", "Microphone Mute", "Display Brightness"];
+                                const defaultLabels = ["Volume", "Output Volume", "Mic", "Input Volume", "Input volume", "Mute", "Output Mute", "Input State", "Input Mute", "Microphone Mute"];
                                 const identifiers: Record<string, string> = {
                                     mac_output: COMPANION_OUTPUT_VOLUME_ID,
                                     mac_input: COMPANION_INPUT_VOLUME_ID,
                                     mac_output_mute: COMPANION_OUTPUT_MUTE_ID,
                                     mac_input_mute: COMPANION_INPUT_MUTE_ID,
-                                    display_brightness: COMPANION_BRIGHTNESS_ID,
                                 };
                                 const nextMode = this.value;
                                 if (!Object.hasOwn(identifiers, nextMode)) return;
