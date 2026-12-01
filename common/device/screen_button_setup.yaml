@@ -26,7 +26,7 @@ esphome:
               id(button_setup_show_pairing_code).execute();
             };
             companion_runtime_service().pairing_dismissed_handler = [] {
-              auto &app = id(espdesktop_app);
+              auto &app = *id(espdesktop_app);
               if (!id(button_order).state.empty() || screen_lock_enabled() ||
                   app.display().takeover_active(espdesktop::DisplayTakeoverKind::CRITICAL)) return;
               // Keep the current setup instructions if the pairing screen was opened over them.
