@@ -3,6 +3,7 @@
 
 const assert = require("assert");
 const fs = require("fs");
+const { createHash } = require("node:crypto");
 const os = require("os");
 const path = require("path");
 const { chromium, webkit } = require("playwright");
@@ -20,6 +21,7 @@ const {
   setConfigOptionValue,
 } = loadTypeScriptModule(path.join(ROOT, "src", "webserver", "model", "index.ts"));
 const { encodePanelPageDocument, decodePanelPageSnapshot } = loadTypeScriptModule("src/webserver/model/panel_config_conversion.ts");
+const { readStoredZip } = loadTypeScriptModule("src/webserver/features/backup_file_controller.ts");
 const MANIFEST_PATH = path.join(ROOT, "devices", "manifest.json");
 const WEB_OUTPUT_DIR = freshWebOutputDir();
 const FAILURE_DIR = path.join(ROOT, ".cache", "web-browser-smoke");
@@ -133,7 +135,7 @@ async function assertSubpageBackCard(page, label, nativeState) {
   const initialColor = await page.locator(".sp-back-btn").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
+  await page.getByRole("button", { name: /^(Custom Colours|Background)$/ }).click();
   await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
   await page.waitForFunction(() => {
     const back = document.querySelector(".sp-back-btn");
@@ -150,7 +152,7 @@ async function assertSubpageBackCard(page, label, nativeState) {
     "rgb(238, 209, 70)", `${label}: reopening subpage preserves its back colour`);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
+  await page.getByRole("button", { name: /^(Custom Colours|Background)$/ }).click();
   const custom = page.locator(".sp-settings-modal").getByLabel("Choose custom colour", { exact: true });
   await custom.evaluate(input => {
     input.value = "#123abc";
@@ -5322,7 +5324,7 @@ async function assertShortcutCatalogSettings(browser, testCase) {
   ] }));
   const page = await context.newPage();
   await installFakeEventSource(page);
-  const toggles = ["Keyboard Shortcut", "Card Settings", "Custom Colours"].map(name => page.getByRole("button", { name, exact: true }));
+  const toggles = ["Keyboard Shortcut", "Card Settings", /^(Custom Colours|Background)$/].map(name => page.getByRole("button", { name, exact: true }));
   const [shortcutToggle, settingsToggle, coloursToggle] = toggles;
   const panels = toggles.map(toggle => page.locator(".sp-disclosure").filter({ has: toggle }));
   const [shortcutPanel, settingsPanel, coloursPanel] = panels;
@@ -8197,7 +8199,7 @@ async function assertAppleShortcutCard(browser) {
 
     await page.locator(`.sp-main [data-slot="${slot}"]`).click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
+    await page.getByRole("button", { name: /^(Custom Colours|Background)$/ }).click();
     await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(fixture, () => fixture.document.buttons[slot].includes("EED146"), "save the colour override");
@@ -8329,10 +8331,11 @@ async function assertAppleShortcutSubpage(browser, directCard = false) {
     if (directCard) {
       const spacing = await modal.evaluate(dialog => {
         const headers = [...dialog.querySelectorAll(".sp-disclosure-button")];
-        const panel = title => headers.find(header => header.textContent.trim() === title).closest(".sp-disclosure");
+        const panel = title => headers.find(header => typeof title === "string"
+          ? header.textContent.trim() === title : title.test(header.textContent.trim())).closest(".sp-disclosure");
         const shortcuts = panel("Apple Shortcuts");
         const cardSettings = panel("Card Settings").getBoundingClientRect();
-        const customColours = panel("Custom Colours").getBoundingClientRect();
+        const customColours = panel(/^(Custom Colours|Background)$/).getBoundingClientRect();
         const shortcutBounds = shortcuts.getBoundingClientRect();
         const listBounds = shortcuts.querySelector(".sp-light-tab-list").getBoundingClientRect();
         return {
@@ -8965,7 +8968,7 @@ async function assertSavedOBSLayout(browser) {
     assert.equal(await mainTile.locator(".sp-obs-detail").innerText(), "Scene");
     assert.equal(await colour(mainTile), offColor);
     assert.equal(await colour(breakTile), onColor);
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
+    await page.getByRole("button", { name: /^(Custom Colours|Background)$/ }).click();
     await page.getByRole("group", { name: "Active state colour", exact: true }).getByRole("button", { name: "Custom", exact: true }).click();
     await page.getByRole("group", { name: "Active state colour presets", exact: true }).locator('input[type="color"]').fill("#64ad54");
     assert.equal(await colour(mainTile), offColor);
@@ -9008,10 +9011,11 @@ async function assertSavedOBSLayout(browser) {
     async function assertTransitionSettingsSpacing() {
       const gaps = await modal.evaluate(dialog => {
         const headers = [...dialog.querySelectorAll(".sp-disclosure-button")];
-        const bounds = title => headers.find(header => header.textContent.trim() === title)
+        const bounds = title => headers.find(header => typeof title === "string"
+          ? header.textContent.trim() === title : title.test(header.textContent.trim()))
           .closest(".sp-disclosure").getBoundingClientRect();
         const cardSettings = bounds("Card Settings");
-        return [cardSettings.top - bounds("Transitions").bottom, bounds("Custom Colours").top - cardSettings.bottom];
+        return [cardSettings.top - bounds("Transitions").bottom, bounds(/^(Custom Colours|Background)$/).top - cardSettings.bottom];
       });
       assert.ok(gaps[0] >= 12 && Math.abs(gaps[0] - gaps[1]) < 1,
         `Transitions and Card Settings should have matching gaps below them (got ${gaps.join("px and ")}px)`);
@@ -9810,6 +9814,8 @@ async function assertImageLibrarySettings(browser, testCase) {
 }
 
 async function assertCardBackgroundTabs(browser, testCase) {
+  const notepad = "windows." + createHash("sha256")
+    .update("MICROSOFT.WINDOWSNOTEPAD_8WEKYB3D8BBWE!APP").digest("hex").slice(0, 32);
   for (const scenario of [
     { subpage: false, companion: false }, { subpage: true, companion: false },
     { subpage: false, companion: true }, { subpage: true, companion: true },
@@ -9821,7 +9827,7 @@ async function assertCardBackgroundTabs(browser, testCase) {
     const fields = ["light.kitchen", "Kitchen", "Lightbulb", "Lightbulb", "", "", "", "",
       "bg_image=test-image,card_off_color=3F51B5"];
     if (companion) {
-      fields[0] = windows ? "app.windows.notepad" : "app.com.apple.finder";
+      fields[0] = windows ? notepad : "com.apple.finder";
       fields[1] = windows ? "Notepad" : "Finder";
       fields[2] = fields[3] = "Auto";
       fields[6] = "companion";
@@ -9830,7 +9836,12 @@ async function assertCardBackgroundTabs(browser, testCase) {
     else nativeState.document.buttons[1] = fields.join(";");
     const saved = () => subpage ? nativeState.document.subpages[3] : nativeState.document.buttons[1];
     try {
-      await installRoutes(context, testCase.slug, { nativeState });
+      const connectorsStatus = windows ? { onboarding_complete: true, mac_companion: {
+        available: true, configured: true, paired: true, connected: true, platform: "windows",
+      } } : null;
+      await installRoutes(context, testCase.slug, { nativeState, connectorsStatus });
+      if (windows) await context.route("**/companion/actions",
+        route => route.fulfill({ json: [{ id: notepad, label: "Notepad" }] }));
       await context.route("**/api/card-images", route => route.fulfill({ contentType: "application/json",
         body: JSON.stringify({ available: true, max_active_backgrounds: 9,
           images: [{ id: "test-image", name: "Living room", size: 4 }] }) }));
@@ -9961,7 +9972,7 @@ async function assertAllImageCardText(browser, testCase) {
         for (const image of [true, false]) {
           const card = page.locator(`.sp-main [data-slot="${index * 2 + (image ? 1 : 2)}"]`);
           assert.strictEqual(await card.evaluate(el => el.classList.contains('sp-btn-has-bg')), image, item.name);
-          const styles = await card.locator('.sp-btn-icon,.sp-btn-label,.sp-sensor-badge,.sp-subpage-badge,.sp-sensor-value,.sp-sensor-unit,.sp-weather-day>span,.sp-weather-wind-speed,.sp-rainfall-value,.sp-media-now-title,.sp-media-now-artist').evaluateAll(nodes =>
+          const styles = await card.locator('.sp-btn-icon,.sp-btn-label,.sp-sensor-badge,.sp-subpage-badge,.sp-sensor-preview,.sp-sensor-value,.sp-sensor-unit,.sp-weather-day>span,.sp-weather-wind-speed,.sp-rainfall-value,.sp-media-now-title,.sp-media-now-artist').evaluateAll(nodes =>
             nodes.filter(el => el.getClientRects().length).map(el => {
               const css = getComputedStyle(el);
               return { className: el.className, color: css.color, opacity: css.opacity, shadow: css.textShadow };
@@ -10024,6 +10035,17 @@ async function assertForecastImageText(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_IMAGE_CARD_TEXT_ONLY === "1") {
+      const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+      await assertAllImageCardText(browser, testCase);
+      await assertForecastImageText(browser, testCase);
+      return;
+    }
+    if (process.env.ESPDESKTOP_IMAGE_LIBRARY_ONLY === "1" || process.env.ESPDESKTOP_BACKGROUND_ONLY === "1") {
+      await assertImageLibrarySettings(browser, ACTIVE_CASES[0]);
+      if (process.env.ESPDESKTOP_BACKGROUND_ONLY === "1") await assertCardBackgroundTabs(browser, ACTIVE_CASES[0]);
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);
@@ -10193,9 +10215,7 @@ async function assertForecastImageText(browser, testCase) {
       return;
     }
     await assertImageLibrarySettings(browser, ACTIVE_CASES[0]);
-    if (process.env.ESPDESKTOP_IMAGE_LIBRARY_ONLY === "1") return;
     await assertCardBackgroundTabs(browser, ACTIVE_CASES[0]);
-    if (process.env.ESPDESKTOP_BACKGROUND_ONLY === "1") return;
     if (process.env.ESPDESKTOP_APP_SUBPAGE_CAPACITY_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertAppSubpageCapacity(browser, testCase);
       console.log("App subpage free-slot selection and persistence checks passed.");

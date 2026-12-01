@@ -570,11 +570,11 @@ export function createControlsFieldsFeature(
         upload.className = "sp-card-bg-file";
         var uploadBtn: any = document.createElement("button");
         uploadBtn.type = "button";
-        uploadBtn.className = "sp-action-btn sp-primary-btn";
+        uploadBtn.className = "sp-action-btn sp-save-btn";
         uploadBtn.innerHTML = '<span class="mdi mdi-plus" aria-hidden="true"></span>Upload';
         var deleteBtn: any = document.createElement("button");
         deleteBtn.type = "button";
-        deleteBtn.className = "sp-action-btn sp-secondary-btn sp-card-bg-delete-btn";
+        deleteBtn.className = "sp-action-btn sp-delete-btn sp-card-bg-delete-btn";
         deleteBtn.innerHTML = '<span class="mdi mdi-trash-can-outline" aria-hidden="true"></span>';
         deleteBtn.setAttribute("aria-label", "Delete image");
         deleteBtn.title = "Delete image";
