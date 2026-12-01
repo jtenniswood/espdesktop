@@ -131,6 +131,9 @@ constexpr int LV_STATE_DISABLED = 4;
 constexpr int LV_LABEL_LONG_WRAP = 0;
 constexpr int LV_LABEL_LONG_CLIP = 1;
 constexpr int LV_TEXT_ALIGN_LEFT = 0;
+void lv_obj_remove_local_style_prop(lv_obj_t *, int, int) {}
+constexpr int LV_STYLE_BG_COLOR = 1;
+constexpr int LV_STYLE_TEXT_COLOR = 2;
 constexpr int LV_TEXT_ALIGN_CENTER = 1;
 constexpr int LV_TEXT_ALIGN_RIGHT = 2;
 constexpr int LV_SIZE_CONTENT = -1;

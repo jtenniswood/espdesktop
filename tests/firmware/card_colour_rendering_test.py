@@ -140,6 +140,9 @@ void lv_obj_set_user_data(lv_obj_t *, void *) {}
 void lv_obj_set_style_pad_all(lv_obj_t *, int, int) {}
 void lv_obj_set_style_radius(lv_obj_t *, int, int) {}
 void lv_obj_del(lv_obj_t *) {}
+constexpr int LV_STYLE_BG_COLOR = 1;
+constexpr int LV_STYLE_TEXT_COLOR = 2;
+void lv_obj_remove_local_style_prop(lv_obj_t *, int, lv_style_selector_t) {}
 void lv_obj_set_style_opa(lv_obj_t *, int, int) {}
 void lv_obj_set_style_text_opa(lv_obj_t *, int, int) {}
 int lv_obj_get_height(lv_obj_t *obj) { return obj->area.y2 - obj->area.y1 + 1; }
