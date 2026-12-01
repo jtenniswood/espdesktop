@@ -213,14 +213,20 @@ final class CompanionUSBBridge: @unchecked Sendable {
         // Give the panel time to drain its receive buffer when the display or
         // storage is busy. The Mac's UART driver can queue data faster than
         // the serial link and its receiver can consume it.
-        let serialBytesPerSecond = nativeUSB ? 32_000.0 : 24_000.0
+        let serialBytesPerSecond: UInt64 = nativeUSB ? 32_000 : 24_000
+        var nextClientRead: UInt64 = 0
         var buffer = [UInt8](repeating: 0, count: 1024)
         var watched = [
             pollfd(fd: serial, events: Int16(POLLIN), revents: 0),
             pollfd(fd: client, events: 0, revents: 0),
         ]
         while !stopped.withLock({ cancelled }) {
-            let ready = poll(&watched, nfds_t(watched.count), 200)
+            let now = DispatchTime.now().uptimeNanoseconds
+            let delay = panelReady && nextClientRead > now ? nextClientRead - now : 0
+            // Keep draining the panel's replies while pacing writes to it.
+            watched[1].events = panelReady && delay == 0 ? Int16(POLLIN) : 0
+            let pollTimeout = delay == 0 ? 200 : Int32((delay + 999_999) / 1_000_000)
+            let ready = poll(&watched, nfds_t(watched.count), pollTimeout)
             if ready < 0 && errno == EINTR { continue }
             guard ready >= 0 else { return }
             for descriptor in watched where descriptor.revents != 0 {
@@ -231,7 +237,8 @@ final class CompanionUSBBridge: @unchecked Sendable {
                 if descriptor.fd == client {
                     let frame = Frame.data.encode(buffer.prefix(count))
                     guard writeAll(frame, to: serial) else { return }
-                    Thread.sleep(forTimeInterval: Double(frame.count) / serialBytesPerSecond)
+                    nextClientRead = DispatchTime.now().uptimeNanoseconds +
+                        UInt64(frame.count) * 1_000_000_000 / serialBytesPerSecond
                 } else {
                     for byte in buffer.prefix(count) {
                         guard let (kind, payload) = decoder.append(byte) else { continue }
@@ -241,7 +248,6 @@ final class CompanionUSBBridge: @unchecked Sendable {
                     }
                 }
             }
-            watched[1].events = panelReady ? Int16(POLLIN) : 0
         }
     }
 
