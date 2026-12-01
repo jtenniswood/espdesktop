@@ -2477,6 +2477,45 @@ async function assertKeyboardCardDeletion(browser, testCase) {
   }
 }
 
+async function assertDuplicateSelectedCards(browser, testCase) {
+  for (const native of [false, true]) {
+    const fixture = nativeConfigState(testCase.slug);
+    fixture.document.subpages[3] = "~B,1,2|,light.kitchen,Kitchen,Lightbulb,Lightbulb|,light.hall,Hall,Lightbulb,Lightbulb";
+    const legacyTextState = {};
+    const context = await browser.newContext({ viewport: testCase.viewport });
+    await installRoutes(context, testCase.slug, { nativeState: native ? fixture : null, nativeV2: native, legacyTextState, homeAssistantSupport: true });
+    const page = await context.newPage();
+    await installFakeEventSource(page);
+    const card = slot => page.locator(`.sp-main [data-slot="${slot}"]`);
+    const label = `${testCase.name}/${native ? "native" : "legacy"}`;
+    try {
+      await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`, { waitUntil: "domcontentloaded" });
+      await seedNativeDocument(page, fixture);
+      await card(3).locator(".sp-subpage-badge").click();
+      await card(2).click({ position: { x: 12, y: 12 } });
+      await card(1).click({ modifiers: ["ControlOrMeta"], position: { x: 12, y: 12 } });
+      await card(1).click({ button: "right" });
+      await page.locator(".sp-ctx-menu").getByText("Duplicate 2 Cards", { exact: true }).click();
+      await card(4).waitFor();
+      const cardLabel = slot => card(slot).locator(".sp-editable-title").textContent();
+      assert.strictEqual(await cardLabel(3), await cardLabel(1), `${label}: first copy follows grid order`);
+      assert.strictEqual(await cardLabel(4), await cardLabel(2), `${label}: second copy keeps its label`);
+      assert(await page.locator(".sp-back-btn").isVisible(), `${label}: subpage keeps its Back button`);
+      const saved = () => native ? fixture.document.subpages[3] : legacyTextState.subpage_3_config;
+      const containsCopies = () => (saved()?.match(/light\.(kitchen|hall)/g) || []).length === 4;
+      if (native) {
+        await waitForNativeState(fixture, containsCopies, `${label}: save both copies`);
+      } else {
+        const deadline = Date.now() + 10000;
+        while (!containsCopies() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+        assert(containsCopies(), `${label}: saves both copies`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function assertContextColourPicker(browser, testCase) {
   for (const native of [false, true]) {
     const fixture = nativeConfigState(testCase.slug);
@@ -6403,6 +6442,7 @@ async function runCase(browser, testCase) {
     );
     if (testCase.exerciseInteractions) {
       await assertKeyboardCardDeletion(browser, testCase);
+      await assertDuplicateSelectedCards(browser, testCase);
       await assertContextColourPicker(browser, testCase);
       await assertAutomaticAppIcons(browser, testCase);
       await assertCardActiveColourControls(page, posts, testCase.name);
@@ -9590,8 +9630,11 @@ async function assertFirstRunSetup(browser, testCase) {
       return;
     }
     if (process.env.ESPDESKTOP_KEYBOARD_DELETE_ONLY === "1") {
-      for (const testCase of ACTIVE_CASES) await assertKeyboardCardDeletion(browser, testCase);
-      console.log(`Keyboard card deletion passed for ${ACTIVE_CASES.length} layouts, native and legacy saves.`);
+      for (const testCase of ACTIVE_CASES) {
+        await assertKeyboardCardDeletion(browser, testCase);
+        await assertDuplicateSelectedCards(browser, testCase);
+      }
+      console.log(`Keyboard card deletion and multi-card duplication passed for ${ACTIVE_CASES.length} layouts, native and legacy saves.`);
       return;
     }
     if (process.env.ESPDESKTOP_CONTEXT_COLOUR_ONLY === "1") {
