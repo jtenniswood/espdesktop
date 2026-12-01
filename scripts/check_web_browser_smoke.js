@@ -5996,8 +5996,6 @@ async function assertAutomaticAppTokenUsage(browser, testCase) {
       const app = page.locator(".sp-settings-modal .sp-app-subpage-settings");
       const header = app.locator(".sp-disclosure-button");
       if (await header.getAttribute("aria-expanded") !== "true") await header.click();
-      const toggle = app.locator('input[id$="companion-app-shortcuts"]');
-      await toggle.evaluate(input => input.click());
       const included = app.locator(".sp-app-subpage-included");
       if (expectUsage) {
         await included.waitFor();
