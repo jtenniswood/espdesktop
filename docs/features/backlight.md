@@ -44,9 +44,9 @@ Changing the brightness of **Display Backlight** automatically selects **Manual*
 
 For example, select **Fixed times**, then set Dawn to `07:00` and Dusk to `22:00` to keep the panel at daytime brightness for that daily window. Select **Sunrise and sunset** to return to locally calculated times.
 
-## Companion Screen Sleep
+## Screen Saver
 
-When [Companion Screen Sleep](/features/screensaver) dims the panel, it uses the same saved dimmed level at any time of day. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
+When [Screen Saver](/features/screensaver) dims the panel, it uses the same saved dimmed level at any time of day. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
 
 ## Screen Schedule
 

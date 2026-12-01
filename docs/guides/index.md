@@ -9,7 +9,7 @@ Start with [Install](/screens/4848s040#set-up-espdesktop), then [connect the Mac
 
 - Use [Mac Companion cards](/#what-you-can-control) to control your Mac.
 - Organize cards into [Subpages](/features/subpages), including app pages and the swipe-up page.
-- Configure local [clocks](/features/clock) and [Companion Screen Sleep](/features/screensaver).
+- Configure local [clocks](/features/clock) and [Screen Saver](/features/screensaver).
 - [Back up your layout](/settings/backup) before updates, and use [Troubleshooting](/getting-started/troubleshooting) if setup fails.
 
 Home Assistant controls are retired. Saved configurations remain readable and unavailable cards are identified during restore. For Home Assistant panel guides, use the [EspControl documentation](https://jtenniswood.github.io/espcontrol/).

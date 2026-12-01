@@ -34,7 +34,7 @@ export function createSettingsScheduleSectionFeature(runtime: UiRuntimeState, sc
     // ── Settings Schedule Section ──────────────────────────────────────
     function buildScreenScheduleSettingsCard(this: any) {
         var scheduleBody: any = document.createElement("div");
-        scheduleBody.appendChild(infoPanel("sp-night-schedule-info", "Night Schedule takes priority over Companion Screen Sleep during its configured hours."));
+        scheduleBody.appendChild(infoPanel("sp-night-schedule-info", "Night Schedule takes priority over Screen Saver during its configured hours."));
         scheduleBody.appendChild(fieldLabel("Mode"));
         var scheduleModeSegment: any = segmentControl([
             ["disabled", "Disabled"],

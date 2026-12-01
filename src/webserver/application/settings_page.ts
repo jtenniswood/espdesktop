@@ -423,7 +423,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
 
         sleepBody.appendChild(createCompanionDimBrightnessControl());
         syncClockScreensaverControls();
-        const companionSleepCard = makeCollapsibleCard("Companion Screen Sleep", sleepBody, true);
+        const companionSleepCard = makeCollapsibleCard("Screen Saver", sleepBody, true);
         var systemSettingsCards: any = buildSystemSettingsCards();
         const appSubpageBody = document.createElement("div");
         const modeOptions = APP_SUBPAGE_MODES.map(mode => [mode.value, mode.label]);

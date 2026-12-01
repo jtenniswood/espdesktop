@@ -1569,7 +1569,7 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
   const screensaverCard = page
     .locator("#sp-settings .card")
     .filter({
-      has: page.locator(".card-header h3", { hasText: /^Companion Screen Sleep$/ }),
+      has: page.locator(".card-header h3", { hasText: /^Screen Saver$/ }),
     })
     .first();
   assert(await brightnessCard.isVisible(), `${label}: backlight settings should render`);
@@ -6999,7 +6999,7 @@ async function assertScreensaverPinRemoval(browser) {
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await page.evaluate(events => window.__seedEspState(events), seededEvents());
     await page.getByRole("tab", { name: "Screen" }).click();
-    await page.locator("#sp-settings .card-header").getByText("Companion Screen Sleep", { exact: true }).waitFor();
+    await page.locator("#sp-settings .card-header").getByText("Screen Saver", { exact: true }).waitFor();
     assert.strictEqual(await page.getByText("Pin Protection", { exact: true }).count(), 0);
     assert.strictEqual(await page.locator("#sp-set-screensaver-pin").count(), 0);
     assert.strictEqual(pin.posts.length, 0, "opening settings leaves old firmware untouched");
@@ -7498,12 +7498,12 @@ async function assertCompanionScreenSleep(browser, testCase) {
     await page.waitForSelector("#sp-app");
     await page.evaluate(events => window.__seedEspState(events), seededEvents());
     await page.getByRole("tab", { name: "Screen", exact: true }).click();
-    await page.getByText("Companion Screen Sleep", { exact: true }).click();
+    await page.getByText("Screen Saver", { exact: true }).click();
   };
   try {
     await openSleepSettings();
     const sleep = page.locator("#sp-settings .card").filter({
-      has: page.getByRole("heading", { name: "Companion Screen Sleep", exact: true }),
+      has: page.getByRole("heading", { name: "Screen Saver", exact: true }),
     });
     const brightness = sleep.getByRole("slider", { name: "Dimmed Screen Brightness", exact: true });
     await page.evaluate(() => window.__seedEspState([

@@ -1,11 +1,11 @@
 ---
-title: Companion Screen Sleep
+title: Screen Saver
 description: Set when your EspDesktop panel dims and turns off after your computer locks or disconnects.
 ---
 
-# Companion Screen Sleep
+# Screen Saver
 
-Open **Screen > Sleep & Schedule > Companion Screen Sleep** in the [panel settings](/settings/screen#sleep-schedule). When your paired computer locks or the companion app disconnects, both delays start together.
+Open **Screen > Sleep & Schedule > Screen Saver** in the [panel settings](/settings/screen#sleep-schedule). When your paired computer locks or the companion app disconnects, both delays start together.
 
 - **Dim screen after** defaults to **30 seconds**.
 - **Turn screen off after** defaults to **1 minute**.
