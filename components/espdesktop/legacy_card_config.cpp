@@ -72,25 +72,12 @@ std::string join(const std::vector<std::string> &fields, char delimiter) {
   return out;
 }
 
-bool clear_option(std::string &options, const std::string &asset_id) {
-  std::vector<std::string> tokens = split(options, ',');
-  const std::string target = "bg_image=" + asset_id;
-  const auto original_size = tokens.size();
-  tokens.erase(std::remove(tokens.begin(), tokens.end(), target), tokens.end());
-  if (tokens.size() == original_size) return false;
-  // An empty options field is represented by an empty string, not one empty
-  // token retained from split().
-  if (tokens.size() == 1 && tokens.front().empty()) options.clear();
-  else options = join(tokens, ',');
-  return true;
-}
-
 bool clear_button(std::string &button, bool compact, char legacy_delimiter, const std::string &asset_id) {
   const char delimiter = compact ? ',' : legacy_delimiter;
   std::vector<std::string> fields = split(button, delimiter);
   if (fields.size() <= 8) return false;
   std::string options = compact ? decode_field(fields[8]) : fields[8];
-  if (!clear_option(options, asset_id)) return false;
+  if (!clear_card_background_options(options, asset_id)) return false;
   fields[8] = compact ? encode_field(options) : options;
   button = join(fields, delimiter);
   return true;
@@ -120,6 +107,19 @@ bool clear_document(std::string &config, const std::string &asset_id, bool subpa
 bool continuation_byte(unsigned char value) { return (value & 0xC0) == 0x80; }
 
 }  // namespace
+
+bool clear_card_background_options(std::string &options, const std::string &asset_id) {
+  std::vector<std::string> tokens = split(options, ',');
+  const std::string target = "bg_image=" + asset_id;
+  const auto original_size = tokens.size();
+  tokens.erase(std::remove(tokens.begin(), tokens.end(), target), tokens.end());
+  if (tokens.size() == original_size) return false;
+  // An empty options field is represented by an empty string, not one empty
+  // token retained from split().
+  if (tokens.size() == 1 && tokens.front().empty()) options.clear();
+  else options = join(tokens, ',');
+  return true;
+}
 
 bool clear_card_background_reference(std::string &config, const std::string &asset_id) {
   return clear_document(config, asset_id, false);
