@@ -169,8 +169,10 @@ async function assertSubpageBackCard(page, label, nativeState) {
   await page.waitForSelector(".sp-clockbar-subpage-title", { state: "detached" });
 }
 
-function htmlFor(slug, embeddedFallback = false) {
-  const scripts = embeddedFallback
+function htmlFor(slug, embeddedFallback = false, usbEditor = false) {
+  const scripts = usbEditor
+    ? ['<script src="/0.js"></script>']
+    : embeddedFallback
     ? [
         `<script src="/webserver/embedded/www.js?device=${slug}"></script>`,
         `<script src="/webserver/www.js?device=${slug}&v=v2.8.0"></script>`,
@@ -181,6 +183,7 @@ function htmlFor(slug, embeddedFallback = false) {
     '<html lang="en">',
     "<head>",
     '<meta charset="utf-8">',
+    usbEditor ? '<meta name="espdesktop-transport" content="usb">' : "",
     `<title>${slug}</title>`,
     "</head>",
     "<body>",
@@ -250,6 +253,19 @@ async function installRoutes(context, slug, options = {}) {
 
   await context.route("**/*", async (route) => {
     const requestUrl = new URL(route.request().url());
+    if (options.usbEditor && requestUrl.hostname === "espdesktop.test") {
+      if (requestUrl.pathname === "/espdesktop/version.json") {
+        await route.fulfill({ json: { device_slug: slug } });
+        return;
+      }
+      if (requestUrl.pathname === "/0.js") {
+        await route.fulfill({
+          contentType: "application/javascript",
+          path: path.join(freshWebOutputDir({ testHooks: false }), "embedded", "www.js"),
+        });
+        return;
+      }
+    }
     if (requestUrl.hostname === "espdesktop.test" && requestUrl.pathname === "/api/v1/reset") {
       const reset = options.resetState;
       if (!reset) { await route.abort("connectionclosed"); throw new Error("Legacy firmware must never receive a reset status request"); }
@@ -365,6 +381,7 @@ async function installRoutes(context, slug, options = {}) {
         body: JSON.stringify({
           api: { version: 1 },
           home_assistant_support: options.homeAssistantSupport === true,
+          webhook_support: options.webhookSupport,
           reset: options.resetState ? { modes: ["customization", "factory"], status: "/api/v1/reset" } : undefined,
           identity: options.identityState ? { version: 1 } : undefined,
           screensaver_pin: options.screensaverPinState ? { version: 1 } : undefined,
@@ -449,7 +466,7 @@ async function installRoutes(context, slug, options = {}) {
       await route.fulfill({
         status: 200,
         contentType: "text/html",
-        body: htmlFor(slug, offlineFallback),
+        body: htmlFor(slug, offlineFallback, options.usbEditor),
       });
       return;
     }
@@ -2022,7 +2039,7 @@ async function assertEmptyCellSettings(page, posts, label) {
     0,
     `${label}: card choices do not display connector source labels`,
   );
-  for (const retired of ["Webhook", "Switch", "Trigger", "Action"]) {
+  for (const retired of ["Switch", "Trigger", "Action"]) {
     assert.strictEqual(await page.getByRole("button", { name: `${retired} card type`, exact: true }).count(), 0,
       `${label}: retired ${retired} is absent from the picker`);
   }
@@ -2959,6 +2976,157 @@ async function assertSliderActiveColours(page, label) {
     }
   }
 }
+
+async function assertWindowsWebhookEditor(browser, testCase) {
+  const connectorsStatus = {
+    onboarding_complete: true,
+    mac_companion: { available: true, configured: true, paired: true, connected: true, platform: "windows" },
+  };
+  for (const webhookSupport of [undefined, true]) {
+    const fixture = nativeConfigState(testCase.slug);
+    fixture.document.buttons = { 2: "shortcut.command+c;Copy;Shortcut Command;Auto;;;companion" };
+    fixture.document.subpages = {};
+    fixture.document.settings.button_order = ",2";
+    const context = await browser.newContext({ viewport: testCase.viewport });
+    await installRoutes(context, testCase.slug, {
+      nativeState: fixture, connectorsStatus, nativeV2: true, usbEditor: true, webhookSupport,
+      resetState: { epoch: 1, pending: false, requests: [] },
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await installFakeEventSource(page);
+    try {
+      await page.goto(`https://espdesktop.test/${testCase.slug}?events=1`);
+      await page.waitForSelector('.sp-main [data-slot="2"]');
+      await page.waitForFunction(() => document.querySelector(".sp-main")?.getAttribute("aria-disabled") === "false");
+      await page.getByRole("tab", { name: "Layout" }).click();
+      await page.locator(".sp-empty-cell:not(.sp-info-only-hidden)").first().click();
+      await page.waitForSelector("#sp-card-type-picker");
+      const webhook = page.getByRole("button", { name: "Webhook card type", exact: true });
+      if (!webhookSupport) {
+        assert.equal(await webhook.count(), 0, "firmware without Webhook support must not offer the card over USB");
+        assert.deepEqual(errors, []);
+        continue;
+      }
+      await chooseCardType(page, "Webhook");
+      const settings = page.getByRole("button", { name: "Webhook Settings", exact: true });
+      await settings.click();
+      await page.locator("#sp-inp-webhook-method").selectOption("POST");
+      await settings.click();
+      const url = "https://example.test/hooks/run";
+      const body = '{"value":"hello"}';
+      const headers = "Content-Type: application/json; X-Source: Windows";
+      await page.locator("#sp-inp-webhook-url").fill(url);
+      await page.locator("#sp-inp-webhook-body").fill(body);
+      await page.locator("#sp-inp-webhook-headers").fill(headers);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await waitForNativeState(fixture, () => !!fixture.document.buttons[1], "Windows USB Webhook save");
+      const saved = parseRawButtonConfig(fixture.document.buttons[1]);
+      assert.equal(saved.type, "webhook");
+      assert.equal(saved.entity, url);
+      assert.equal(saved.sensor, "POST");
+      assert.equal(saved.unit, body);
+      assert.equal(saved.options, setConfigOptionValue("", "webhook_headers", headers));
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      const message = await page.locator(".sp-settings-modal, .sp-banner").allTextContents();
+      throw new Error(`${error.message} ${message.join(" ")} ${errors.join(" ")}`, { cause: error });
+    } finally { await context.close(); }
+  }
+  console.log("Windows USB editor saved a Webhook and hid the picker option on older firmware.");
+}
+
+async function assertWebhookSettingsPanel(page, posts, label) {
+  await page.getByRole("tab", { name: "Layout" }).click();
+  await page.waitForSelector("#sp-screen.sp-page.active");
+  const emptyCell = page
+    .locator(".sp-empty-cell:not(.sp-info-only-hidden)")
+    .first();
+  if ((await emptyCell.count()) === 0) return;
+  const before = posts.length;
+  await emptyCell.click();
+  await page.waitForSelector(".sp-settings-overlay.sp-visible");
+  await chooseCardType(page, "Webhook");
+
+  const webhookSettingsButton = page.getByRole("button", {
+    name: "Webhook Settings",
+    exact: true,
+  });
+  assert(
+    await webhookSettingsButton.isVisible(),
+    `${label}: Webhook card should show a Webhook Settings panel`,
+  );
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "false",
+    `${label}: Webhook Settings should start collapsed`,
+  );
+  assert.deepStrictEqual(
+    await page
+      .locator(".sp-settings-modal .sp-panel > .sp-disclosure > .sp-disclosure-button > span:first-child")
+      .evaluateAll((headings) => headings.map((heading) => heading.textContent)),
+    ["Webhook Settings", "Card Settings"],
+    `${label}: Webhook groups should show Webhook Settings before Card Settings`,
+  );
+  for (const fieldId of ["#sp-inp-webhook-method", "#sp-inp-webhook-url"]) {
+    assert.strictEqual(
+      await page.locator(fieldId).evaluate((element) => {
+        const disclosure = element.closest(".sp-disclosure");
+        const heading = disclosure && disclosure.querySelector(".sp-disclosure-button > span:first-child");
+        return heading && heading.textContent;
+      }),
+      "Webhook Settings",
+      `${label}: ${fieldId} should be inside Webhook Settings`,
+    );
+  }
+
+  await webhookSettingsButton.click();
+  assert(
+    await page.locator("#sp-inp-webhook-headers").isVisible(),
+    `${label}: Webhook Settings should contain Headers`,
+  );
+  await page.locator("#sp-inp-webhook-method").selectOption("POST");
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "false",
+    `${label}: rerendered Webhook Settings should start collapsed`,
+  );
+  await webhookSettingsButton.click();
+  assert(
+    await page.locator("#sp-inp-webhook-body").isVisible(),
+    `${label}: POST Body should remain inside Webhook Settings`,
+  );
+  assert(
+    await page.locator("#sp-inp-webhook-headers").isVisible(),
+    `${label}: POST Headers should remain inside Webhook Settings`,
+  );
+
+  await webhookSettingsButton.click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "true",
+    `${label}: missing URL validation should open Webhook Settings`,
+  );
+  assert.strictEqual(
+    await page.locator("#sp-inp-webhook-url").getAttribute("aria-invalid"),
+    "true",
+    `${label}: missing webhook URL should remain visibly invalid`,
+  );
+
+  await page.locator(".sp-settings-close").click();
+  await page.waitForFunction(() => {
+    const overlay = document.querySelector(".sp-settings-overlay");
+    return overlay && !overlay.classList.contains("sp-visible");
+  });
+  assert.strictEqual(
+    posts.length,
+    before,
+    `${label}: Webhook Settings audit should not save a card`,
+  );
+}
+
 
 async function assertCameraRefreshSettings(page, posts, label) {
   await page.getByRole("tab", { name: "Layout" }).click();
@@ -6410,6 +6578,7 @@ async function runCase(browser, testCase) {
       await assertAutomaticAppIcons(browser, testCase);
       await assertCardActiveColourControls(page, posts, testCase.name);
       await assertMobileTabLayout(page, testCase.name, testCase.viewport);
+      await assertWebhookSettingsPanel(page, posts, testCase.name);
       await assertCameraRefreshSettings(page, posts, testCase.name);
     }
     await assertEmptyCellSettings(page, posts, testCase.name);
@@ -7974,8 +8143,7 @@ async function assertRetiredCardRemoval(browser) {
       await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
       await page.waitForSelector("#sp-app");
       await seedNativeDocument(page, nativeState);
-      assert.strictEqual(await page.locator('.sp-main [data-slot="1"]').count(), 0,
-        `${testCase.name}: retired Webhook card is removed`);
+      await page.locator('.sp-main [data-slot="1"]').waitFor();
       await page.locator(".sp-empty-cell:not(.sp-info-only-hidden)").first().click();
       await page.waitForSelector(".sp-settings-modal");
       assert.strictEqual(await page.getByRole("button", { name: "Date & Time card type", exact: true }).count(), 0);
@@ -9580,9 +9748,16 @@ async function assertFirstRunSetup(browser, testCase) {
 }
 
 (async function main() {
-  const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
+  const engine = process.env.ESPDESKTOP_BROWSER_ENGINE;
+  const browser = await (engine === "webkit" ? webkit : chromium).launch(engine === "msedge" ? { channel: "msedge" } : {});
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    const webhookProfile = ACTIVE_CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+    if (process.env.ESPDESKTOP_WEBHOOK_ONLY === "1") {
+      assert(webhookProfile, "The Windows USB Webhook check requires the 4-inch S3 browser profile");
+      await assertWindowsWebhookEditor(browser, webhookProfile);
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);
@@ -9644,7 +9819,8 @@ async function assertFirstRunSetup(browser, testCase) {
       return;
     }
     if (process.env.ESPDESKTOP_OBS_ONLY === "1") {
-      await assertOBSAppCard(browser);
+      if (webhookProfile) await assertWindowsWebhookEditor(browser, webhookProfile);
+    await assertOBSAppCard(browser);
       await assertOBSSceneCard(browser);
       return;
     }

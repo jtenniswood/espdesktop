@@ -26,7 +26,9 @@
     "normalize_subpage_fields",
     "normalize_subpage_options",
     "normalize_switch_options",
-    "normalize_vacuum_fields"
+    "normalize_vacuum_fields",
+    "normalize_webhook_fields",
+    "normalize_webhook_options"
   ],
   "fields": [
     "entity",
@@ -75,7 +77,8 @@
       "subpage",
       "weather",
       "image",
-      "timer"
+      "timer",
+      "webhook"
     ],
     "capabilities": [
       "informationOnly",
@@ -602,6 +605,18 @@
           "numericControl": false,
           "modal": true,
           "runtimeAllocation": true,
+          "subpage": true
+        }
+      },
+      "webhook": {
+        "driver": "webhook",
+        "capabilities": {
+          "informationOnly": false,
+          "subscriptions": true,
+          "actions": true,
+          "numericControl": false,
+          "modal": false,
+          "runtimeAllocation": false,
           "subpage": true
         }
       }
@@ -4246,6 +4261,73 @@
         "precision": "tomorrow",
         "options": ""
       }
+    },
+    "webhook": {
+      "label": "Webhook",
+      "allowInSubpage": true,
+      "domains": [],
+      "options": [
+        {
+          "name": "webhook_headers",
+          "label": "Headers",
+          "kind": "text",
+          "defaultValue": "",
+          "omitDefault": true
+        }
+      ],
+      "normalization": {
+        "fields": {
+          "entity": {
+            "policy": "keep"
+          },
+          "label": {
+            "policy": "keep"
+          },
+          "icon": {
+            "policy": "hook",
+            "hook": "normalize_webhook_fields"
+          },
+          "icon_on": {
+            "policy": "default",
+            "value": "Auto"
+          },
+          "sensor": {
+            "policy": "hook",
+            "hook": "normalize_webhook_fields"
+          },
+          "unit": {
+            "policy": "hook",
+            "hook": "normalize_webhook_fields"
+          },
+          "type": {
+            "policy": "default",
+            "value": "webhook"
+          },
+          "precision": {
+            "policy": "clear"
+          },
+          "options": {
+            "policy": "hook",
+            "hook": "normalize_webhook_options"
+          }
+        },
+        "unknownOptions": "drop",
+        "canonicalOptionOrder": [
+          "webhook_headers"
+        ],
+        "optionHook": "normalize_webhook_options"
+      },
+      "default": {
+        "entity": "",
+        "label": "",
+        "icon": "Auto",
+        "icon_on": "Auto",
+        "sensor": "GET",
+        "unit": "",
+        "type": "webhook",
+        "precision": "",
+        "options": ""
+      }
     }
   },
   "migrationActions": {
@@ -4369,8 +4451,7 @@
     "SL",
     "SS",
     "A",
-    "U",
-    "WH"
+    "U"
   ],
   "subpageTypeCodes": {
     "timer": "TM",
@@ -4414,7 +4495,8 @@
     "companion_input_mute": "IM",
     "companion_cough": "CC",
     "companion_obs_cough": "OC",
-    "subpage": "G"
+    "subpage": "G",
+    "webhook": "WH"
   },
   "releaseAvailability": {
     "stable": [
@@ -4428,7 +4510,8 @@
       "companion_cough",
       "companion_obs_cough",
       "companion_input_device",
-      "subpage"
+      "subpage",
+      "webhook"
     ],
     "preview": {
       "companion_window": {
@@ -4458,7 +4541,6 @@
     "calendar",
     "clock",
     "timezone",
-    "webhook",
     "companion_webapp",
     "companion_audio"
   ]

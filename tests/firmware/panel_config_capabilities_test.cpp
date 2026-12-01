@@ -22,6 +22,7 @@ int main() {
                       std::strstr(capabilities.data(), "\"screensaver_pin\"") == nullptr &&
                       std::strstr(capabilities.data(), "\"identity\":{\"version\":1}") != nullptr &&
                       std::strstr(capabilities.data(), home_assistant_capability) != nullptr &&
+                      std::strstr(capabilities.data(), "\"webhook_support\":true") != nullptr &&
                       std::strstr(capabilities.data(), "\"reset\":{\"modes\":[\"customization\",\"factory\"]") != nullptr &&
                       std::strstr(capabilities.data(), "\"document_versions\":[1]") !=
                           nullptr &&
