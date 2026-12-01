@@ -50,7 +50,7 @@ export interface PreviewContextMenuDependencies {
     readonly grid: Pick<GridFeature, "ctx" | "scheduleMainGridSave">;
     readonly selection: Pick<ButtonSettingsSelectionFeature, "hideSettingsOverlay">;
     readonly preview: Pick<PreviewRenderFeature, "registryValue">;
-    readonly clipboard: Pick<PreviewClipboardFeature, "copyButtons" | "copySlot" | "cutButtons" | "cutSlot" | "pasteButton" | "pasteSubpageButton" | "showCopyCode" | "showPasteCode">;
+    readonly clipboard: Pick<PreviewClipboardFeature, "copyButtons" | "duplicateButtons" | "copySlot" | "cutButtons" | "cutSlot" | "pasteButton" | "pasteSubpageButton" | "showCopyCode" | "showPasteCode">;
     readonly renderPreview: () => void;
     readonly renderButtonSettings: () => void;
     readonly openCardSettings: (slot: number) => void;
@@ -84,7 +84,7 @@ export function createPreviewContextMenuFeature(dependencies: PreviewContextMenu
     const { ctx, scheduleMainGridSave } = dependencies.grid;
     const { hideSettingsOverlay,  } = dependencies.selection;
     const { registryValue: buttonTypeRegistryValue } = dependencies.preview;
-    const { copyButtons, copySlot, cutButtons, cutSlot, pasteButton, pasteSubpageButton, showCopyCode: showCopyCardCode, showPasteCode: showPasteCardCode } = dependencies.clipboard;
+    const { copyButtons, duplicateButtons, copySlot, cutButtons, cutSlot, pasteButton, pasteSubpageButton, showCopyCode: showCopyCardCode, showPasteCode: showPasteCardCode } = dependencies.clipboard;
     const { renderPreview, renderButtonSettings, openCardSettings,  addSlot, addSubpageSlot, duplicateButton, duplicateSubpageButton, deleteSlot, deleteButtons } = dependencies;
     const {
         cardSupportsExtraLargeSize,
@@ -331,6 +331,9 @@ export function createPreviewContextMenuFeature(dependencies: PreviewContextMenu
     function addBulkCardMenuItems(this: any, slots?: any) {
         addAppShortcutMenuItem();
         addColourMenuItem(slots);
+        const cards = slots.filter((slot: number) => slot > 0);
+        if (cards.length > 1)
+            addCtxItem("content-copy", `Duplicate ${cards.length} Cards`, () => duplicateButtons(cards));
         addCtxItem("clipboard-outline", "Copy " + slots.length + " Cards", function (this: any) { copyButtons(slots); });
         addCtxItem("code-json", "Copy " + slots.length + " Cards as Code", function (this: any) { showCopyCardCode(slots); });
         addCtxItem("content-cut", "Cut " + slots.length + " Cards", function (this: any) { cutButtons(slots); });
