@@ -130,7 +130,7 @@ export function createWebStyles(dragAnimation: boolean): string {
         "cursor:pointer;transition:background-color .2s,box-shadow .2s,filter .2s,opacity .2s,transform .2s,color .2s;box-sizing:border-box;border:0;" +
         "position:relative;overflow:hidden;min-width:0;color:var(--card-text-color,var(--preview-text-primary))}" +
         ".sp-btn:hover{filter:brightness(1.15)}" +
-        ".sp-resize-handle{position:absolute;right:2px;bottom:2px;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--card-text-color,#fff);cursor:nwse-resize;touch-action:none;opacity:0;z-index:5}" +
+        ".sp-resize-handle{position:absolute;right:var(--resize-handle-offset,2px);bottom:var(--resize-handle-offset,2px);width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--card-text-color,#fff);cursor:nwse-resize;touch-action:none;opacity:0;z-index:5}" +
         ".sp-resize-handle svg{width:100%;height:100%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}" +
         ".sp-btn:hover>.sp-resize-handle,.sp-resize-handle:focus-visible,.sp-btn.sp-resizing>.sp-resize-handle{opacity:1}" +
         ".sp-btn.sp-resizing>.sp-resize-handle{color:var(--accent)}" +
@@ -777,6 +777,7 @@ export function createWebStyles(dragAnimation: boolean): string {
         "@media(hover:hover){.sp-btn:not(:hover,:focus-within) .sp-subpage-badge:not(.sp-back-badge){opacity:0}}" +
         ".sp-btn-label-row:has(>.sp-subpage-badge:only-child){justify-content:flex-start}" +
         ".sp-btn[data-icon-size=large] .sp-btn-label{display:none}" +
+        ".sp-btn:has(>.sp-resize-handle) .sp-subpage-badge{margin-right:max(0px,calc(36px + var(--resize-handle-offset,2px) - var(--btn-pad)))}" +
         ".sp-hide-subpage-chevrons .sp-subpage-badge{display:none}" +
         "@media(max-width:768px){" +
         ":root{--gap:12px}" +

@@ -704,7 +704,7 @@ struct CompanionSettings: View {
                     }
                 case .code:
                     VStack(spacing: 14) {
-                        CompanionPairingCodeField(code: $pairingCode, letterCount: pairingPrompt.letterCount, onSubmit: pairDisplay)
+                        CompanionPairingCodeField(code: $pairingCode, letterCount: pairingLetterCount, onSubmit: pairDisplay)
                         pairingErrorLabel
                         HStack(spacing: 8) {
                             Button("Back") {
@@ -721,7 +721,15 @@ struct CompanionSettings: View {
                                 .tint(.blue)
                                 .disabled(!canPair)
                         }
-                        if CompanionUSBPort.path(from: store.panelHost) == nil {
+                        if pairingUsesUSB {
+                            Button("Show pairing on display") {
+                                pairingCode = ""
+                                pairingFlowError = ""
+                                pairingStep = .requestingCode
+                            }
+                            .buttonStyle(.link)
+                            .font(.callout)
+                        } else {
                             Button("Open pairing webpage") {
                                 pairingFlowError = store.openPanelPairing() ? "" : "Could not open the display pairing page."
                             }
@@ -738,7 +746,9 @@ struct CompanionSettings: View {
                     }
                 case .connected:
                     if CompanionUSBPort.path(from: store.panelHost) != nil {
-                        Button("Done", action: finishPairingFlow).buttonStyle(.borderedProminent)
+                        Button("Done", action: finishPairingFlow)
+                            .buttonStyle(.borderedProminent)
+                            .tint(.blue)
                     } else {
                         CompanionPairingActions(finishLabel: "Done", openSetup: store.openPanelSetup, onComplete: finishPairingFlow)
                     }
@@ -752,13 +762,14 @@ struct CompanionSettings: View {
         }
         .task(id: pairingStep) {
             guard pairingStep == .requestingCode else { return }
-            if CompanionUSBPort.path(from: store.panelHost) != nil {
-                pairingPrompt = .unavailable
-                pairingStep = .code
-                return
+            let prompt: CompanionPairingPrompt
+            if let port = CompanionUSBPort.path(from: store.panelHost) {
+                prompt = await CompanionPairingPrompt.request(overUSB: port,
+                    expectedFingerprint: store.pairingCertificateFingerprint)
+            } else {
+                guard let webServer = CompanionStore.panelWebServerURL(from: store.panelHost) else { return }
+                prompt = await CompanionPairingPrompt.request(on: webServer)
             }
-            guard let webServer = CompanionStore.panelWebServerURL(from: store.panelHost) else { return }
-            let prompt = await CompanionPairingPrompt.request(on: webServer)
             guard !Task.isCancelled, pairingFlowActive, pairingStep == .requestingCode else { return }
             pairingPrompt = prompt
             pairingStep = .code
@@ -911,18 +922,17 @@ struct CompanionSettings: View {
         case .address:
             return "Choose a display connected by USB or on your local network."
         case .requestingCode:
-            return "Looking for your display on the local network."
+            return pairingUsesUSB ? "Requesting pairing over USB." : "Looking for your display on the local network."
         case .code:
-            if CompanionUSBPort.path(from: store.panelHost) != nil {
-                return "On the display, open Settings → Paired and enter the code shown there."
-            }
             switch pairingPrompt {
             case .code:
                 return "Enter the code shown on your display."
             case .reset:
                 return "Confirm Reset pairing on the touchscreen, then enter the new code. If the prompt is missing, open Settings → Paired on the display."
             case .unavailable:
-                return "Open pairing from the display’s Settings or webpage, then enter the code."
+                return pairingUsesUSB
+                    ? "Tap Pair on the display’s Setup screen, or open pairing in Settings. Enter the code shown."
+                    : "Open pairing from the display’s Settings or webpage, then enter the code."
             }
         case .connecting:
             return CompanionUSBPort.path(from: store.panelHost) != nil
@@ -932,8 +942,14 @@ struct CompanionSettings: View {
         }
     }
 
+    private var pairingUsesUSB: Bool { CompanionUSBPort.path(from: store.panelHost) != nil }
+
+    private var pairingLetterCount: Int? {
+        pairingPrompt.letterCount ?? (pairingUsesUSB ? CompanionPairingInput.shortLength : nil)
+    }
+
     private var canPair: Bool {
-        !store.pairingState.isBusy && CompanionPairingInput.isValid(host: store.panelHost, code: pairingCode, letterCount: pairingPrompt.letterCount)
+        !store.pairingState.isBusy && CompanionPairingInput.isValid(host: store.panelHost, code: pairingCode, letterCount: pairingLetterCount)
     }
 
     private var canRequestPairingCode: Bool {
@@ -989,7 +1005,7 @@ struct CompanionSettings: View {
     }
 
     private func pairDisplay() {
-        guard CompanionPairingInput.normalizedCode(pairingCode, letterCount: pairingPrompt.letterCount) != nil else {
+        guard CompanionPairingInput.normalizedCode(pairingCode, letterCount: pairingLetterCount) != nil else {
             pairingFlowError = "Enter the pairing code shown on the display."
             return
         }

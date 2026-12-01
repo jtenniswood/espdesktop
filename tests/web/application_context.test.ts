@@ -76,7 +76,6 @@ export function runApplicationContextTests(): void {
   const screenSchedule = {} as any;
   const screenScheduleState = {} as any;
   const screenRotation = {} as any;
-  const screensaver = {} as any;
   const screensaverTimeout = {} as any;
   const settingsUi = {} as any;
   const environment = {} as any;
@@ -151,7 +150,6 @@ export function runApplicationContextTests(): void {
     screenSchedule,
     screenScheduleState,
     screenRotation,
-    screensaver,
     screensaverTimeout,
     settingsUi,
     environment,
@@ -237,7 +235,6 @@ export function runApplicationContextTests(): void {
   equal(context.controllers.clockBar, clockBar, "context retains clock bar ownership");
   equal(context.controllers.pageTitle, pageTitle, "context retains page title ownership");
   equal(context.controllers.screenSchedule, screenSchedule, "context retains schedule settings ownership");
-  equal(context.controllers.screensaver, screensaver, "context retains screensaver settings ownership");
   equal(context.controllers.settingsUi, settingsUi, "context retains settings DOM ownership");
   equal(context.controllers.reconnect, reconnect, "context retains reconnect ownership");
 

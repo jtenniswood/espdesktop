@@ -161,6 +161,12 @@ final class CompanionDisplayTests: XCTestCase {
         XCTAssertNil(CompanionUSBPort.path(from: "usb:/dev/../anything"))
     }
 
+    func testCheckedUSBFrameIncludesSequenceAndLittleEndianCRC() {
+        let payload: [UInt8] = [1, 0xc0, 0xdb, 0, 3]
+        let frame = CompanionUSBBridge.Frame.checkedData(payload[...], sequence: 0)
+        XCTAssertEqual(frame, [0xc0, 5, 0, 1, 0xdb, 0xdc, 0xdb, 0xdd, 0, 3, 0x7e, 0xed, 0x3a, 0xe2, 0xc0])
+    }
+
     @MainActor
     func testCoughReleaseWaitsForAllHoldsAndLateRenewalCannotMuteAgain() {
         let suite = "CompanionDisplayTests.\(UUID())"

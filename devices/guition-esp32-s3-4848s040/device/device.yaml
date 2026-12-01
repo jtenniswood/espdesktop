@@ -60,6 +60,8 @@ esp32:
       # default 32-byte lines can desynchronise PSRAM reads from panel DMA and
       # leave the whole display vertically shifted until the next restart.
       CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      # Keep Companion's UART receiver running while the flash cache is disabled.
+      CONFIG_UART_ISR_IN_IRAM: "y"
       # The RGB driver already restarts after a genuine DMA underflow. Restarting
       # on every VSYNC can instead shift the framebuffer by one bounce-buffer block.
       CONFIG_LCD_RGB_RESTART_IN_VSYNC: "n"
@@ -79,12 +81,11 @@ external_components:
     components: [espdesktop, web_server_idf, artwork_image, mipi_rgb, companion, captive_portal]
     refresh: 1s
 
-# A local, panel-hosted TLS WebSocket endpoint for the optional macOS Companion
-# app. The panel never discovers or connects to the Mac; the Mac reconnects to
-# this endpoint after the user starts pairing from the panel web setup page.
+# Hosts the Companion connection over the network and the USB serial bridge.
 companion:
   id: mac_companion
   port: 8443
+  uart_id: companion_usb_uart
 
 espdesktop:
   id: espdesktop_app
@@ -225,9 +226,17 @@ packages:
 
 # The 4848S040 USB-C port is exposed as UART0 through a USB-UART bridge.
 # GPIO19/20 are used by the touchscreen/display path, so USB_SERIAL_JTAG
-# stops working once the application starts.
+# stops working once the application starts. Reserve UART0 for Companion.
 logger:
-  hardware_uart: UART0
+  baud_rate: 0
+
+uart:
+  id: companion_usb_uart
+  tx_pin: GPIO43
+  rx_pin: GPIO44
+  baud_rate: 460800
+  rx_buffer_size: 16384
+  tx_buffer_size: 4096
 
 wifi:
   use_psram: true

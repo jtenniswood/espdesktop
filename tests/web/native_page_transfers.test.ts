@@ -140,6 +140,25 @@ export async function runNativePageTransferTests(): Promise<void> {
   check(await feature.duplicate(1), "duplicate succeeds after making room");
   check(writes === beforeLocalFailure + 2, "only the two valid edits are written");
 
+  persisted = snapshot();
+  for (let slot = 2; slot <= 8; ++slot) persisted.buttons[slot] = `light.existing_${slot};Existing`;
+  persisted.settings.button_order = "1,2,3,4,5,6,7,8";
+  visible = persisted; native.client!.acceptSnapshot(persisted); native.saveQueue = Promise.resolve("saved");
+  const beforeBulkDuplicate = JSON.stringify(persisted), beforeBulkWrites = writes;
+  const previousClipboard = { buttons: [] };
+  state.clipboard = previousClipboard;
+  check(!await feature.duplicate([1, 2]), "duplication needs space for every selected card");
+  check(writes === beforeBulkWrites && JSON.stringify(persisted) === beforeBulkDuplicate && JSON.stringify(visible) === beforeBulkDuplicate,
+    "a batch that partially fits leaves the saved and visible layout intact");
+  check(await feature.delete([8]), "a card can be removed to make enough space");
+  check(await feature.duplicate([1, 2]), "multiple cards can be duplicated together");
+  const configAt = (slot: number) => JSON.stringify(parseRawButtonConfig(persisted.buttons[slot]));
+  check(writes === beforeBulkWrites + 2 && configAt(8) === configAt(1) && configAt(9) === configAt(2),
+    "the whole selection is saved in one write with its original settings");
+  check(persisted.subpages[257]?.includes("light.leaf") && persisted.subpages[33]?.includes("light.leaf"),
+    "duplicating a folder in a batch copies its nested pages and keeps the original");
+  check(state.clipboard === previousClipboard, "duplication leaves the clipboard untouched");
+
   persisted = snapshot(); visible = persisted; native.client!.acceptSnapshot(persisted); native.saveQueue = Promise.resolve("saved");
   const oldClipboard = state.clipboard, beforeRejectedCut = JSON.stringify(persisted);
   rejected = true;

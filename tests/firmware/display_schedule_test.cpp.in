@@ -91,20 +91,26 @@ Page *main_page = &home, *button_setup_page = &setup, *ha_setup_page = &ha,
 int *active_page = nullptr;
 int *lv_scr_act() { return active_page; }
 struct Text { std::string state; std::string current_option() { return state; } };
-Text button_order{"1"}, screen_schedule_trigger{"time"}, screensaver_mode{"timer"};
+Text button_order{"1"}, screen_schedule_trigger{"time"};
 enum class GridBoardOperation { REBUILD };
 std::string rendered_button_order;
 void grid_run_board(GridBoardOperation) { rendered_button_order = button_order.state; }
-struct Number { float state; } schedule_on_hour{7}, schedule_off_hour{22}, schedule_wake_timeout{60}, screensaver_timeout{300};
+struct Number { float state; } schedule_on_hour{7}, schedule_off_hour{22}, schedule_wake_timeout{60};
 struct Toggle { bool state = false; } schedule_enabled{true};
 bool connectivity_setup_display_active = false,
      first_layout_preview_active = false,
      schedule_mode_always_on = false, schedule_mode_clock = true,
      clock_bar_night_mode_active = false;
-bool screensaver_companion_ready = true, mac_connected = true;
+bool paired = true, mac_connected = true;
+struct PairingSnapshot { bool paired; };
+const auto &companion_pairing_provider() {
+  static const std::function<PairingSnapshot()> provider = [] { return PairingSnapshot{paired}; };
+  return provider;
+}
 bool companion_connected() { return mac_connected; }
-bool screensaver_action_clock = false, screensaver_action_dimmed = false,
-     screensaver_action_camera = false;
+std::optional<uint32_t> companion_screen_idle_since;
+uint32_t companion_screen_dim_delay_ms = 30000;
+uint32_t companion_screen_off_delay_ms = 60000;
 uint32_t manual_wake_ms = 0;
 uint32_t camera_screensaver_transition_generation = 0;
 void image_card_resume_pipeline() {}
@@ -114,24 +120,25 @@ void navigation_return_home(int *) {}
 
 void reset(DisplayMode night_mode = DisplayMode::CLOCK) {
   events.clear(); now_ms = 1000;
-  screensaver_companion_ready = true; mac_connected = true;
+  paired = mac_connected = true;
+  companion_screen_idle_since.reset();
+  companion_screen_dim_delay_ms = 30000;
+  companion_screen_off_delay_ms = 60000;
   screen_lock_mac_locked() = false;
   screen_lock_mac_display_awake().reset();
   // Every modeled script, including delayed branches, is idle before a case.
   display_mode_reconcile.stop(); screen_schedule_check.stop(); screen_schedule_wake.stop();
   display_mode_apply_transition.stop(); display_mode_effect_active.stop();
-  display_active_finalize.stop(); screensaver_idle_check.stop();
+  display_active_finalize.stop(); companion_screen_sleep_check.stop();
   screen_schedule_wake_timeout_check.stop(); schedule_wake_timeout.state = 60;
   save_button_order.stop(); first_layout_preview_active = false; button_order.state = "1";
   rendered_button_order.clear();
-  screensaver_idle_check.calls = 0;
   clock_time = {6, true}; active_page = home.obj;
   schedule_enabled.state = true;
   screen_schedule_trigger.state = "time";
   schedule_mode_clock = night_mode == DisplayMode::CLOCK;
   schedule_mode_always_on = night_mode == DisplayMode::ACTIVE;
-  manual_wake_ms = 0; screensaver_mode.state = "timer";
-  screensaver_action_clock = screensaver_action_dimmed = screensaver_action_camera = false;
+  manual_wake_ms = 0;
   espdesktop_app.lifecycle = {};
   auto &controller = espdesktop_app.display();
   controller.request(DisplayRequestSource::SCREEN_SCHEDULE, night_mode);
@@ -156,6 +163,17 @@ void assert_backlight_on_policy() {
   assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::KEEP_OFF);
   controller.clear(DisplayRequestSource::REMOTE_DISPLAY_POWER);
   assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::WAKE);
+
+  // Extending the off delay can relight the panel directly in DIMMED.
+  // Only the in-flight display effect should suppress an ordinary wake.
+  controller.request(DisplayRequestSource::IDLE_TIMER, DisplayMode::DIMMED);
+  const auto dim = controller.resolve();
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::WAKE);
+  assert(controller.start_transition(dim, 3));
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::KEEP_ON);
+  assert(controller.complete_transition(dim, 4));
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::KEEP_ON);
+  controller.clear(DisplayRequestSource::IDLE_TIMER);
 
   // With Night Schedule enabled, WiFi setup must still light the screen
   // before network time is available.
@@ -189,177 +207,109 @@ int main() {
     if (static_cast<DisplayMode>(display_mode_apply_transition.args[1]) != DisplayMode::ACTIVE)
       controller.complete_transition(controller.resolve(), millis());
   };
-  register_screen_lock_changed_handler([](bool) { screensaver_companion_reconcile.execute(); });
-  screensaver_wake.io = [&] { display_mode_clear_automatic.execute(); };
+  register_screen_lock_changed_handler([](bool) { companion_screen_sleep_check.execute(); });
   auto reset_companion = [&] {
     reset();
-    screensaver_mode.state = "companion";
     clock_time.hour = 9;
     controller.clear(DisplayRequestSource::SCREEN_SCHEDULE);
     controller.complete_transition(controller.resolve());
   };
-  // Power changes wake and sleep the panel without clearing the lock.
+  auto tick = [&](uint32_t delay) {
+    advance(delay);
+    companion_screen_sleep_check.execute();
+  };
+
+  // Lock and disconnect share elapsed time. Display power notifications do
+  // not trigger either action early or restart the countdown.
   reset_companion();
   screen_lock_set_mac_locked(true, true);
-  advance(10000);
-  assert(controller.target_mode_is(DisplayMode::ACTIVE) && screen_lock_enabled());
+  tick(29999);
+  assert(controller.target_mode_is(DisplayMode::ACTIVE));
   screen_lock_set_mac_locked(true, false);
-  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF) && screen_lock_enabled());
-  screen_lock_set_mac_locked(true, true);
-  advance(500);
-  assert(controller.current_mode_is(DisplayMode::ACTIVE) && screen_lock_enabled());
-  screen_lock_set_mac_locked(true, false);
+  tick(1);
+  assert(controller.target_mode_is(DisplayMode::DIMMED));
+  mac_connected = false;
+  tick(29999);
+  assert(controller.target_mode_is(DisplayMode::DIMMED));
+  tick(1);
+  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
+  mac_connected = true;
+  tick(0);
+  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
   screen_lock_set_mac_locked(false);
   advance(500);
-  assert(controller.current_mode_is(DisplayMode::ACTIVE) && !screen_lock_enabled());
+  assert(controller.current_mode_is(DisplayMode::ACTIVE));
 
-  // A disconnected or older Mac cannot keep the lock screen lit.
+  // An unlocked reconnect cancels pending stages. An unpaired panel stays on.
   reset_companion();
-  screen_lock_set_mac_locked(true, true);
   mac_connected = false;
-  screen_lock_mac_display_awake().reset();
-  screensaver_companion_reconcile.execute();
-  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF) && screen_lock_enabled());
+  tick(0);
+  tick(30000);
+  assert(controller.target_mode_is(DisplayMode::DIMMED));
   mac_connected = true;
-  screensaver_companion_reconcile.execute();
-  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
-  screen_lock_set_mac_locked(true, true);
+  tick(0);
+  tick(60000);
+  assert(controller.current_mode_is(DisplayMode::ACTIVE));
+  mac_connected = paired = false;
+  tick(0);
+  tick(60000);
   assert(controller.target_mode_is(DisplayMode::ACTIVE));
-  screen_lock_set_mac_locked(true);
-  assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
 
-  for (auto action : {DisplayMode::CLOCK, DisplayMode::DIMMED}) {
-    reset_companion();
-    screensaver_action_clock = action == DisplayMode::CLOCK;
-    screensaver_action_dimmed = action == DisplayMode::DIMMED;
-    screen_lock_set_mac_locked(true, true);
-    assert(controller.target_mode_is(action));
+  // Never disables each stage independently. Screen Off wins if due first.
+  for (const uint32_t off_delay : {0u, 10000u, 60000u}) {
+    for (const uint32_t dim_delay : {0u, 30000u}) {
+      reset_companion();
+      companion_screen_off_delay_ms = off_delay;
+      companion_screen_dim_delay_ms = dim_delay;
+      screen_lock_set_mac_locked(true);
+      tick(10000);
+      assert(controller.target_mode_is(off_delay == 10000u ? DisplayMode::DISPLAY_OFF : DisplayMode::ACTIVE));
+      tick(20000);
+      assert(controller.target_mode_is(off_delay == 10000u ? DisplayMode::DISPLAY_OFF :
+          dim_delay ? DisplayMode::DIMMED : DisplayMode::ACTIVE));
+      tick(30000);
+      assert(controller.target_mode_is(off_delay ? DisplayMode::DISPLAY_OFF :
+          dim_delay ? DisplayMode::DIMMED : DisplayMode::ACTIVE));
+    }
   }
 
-  // The night schedule keeps priority. When it ends, an awake Mac keeps
-  // the lock screen visible instead of handing off to automatic Display Off.
-  reset();
-  screensaver_mode.state = "companion";
-  screen_lock_set_mac_locked(true, true);
-  assert(controller.target_mode_is(DisplayMode::CLOCK));
-  clock_time.hour = 9;
-  display_mode_reconcile.execute();
-  screen_schedule_check.execute();
-  advance(500);
-  assert(controller.current_mode_is(DisplayMode::ACTIVE) && screen_lock_enabled());
+  // A live edit uses elapsed time, including when the display is already off.
+  companion_screen_off_delay_ms = 120000;
+  tick(0);
+  assert(controller.target_mode_is(DisplayMode::DIMMED));
+  companion_screen_dim_delay_ms = 0;
+  tick(0);
+  assert(controller.target_mode_is(DisplayMode::ACTIVE));
 
-  // Scheduled dimming must not keep the lock screen lit during Mac sleep.
-  reset(DisplayMode::ACTIVE);
-  screensaver_mode.state = "companion";
-  screen_lock_set_mac_locked(true, true);
-  assert(controller.target_source_is(DisplayRequestSource::SCREEN_SCHEDULE));
-  screen_lock_set_mac_locked(true, false);
-  assert(controller.current_mode_is(DisplayMode::DISPLAY_OFF));
-  assert(controller.target_source_is(DisplayRequestSource::MAC_DISPLAY_SLEEP));
-  mac_connected = false;
-  screensaver_companion_reconcile.execute();
-  assert(controller.current_mode_is(DisplayMode::DISPLAY_OFF));
-  mac_connected = true;
-  screensaver_companion_reconcile.execute();
-  assert(controller.current_mode_is(DisplayMode::DISPLAY_OFF));
-  screen_lock_set_mac_locked(true, true);
-  advance(500);
-  assert(controller.current_mode_is(DisplayMode::ACTIVE) && screen_lock_enabled());
-  assert(controller.target_source_is(DisplayRequestSource::SCREEN_SCHEDULE));
+  // The dim deadline still fires when the millisecond counter wraps.
+  reset_companion();
+  now_ms = UINT32_MAX - 100;
+  screen_lock_set_mac_locked(true);
+  now_ms = 29898;
+  companion_screen_sleep_check.execute();
+  assert(controller.target_mode_is(DisplayMode::ACTIVE));
+  ++now_ms;
+  companion_screen_sleep_check.execute();
+  assert(controller.target_mode_is(DisplayMode::DIMMED));
 
-  // A temporary night wake cannot keep the panel lit when the Mac display sleeps.
-  reset(DisplayMode::CLOCK);
-  screensaver_mode.state = "companion";
-  manual_wake_ms = millis();
-  display_mode_reconcile.execute();
-  assert(controller.target_source_is(DisplayRequestSource::USER_WAKE));
-  screen_lock_set_mac_locked(true, false);
-  assert(controller.target_source_is(DisplayRequestSource::MAC_DISPLAY_SLEEP));
-
-  // Both callback orders, all scheduled modes, and a temporary night wake.
+  // Night Schedule masks both stages. Either callback order hands off to the
+  // current companion state without briefly waking the dashboard.
   for (auto mode : {DisplayMode::CLOCK, DisplayMode::DISPLAY_OFF, DisplayMode::ACTIVE}) {
     for (bool fast_first : {false, true}) {
-      for (bool temporary_wake : {false, true}) {
-        reset(mode);
-        if (mode == DisplayMode::DISPLAY_OFF) {
-          active_page = off.obj;
-          espdesktop_app.display_lifecycle().set_blank_page_active(true);
-        }
-        controller.request(DisplayRequestSource::IDLE_TIMER, DisplayMode::DISPLAY_OFF);
-        if (temporary_wake) {
-          manual_wake_ms = millis();
-          controller.request(DisplayRequestSource::USER_WAKE, DisplayMode::ACTIVE);
-          controller.complete_transition(controller.resolve());
-        }
-        clock_time.hour = 7;
-        (fast_first ? display_mode_reconcile : screen_schedule_check).execute();
-        assert(screensaver_idle_check.calls == 0);  // Wait for presentation completion.
-        (fast_first ? screen_schedule_check : display_mode_reconcile).execute();
-        advance(500);
-        assert(manual_wake_ms == 0);
-        if (mode == DisplayMode::CLOCK && !temporary_wake) {
-          assert(controller.current_mode_is(DisplayMode::DISPLAY_OFF));
-          assert(screensaver_idle_check.calls == 0);
-          continue;
-        }
-        assert(controller.current_mode_is(DisplayMode::ACTIVE));
-        assert(screensaver_idle_check.is_running());
-        const int starts = screensaver_idle_check.calls;
-        for (int seconds = 0; seconds < 299; ++seconds) {
-          display_mode_reconcile.execute();
-          if (seconds % 60 == 0) screen_schedule_check.execute();
-          advance(1000);
-        }
-        assert(screensaver_idle_check.calls == starts); // Polling cannot postpone sleep.
-        assert(controller.target_mode_is(DisplayMode::ACTIVE));
-        advance(1000);
-        assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
-      }
-    }
-  }
-  // A night clock hands off directly to every configured idle action, even
-  // after boot when there is no hidden idle request to restore. The dashboard
-  // must never brighten and no fresh five-minute countdown may start.
-  for (bool fast_first : {false, true}) {
-    {
-      for (auto action : {DisplayMode::DISPLAY_OFF, DisplayMode::CLOCK,
-                          DisplayMode::DIMMED}) {
-        reset();
-        screensaver_mode.state = "timer";
-        screensaver_action_clock = action == DisplayMode::CLOCK;
-        screensaver_action_dimmed = action == DisplayMode::DIMMED;
-        const int active_effects = display_mode_effect_active.calls;
-        const int brightness_writes = backlight_apply_brightness.calls;
-        clock_time.hour = 9;
-        (fast_first ? display_mode_reconcile : screen_schedule_check).execute();
-        assert(controller.target_mode_is(action));
-        (fast_first ? screen_schedule_check : display_mode_reconcile).execute();
-        advance(1000);
-        assert(controller.current_mode_is(action));
-        assert(controller.target_source_is(DisplayRequestSource::IDLE_TIMER));
-        assert(display_mode_effect_active.calls == active_effects);
-        assert(backlight_apply_brightness.calls == brightness_writes);
-        assert(screensaver_idle_check.calls == 0);
-      }
-    }
-  }
-  // Companion sleep must survive the boundary without a new Mac state event.
-  for (bool fast_first : {false, true}) {
-    for (bool locked : {false, true}) {
-      reset(); screensaver_mode.state = "companion";
-      mac_connected = locked; screen_lock_mac_locked() = locked;
-      controller.request(DisplayRequestSource::IDLE_TIMER, DisplayMode::DISPLAY_OFF);
+      reset(mode);
+      mac_connected = false;
+      tick(0);
+      tick(60000);
+      assert(controller.target_source_is(DisplayRequestSource::SCREEN_SCHEDULE));
+      const int active_effects = display_mode_effect_active.calls;
       clock_time.hour = 9;
       (fast_first ? display_mode_reconcile : screen_schedule_check).execute();
-      (fast_first ? screen_schedule_check : display_mode_reconcile).execute(); advance(1000);
+      (fast_first ? screen_schedule_check : display_mode_reconcile).execute();
+      advance(500);
       assert(controller.current_mode_is(DisplayMode::DISPLAY_OFF));
       assert(controller.target_source_is(DisplayRequestSource::IDLE_TIMER));
-      assert(screensaver_idle_check.calls == 0);
+      assert(display_mode_effect_active.calls == active_effects);
     }
-    reset(); screensaver_mode.state = "companion"; clock_time.hour = 9;
-    (fast_first ? display_mode_reconcile : screen_schedule_check).execute();
-    (fast_first ? screen_schedule_check : display_mode_reconcile).execute(); advance(1000);
-    assert(controller.current_mode_is(DisplayMode::ACTIVE));
   }
   // A new timeout applies to the elapsed temporary wake. It does not give
   // the display a fresh timeout starting at the settings edit.
@@ -376,9 +326,8 @@ int main() {
   advance(1);
   assert(manual_wake_ms == 0);
 
-  // A disabled screensaver lets the panel wake when the night schedule ends.
+  // An unlocked connection lets the panel wake when the night schedule ends.
   reset(); clock_time.hour = 7;
-  screensaver_mode.state = "disabled";
   display_mode_reconcile.execute(); advance(500);
   assert(controller.current_mode_is(DisplayMode::ACTIVE));
   // Disabling the schedule is a deliberate normal wake, not an idle handoff.
@@ -409,7 +358,6 @@ int main() {
     clock_time.valid = true;
     display_mode_reconcile.execute(); screen_schedule_check.execute(); advance(1000);
     assert(controller.current_mode_is(DisplayMode::ACTIVE));
-    assert(screensaver_idle_check.is_running());
   }
   // Manual sleep is never cleared by either order at the schedule boundary.
   for (bool fast_first : {false, true}) {
@@ -418,13 +366,14 @@ int main() {
     (fast_first ? display_mode_reconcile : screen_schedule_check).execute();
     (fast_first ? screen_schedule_check : display_mode_reconcile).execute(); advance(1000);
     assert(controller.target_source_is(DisplayRequestSource::MANUAL_SLEEP));
-    assert(screensaver_idle_check.calls == 0);
   }
-  // First-time setup owns ACTIVE indefinitely; a completion must not arm idle.
+  // First-time setup owns ACTIVE even while a paired computer is unavailable.
   reset(); clock_time.hour = 12; button_order.state.clear(); active_page = setup.obj;
-  display_mode_reconcile.execute(); advance(301000);
+  display_mode_reconcile.execute();
+  mac_connected = false;
+  tick(0);
+  tick(60000);
   assert(controller.target_source_is(DisplayRequestSource::ONBOARDING));
-  assert(screensaver_idle_check.calls == 0);
   // A first save must build and show the new grid without a touch. Check both
   // factory defaults and a saved Night Schedule, with and without valid time.
   for (const auto &[schedule_on, time_valid] :
@@ -433,8 +382,7 @@ int main() {
     clock_time = {6, time_valid};
     schedule_enabled.state = schedule_on;
     screen_schedule_trigger.state = schedule_on ? "time" : "disabled";
-    screensaver_mode.state = "disabled";
-    button_order.state.clear();
+      button_order.state.clear();
     active_page = setup.obj;
     display_mode_reconcile.execute(); advance(500);
     assert(controller.current_source_is(DisplayRequestSource::ONBOARDING));
@@ -484,29 +432,10 @@ int main() {
   assert(controller.target_mode_is(DisplayMode::DISPLAY_OFF));
   assert(controller.target_source_is(DisplayRequestSource::BOOT_GUARD));
   clock_time.valid = true;
-  // Night boot must not start a normal idle countdown.
-  for (auto mode : {DisplayMode::CLOCK, DisplayMode::DISPLAY_OFF}) {
-    reset(mode); display_active_finalize.execute(); advance(100);
-    assert(screensaver_idle_check.calls == 0);
-  }
-  // A newer sleep decision during page settling must suppress finalization.
-  reset(); clock_time.hour = 7; screensaver_mode.state = "disabled";
-  display_mode_reconcile.execute(); advance(310);
-  controller.request(DisplayRequestSource::MANUAL_SLEEP, DisplayMode::DISPLAY_OFF);
-  display_mode_reconcile.execute(); advance(100);
-  assert(screensaver_idle_check.calls == 0);
-  // Boot navigation still finalizes even when no ACTIVE transition is needed.
+  // Boot navigation still finalizes brightness without an ACTIVE transition.
   reset(); controller = {}; clock_time.hour = 12;
+  const int writes = backlight_apply_brightness.calls;
   display_active_finalize.execute(); advance(100);
-  assert(screensaver_idle_check.is_running());
-  // Ending an ACTIVE schedule while a subpage is selected still restarts the
-  // screensaver countdown, even when the home-page timeout is disabled.
-  reset(); clock_time.hour = 12;
-  controller.clear(DisplayRequestSource::SCREEN_SCHEDULE);
-  controller.request(DisplayRequestSource::USER_WAKE, DisplayMode::ACTIVE);
-  controller.complete_transition(controller.resolve());
-  active_page = actions.obj;
-  display_active_finalize.execute(); advance(100);
-  assert(screensaver_idle_check.is_running());
-  std::cout << "Schedule callback orders, Mac display sleep and wake, idle expiry, manual sleep, stale finalization and boot passed\n";
+  assert(backlight_apply_brightness.calls == writes + 1);
+  std::cout << "Schedule handoff, companion dim and off, reconnect, manual sleep and boot passed\n";
 }
