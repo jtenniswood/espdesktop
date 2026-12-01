@@ -57,6 +57,10 @@ The Layout tab shows **Home** plus a **+** button. Select **+** to add another s
 
 Fling left or right anywhere on the display — including when the swipe starts on a card — to move between Home and the extra screens. Sliders and card drags keep working when the swipe starts on them.
 
+## Choose swipe actions
+
+Open **Screen → Swipe Gestures** and choose what a swipe up and a swipe down should do: **None**, **Home**, **Back**, **Previous screen**, **Next screen**, or a specific screen. Swipe from the top or bottom edge, or from the background, on Home or any extra screen.
+
 ## Swipe back from a subpage
 
 On a subpage, swipe left or right anywhere to return to the previous screen. The left swipe pages forward on Home or an extra screen, so the direction always means "go forward" until you are inside a subpage.

@@ -655,6 +655,10 @@ inline void grid_refresh_layout(
   set_media_home_grid_metrics(main_page_obj, COLS, ROWS, first_card);
   navigation_register_grid_screen_gesture(main_page_obj);
   navigation_register_main_screen(main_page_obj);
+  navigation_swipe_action_provider() = [](int direction) {
+    return espdesktop::grid_native_scalar(
+        direction == LV_DIR_TOP ? "screen_swipe_up_action" : "screen_swipe_down_action");
+  };
 
   for (int pos = 0; pos < NS; pos++) {
     int idx = order.positions[pos];
@@ -1372,6 +1376,10 @@ inline void grid_phase2(
   // active-screen sensor. This rebuild path runs on boot; the layout-refresh
   // path registers the same pointers when it rebuilds the grid later.
   navigation_register_main_screen(main_page_obj);
+  navigation_swipe_action_provider() = [](int direction) {
+    return espdesktop::grid_native_scalar(
+        direction == LV_DIR_TOP ? "screen_swipe_up_action" : "screen_swipe_down_action");
+  };
 
   static bool has_sensor[MAX_GRID_SLOTS] = {};
   static bool sensor_text_mode[MAX_GRID_SLOTS] = {};

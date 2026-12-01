@@ -32,7 +32,8 @@ bool allowed=true, locked=false, has_pointer=true, drag_start=false;
 int screen_index=0, screen_count=1;
 lv_obj_t *active=&grid;
 int waited=0, returned=0, distance=50, velocity=3, callbacks=0;
-int swiped_back=0, switched_to=99;
+int swiped_back=0, switched_to=99, action_runs=0;
+std::string last_action;
 std::vector<lv_obj_t *> screens{&grid};
 int lv_event_get_code(lv_event_t *e) { return e->code; }
 lv_indev_t *lv_indev_active() { return has_pointer ? &device : nullptr; }
@@ -46,6 +47,13 @@ int navigation_screen_index(lv_obj_t *) { return screen_index; }
 int navigation_screen_count() { return screen_count; }
 int navigation_switch_screen(int target, lv_indev_t *) { switched_to=target; return true; }
 int navigation_swipe_back(lv_indev_t *, lv_obj_t *) { ++swiped_back; return true; }
+std::function<std::string(int)> &navigation_swipe_action_provider() {
+  static std::function<std::string(int)> provider;
+  return provider;
+}
+int navigation_run_swipe_action(const std::string &action, lv_indev_t *) {
+  last_action=action; ++action_runs; return true;
+}
 Modal &control_modal_active() { return modal; }
 Modal &control_modal_nested_active() { return nested; }
 lv_obj_t *lv_scr_act() { return active; }
@@ -126,7 +134,7 @@ int main() {
   assert(swiped_back==1 && returned==2);
   begin(240,100); gesture(240,70,LV_DIR_TOP);
   begin(240,380); gesture(240,410,LV_DIR_BOTTOM);
-  assert(returned==2 && swiped_back==1);
+  assert(returned==2 && swiped_back==1 && action_runs==0);
 
   // Drag controls keep the touch; ordinary cards do not.
   drag_start=true;
@@ -164,6 +172,15 @@ int main() {
   drag_start=true; begin(200,240); gesture(230,240,LV_DIR_LEFT); drag_start=false;
   assert(waited==3);
 
+  // Vertical swipes run the configured action only on home screens.
+  auto &provider = navigation_swipe_action_provider();
+  provider = [](int direction) { return direction == LV_DIR_TOP ? "next_screen" : "home"; };
+  begin(240,100); gesture(240,70,LV_DIR_TOP);
+  begin(240,380); gesture(240,410,LV_DIR_BOTTOM);
+  assert(waited==5 && action_runs==2 && last_action=="home");
+  provider = {};
+  begin(240,100); gesture(240,70,LV_DIR_TOP);
+  assert(waited==5 && action_runs==2);
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

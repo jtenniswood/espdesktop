@@ -189,6 +189,12 @@ inline lv_obj_t *navigation_screen_at(int index) {
   return entry ? entry->screen : nullptr;
 }
 
+// Vertical swipe actions are supplied by the device configuration.
+inline std::function<std::string(int)> &navigation_swipe_action_provider() {
+  static std::function<std::string(int)> provider;
+  return provider;
+}
+
 inline std::string navigation_trim(const std::string &value) {
   size_t start = 0;
   while (start < value.size() &&
@@ -311,6 +317,30 @@ inline bool navigation_switch_screen(int target, lv_indev_t *indev) {
   return true;
 }
 
+inline bool navigation_run_swipe_action(const std::string &action, lv_indev_t *indev) {
+  const std::string value = navigation_lower(navigation_trim(action));
+  if (value.empty() || value == "none") return false;
+  const int index = navigation_screen_index(lv_scr_act());
+  if (index < 0) return false;
+  if (value == "home") return navigation_switch_screen(0, indev);
+  if (value == "back") return index > 0 && navigation_switch_screen(0, indev);
+  if (value == "previous" || value == "prev" || value == "previous_screen")
+    return navigation_switch_screen(index - 1, indev);
+  if (value == "next" || value == "next_screen")
+    return navigation_switch_screen(index + 1, indev);
+  if (value.rfind("screen_", 0) == 0) {
+    const int number = std::atoi(value.c_str() + 7);
+    return number > 0 && navigation_switch_screen(number, indev);
+  }
+  if (value.rfind("screen:", 0) == 0) {
+    const int key = std::atoi(value.c_str() + 7);
+    const auto keys = navigation_screen_keys();
+    for (size_t i = 0; i < keys.size(); ++i)
+      if (keys[i] == key) return navigation_switch_screen(static_cast<int>(i) + 1, indev);
+  }
+  return false;
+}
+
 inline bool navigation_swipe_back(lv_indev_t *indev, lv_obj_t *screen) {
   for (const auto &entry : navigation_subpages()) {
     if (entry.screen != screen || entry.back_button == nullptr ||
@@ -410,7 +440,8 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
     return;
   }
 
-  // Only Home and extra home screens page horizontally.
+  // Home-screen paging and configured vertical actions. Ordinary subpages keep
+  // their existing edge-Back gesture only.
   const int screen_index = navigation_screen_index(screen);
   if (screen_index < 0) return;
   if (navigation_gesture_started_on_drag(screen, start, direction)) return;
@@ -420,6 +451,12 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
     navigation_switch_screen(
         screen_index + (direction == LV_DIR_LEFT ? 1 : -1), indev);
     return;
+  }
+  if (direction == LV_DIR_TOP || direction == LV_DIR_BOTTOM) {
+    auto &provider = navigation_swipe_action_provider();
+    if (!provider) return;
+    lv_indev_wait_release(indev);
+    navigation_run_swipe_action(provider(direction), indev);
   }
 }
 
