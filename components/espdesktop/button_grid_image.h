@@ -7,6 +7,10 @@
 #endif
 #include "esphome/core/version.h"
 #include "../artwork_image/image_pipeline_policy.h"
+#include "button_grid_touch.h"
+#include "button_grid_modal.h"
+#include "screen_lock_state.h"
+#include <algorithm>
 #include <new>
 
 #ifndef ESPDESKTOP_IMAGE_CARD_MAX_CONTEXTS
