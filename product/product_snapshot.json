@@ -922,7 +922,7 @@
           "fr": "1fr"
         },
         "btn": {
-          "radius": 1.71875,
+          "radius": 2.5,
           "padding": 1.41,
           "iconSize": 4.1,
           "labelSize": 1.88,
@@ -933,7 +933,7 @@
           "smallTextSize": 1.5625
         },
         "emptyCell": {
-          "radius": 1.71875
+          "radius": 2.5
         },
         "sensorBadge": {
           "top": 0.86,
@@ -1000,7 +1000,7 @@
             "unit_font": "font_text_body",
             "sensor_value_font": "font_number_value",
             "padding": "18px",
-            "radius": "22px",
+            "radius": "32px",
             "main_page_card_gap": "\"10\"",
             "main_page_pad_top": "\"46\"",
             "main_page_compact_pad_top": "\"5\"",
@@ -1087,7 +1087,7 @@
           "fr": "1fr"
         },
         "btn": {
-          "radius": 1.71875,
+          "radius": 2.5,
           "padding": 1.41,
           "iconSize": 4.1,
           "labelSize": 1.88,
@@ -1098,7 +1098,7 @@
           "smallTextSize": 1.5625
         },
         "emptyCell": {
-          "radius": 1.71875
+          "radius": 2.5
         },
         "sensorBadge": {
           "top": 0.86,
@@ -1165,7 +1165,7 @@
             "unit_font": "font_text_body",
             "sensor_value_font": "font_number_value",
             "padding": "18px",
-            "radius": "22px",
+            "radius": "32px",
             "main_page_card_gap": "\"10\"",
             "main_page_pad_top": "\"46\"",
             "main_page_compact_pad_top": "\"5\"",
@@ -1252,7 +1252,7 @@
           "fr": "1fr"
         },
         "btn": {
-          "radius": 1.71875,
+          "radius": 2.5,
           "padding": 1.41,
           "iconSize": 4.1,
           "labelSize": 1.88,
@@ -1263,7 +1263,7 @@
           "smallTextSize": 1.5625
         },
         "emptyCell": {
-          "radius": 1.71875
+          "radius": 2.5
         },
         "sensorBadge": {
           "top": 0.86,
@@ -1330,7 +1330,7 @@
             "unit_font": "font_text_body",
             "sensor_value_font": "font_number_value",
             "padding": "18px",
-            "radius": "22px",
+            "radius": "32px",
             "main_page_card_gap": "\"10\"",
             "main_page_pad_top": "\"46\"",
             "main_page_compact_pad_top": "\"5\"",

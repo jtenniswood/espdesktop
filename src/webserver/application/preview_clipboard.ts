@@ -44,6 +44,7 @@ export interface PreviewClipboardFeature {
     buildEntry(slot?: any): any;
     copySlot(slot?: any): void;
     copyButtons(slots?: any): void;
+    duplicateButtons(slots: readonly number[]): Promise<void>;
     entriesFromTransfer(envelope?: any, targetIsSubpage?: any, homeAssistantEnabled?: boolean): any;
     cutSlot(slot?: any): void;
     cutButtons(slots?: any): void;
@@ -114,6 +115,22 @@ export function createPreviewClipboardFeature(
         if (!entries.length)
             return;
         state.clipboard = { buttons: entries };
+    }
+    async function duplicateButtons(selection: readonly number[]) {
+        if (isConfigLocked()) return;
+        const c = ctx();
+        const slots: number[] = c.grid.slice(0, c.maxSlots).filter((slot: number) => slot > 0 && selection.includes(slot));
+        if (!slots.length) return;
+        if (dependencies.nativeTransfers?.available()) {
+            await dependencies.nativeTransfers.duplicate(slots);
+            return;
+        }
+        const entries = slots.map(slot => buildClipboardEntry(slot));
+        if (entries.some(entry => !entry)) return;
+        const position = (c.grid.indexOf(slots[0]) + 1) % c.maxSlots;
+        const result = await performClipboardPaste(entries, position, c.isSub);
+        if (result.ok && result.resized)
+            showBanner("Cards duplicated. Some were resized to fit.", "warning");
     }
     function cardTransferError(message: any) {
         var err: any = new Error(message);
@@ -418,12 +435,12 @@ export function createPreviewClipboardFeature(
         for (var i: any = 0; i < entries.length; i++) {
             var newSlot: any = firstUnusedClipboardSlot(nextGrid, dependencies.layout.previewSlots);
             if (newSlot < 0)
-                return { error: "There is not enough room to paste every card." };
+                return { error: "There is not enough room for every card." };
             var entry: any = entries[i];
             var requestedSize: any = entry.size || 1;
             var placement: any = findDuplicatePlacement(nextGrid, pos, requestedSize, dependencies.layout.previewSlots);
             if (placement.pos < 0)
-                return { error: "There is not enough room to paste every card." };
+                return { error: "There is not enough room for every card." };
             if (placement.size !== requestedSize)
                 resized++;
             var buttonConfig: any = clipboardButtonConfig(entry);
@@ -490,11 +507,11 @@ export function createPreviewClipboardFeature(
             }
             var newSlot: any = firstUnusedClipboardSlot(subpage.grid, dependencies.layout.previewSlots);
             if (newSlot < 0)
-                return { error: "There is not enough room to paste every card." };
+                return { error: "There is not enough room for every card." };
             var requestedSize: any = entry.size || 1;
             var placement: any = findDuplicatePlacement(subpage.grid, pos, requestedSize, dependencies.layout.previewSlots);
             if (placement.pos < 0)
-                return { error: "There is not enough room to paste every card." };
+                return { error: "There is not enough room for every card." };
             if (placement.size !== requestedSize)
                 resized++;
             while (subpage.buttons.length < newSlot)
@@ -717,6 +734,7 @@ export function createPreviewClipboardFeature(
         buildEntry: buildClipboardEntry,
         copySlot,
         copyButtons,
+        duplicateButtons,
         entriesFromTransfer: clipboardEntriesFromCardTransfer,
         cutSlot,
         cutButtons,

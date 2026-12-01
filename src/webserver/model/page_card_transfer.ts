@@ -255,9 +255,9 @@ function pasteCards<Tree>(editor: TransferEditor<Tree>, target: number, start: n
       if (!destination.grid.includes(possible) && !edits.has(possible) &&
           isEmptyCardConfig(destination.cards[possible - 1]) && !editor.subtreeAt(target, possible)) { slot = possible; break; }
     }
-    check(slot, "There is not enough room to paste every card without replacing saved cards");
+    check(slot, "There is not enough room for every card without replacing saved cards");
     const placement = findDuplicatePlacement(destination.grid.slice(0, layout.slots), start, entry.size, layout.slots, layout.columns);
-    check(placement.pos >= 0, "There is not enough room to paste every card");
+    check(placement.pos >= 0, "There is not enough room for every card");
     if (placement.size !== entry.size) ++resized;
     if (placement.size === 1) delete destination.sizes[String(slot)]; else destination.sizes[String(slot)] = placement.size;
     placeSlotAt(destination.grid, slot, placement.pos, placement.size, layout.columns);

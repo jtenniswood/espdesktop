@@ -22,7 +22,7 @@ export interface NativePageTransfersFeature {
   capture(slots: readonly number[]): Promise<PageCardClipboard | null>;
   copy(slots: readonly number[], cut?: boolean): Promise<boolean>;
   paste(position: number, page?: number, entries?: readonly PageTransferCard[]): Promise<{ ok: boolean; resized: number }>;
-  duplicate(slot: number): Promise<boolean>;
+  duplicate(selection: number | readonly number[]): Promise<boolean>;
   delete(slots: readonly number[]): Promise<boolean>;
   rename(slot: number, label: string): Promise<boolean>;
   place(order: string): Promise<boolean>;
@@ -182,13 +182,20 @@ export function createNativePageTransfersFeature(options: {
     if (ok && resized && !supplied) options.shell.showBanner("Cards pasted. Some were resized to fit.", "warning");
     return { ok, resized: ok ? resized : 0 };
   }
-  async function duplicate(slot: number): Promise<boolean> {
-    const sourcePage = page(), pos = options.grid.ctx().grid.indexOf(slot);
-    return run(async layout => {
-      const captured = savedCards(sourcePage, [slot], layout);
+  async function duplicate(selection: number | readonly number[]): Promise<boolean> {
+    const slots = typeof selection === "number" ? [selection] : selection;
+    const sourcePage = page(), pos = options.grid.ctx().grid.indexOf(slots[0]);
+    let resized = 0;
+    const ok = await run(async layout => {
+      const captured = savedCards(sourcePage, slots, layout);
       options.validate(captured.entries, sourcePage, false);
-      await save(draft => { pasteNativePageCards(draft, sourcePage, (pos + 1) % layout.slots, captured.entries, layout, captured.origin); });
+      await save(draft => {
+        resized = pasteNativePageCards(draft, sourcePage, (pos + 1) % layout.slots, captured.entries, layout, captured.origin).resized;
+      });
     });
+    if (ok && resized && slots.length > 1)
+      options.shell.showBanner("Cards duplicated. Some were resized to fit.", "warning");
+    return ok;
   }
   async function remove(slots: readonly number[]): Promise<boolean> {
     const sourcePage = page();
