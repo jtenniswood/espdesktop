@@ -400,20 +400,12 @@ struct CompanionSettings: View {
     }
 
     private var settingsContent: some View {
-        VStack(spacing: 0) {
-            detailView
-                .scrollContentBackground(.hidden)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-            supportButton
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
-        }
-        .background(Color(nsColor: .windowBackgroundColor))
-        .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
-        .navigationTitle("Settings")
+        detailView
+            .scrollContentBackground(.hidden)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
+            .navigationTitle("Settings")
         .onAppear {
             refreshAccessibilityStatus()
             store.refreshApplications()
@@ -1241,9 +1233,7 @@ struct CompanionSettings: View {
     private var helpPage: some View {
         Form {
             Section {
-                Link("Buy Me a Coffee", destination: CompanionStore.buyMeACoffeeURL)
-                    .font(.title2)
-                    .help("Contribute to ongoing support and new features")
+                supportButton
                 Link("Give Feedback", destination: CompanionStore.issuesURL)
                     .font(.title2)
                 Link("Get Help", destination: CompanionStore.supportURL)
