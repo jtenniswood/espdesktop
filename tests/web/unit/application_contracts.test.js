@@ -59,16 +59,17 @@ describe("browserless application contracts", () => {
     assert.match(styles, /\.sp-delete-btn\.sp-destructive-btn\{background:var\(--danger\)/);
   });
 
-  test("offers local screensaver modes and follows Companion availability", () => {
+  test("offers separate companion sleep delays and retains legacy backup parsing", () => {
     const settings = fs.readFileSync(path.join(ROOT, "src/webserver/application/settings_page.ts"), "utf8");
     const screensaver = fs.readFileSync(path.join(ROOT, "src/webserver/application/screensaver_state.ts"), "utf8");
     const eventHandlers = fs.readFileSync(path.join(ROOT, "src/webserver/application/app_state_event_handlers.ts"), "utf8");
     const connectors = fs.readFileSync(path.join(ROOT, "src/webserver/application/connectors_page.ts"), "utf8");
     assert.doesNotMatch(settings, /\["sensor", "Home Assistant"\]/);
-    assert.match(settings, /\["companion", "App Connection"\]/);
+    assert.match(settings, /"companion_screen_dim_delay", "Dim screen after"/);
+    assert.match(settings, /"companion_screen_off_delay", "Turn screen off after"/);
+    assert.match(settings, /await native\.writeSetting\(key, this\.value\)/);
     assert.doesNotMatch(settings, /sensorBtn|Presence sensor entity/);
-    assert.match(settings, /companionBtn\.hidden = !companionAvailable/);
-    assert.match(settings, /onStatusChange\(syncScreensaverModeOptions\)/);
+    assert.doesNotMatch(settings, /App Connection|sp-set-ss-timeout/);
     assert.match(screensaver, /normalizeScreensaverMode\(state\.screensaverMode\)/);
     assert.match(eventHandlers, /normalizeScreensaverMode\(val\)/);
     assert.match(connectors, /homeAssistantConnected: \(\) => false/);

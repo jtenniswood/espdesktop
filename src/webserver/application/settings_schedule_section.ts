@@ -10,8 +10,8 @@ export interface SettingsScheduleSectionFeature {
     buildScreenScheduleSettingsCard(...args: any[]): any;
 }
 
-export function createSettingsScheduleSectionFeature(runtime: UiRuntimeState, schedule: ScreenScheduleStateFeature, schedulePostApi: ScreenSchedulePostApiFeature, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField">, helpers: Pick<SettingsPageHelpersFeature, "createHourSelect" | "infoPanel" | "statusBadge">): SettingsScheduleSectionFeature {
-    const { createHourSelect, infoPanel, statusBadge } = helpers;
+export function createSettingsScheduleSectionFeature(runtime: UiRuntimeState, schedule: ScreenScheduleStateFeature, schedulePostApi: ScreenSchedulePostApiFeature, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField">, helpers: Pick<SettingsPageHelpersFeature, "createHourSelect" | "createScheduleClockDateToggle" | "infoPanel" | "statusBadge">): SettingsScheduleSectionFeature {
+    const { createHourSelect, createScheduleClockDateToggle, infoPanel, statusBadge } = helpers;
     const { colorField, condField, createRangeSlider, fieldLabel, makeCollapsibleCard, segmentControl, selectField } = fields;
     const els = runtime.els;
     const {
@@ -34,7 +34,7 @@ export function createSettingsScheduleSectionFeature(runtime: UiRuntimeState, sc
     // ── Settings Schedule Section ──────────────────────────────────────
     function buildScreenScheduleSettingsCard(this: any) {
         var scheduleBody: any = document.createElement("div");
-        scheduleBody.appendChild(infoPanel("sp-night-schedule-info", "Night Schedule overrides the screensaver during its configured hours."));
+        scheduleBody.appendChild(infoPanel("sp-night-schedule-info", "Night Schedule takes priority over Screen Saver during its configured hours."));
         scheduleBody.appendChild(fieldLabel("Mode"));
         var scheduleModeSegment: any = segmentControl([
             ["disabled", "Disabled"],
@@ -140,6 +140,7 @@ export function createSettingsScheduleSectionFeature(runtime: UiRuntimeState, sc
             postScreenScheduleClockTextColor(state.scheduleClockTextColor);
         });
         clockOptions.appendChild(clockTextColor);
+        clockOptions.appendChild(createScheduleClockDateToggle());
         scheduleActions.appendChild(clockOptions);
         els.setScheduleClockOptions = clockOptions;
         els.setScheduleClockBrightness = clockBrightnessSlider.range;
