@@ -30,7 +30,7 @@ class CompanionUSBBridge {
   void loop(uint16_t port, uint32_t now);
 
  private:
-  enum Frame : uint8_t { OPEN = 1, DATA = 2, CLOSE = 3, OPEN_WITH_ACK = 4, DATA_ACK = 5 };
+  enum Frame : uint8_t { OPEN = 1, DATA = 2, CLOSE = 3 };
   static constexpr size_t MAX_PAYLOAD = 1024;
   static constexpr uint8_t END = 0xc0;
   static constexpr uint8_t ESC = 0xdb;
@@ -52,8 +52,6 @@ class CompanionUSBBridge {
   uint32_t last_input_{0};
   bool in_frame_{false};
   bool escaped_{false};
-  bool acknowledge_data_{false};
-  bool acknowledge_pending_{false};
   size_t input_size_{0};
   size_t write_offset_{0};
   size_t write_size_{0};
