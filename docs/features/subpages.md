@@ -61,7 +61,7 @@ The swipe-up page is **off by default**. Turn on **Screen → Swipe-up Page → 
 When enabled, swipe up from the bottom edge of the home screen or a card subpage to open a
 separate page. A short upward swipe from the bottom edge opens it; a long drag
 is not needed. Choose **Configure swipe-up page** below the display preview in the web layout editor to add cards.
-On Windows, you can also open the display editor from EspDesktop while connected over USB. With the Windows companion connected, use **Key Shortcut** cards to add shortcuts such as **Ctrl+W**.
+On Windows, you can also open the display editor from EspDesktop while connected over USB. With the Windows companion connected, use **Keyboard Shortcut** cards to add shortcuts such as **Ctrl+W**.
 
 It starts empty, supports ordinary cards, and cannot contain nested subpages.
 Swipe down from the top edge to close it and return to the screen you came

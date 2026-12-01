@@ -7990,9 +7990,9 @@ async function assertSpecialPageEntry(browser, testCase, platform = "macos") {
     if (testCase.companionSupported) {
       await entry.press("Enter");
       await page.locator(".sp-main .sp-empty-cell").first().click();
-      await chooseCardType(page, "Key Shortcut");
-      await page.getByRole("tablist", { name: "Shortcut type" }).getByRole("tab", { name: "Custom", exact: true }).click();
-      const modifiers = page.getByRole("group", { name: "Shortcut modifiers" });
+      await chooseCardType(page, "Keyboard Shortcut");
+      await page.getByRole("tablist", { name: "Keyboard shortcut type" }).getByRole("tab", { name: "Custom", exact: true }).click();
+      const modifiers = page.getByRole("group", { name: "Keyboard shortcut modifiers" });
       const modifier = platform === "windows" ? "Ctrl" : "⌘ Command";
       await modifiers.getByRole("button", { name: modifier, exact: true }).click();
       await page.locator('[id$="shortcut-key"]').selectOption("w");
