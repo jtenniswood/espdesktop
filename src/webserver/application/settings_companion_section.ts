@@ -103,6 +103,16 @@ export function createCompanionPairingDetails(
     };
 }
 
+export async function requestCompanionPairing(fetch: typeof globalThis.fetch, showOnDisplay = false): Promise<CompanionPairingState> {
+    const path = showOnDisplay ? "/companion/pairing?show_on_display=1" : "/companion/pairing";
+    const response = await fetch(path, { method: "GET", cache: "no-store", headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Companion pairing is not available on this panel");
+    const state = await response.json() as CompanionPairingState;
+    if (typeof state?.paired !== "boolean" || typeof state.connected !== "boolean" ||
+        typeof state.pairing_code !== "string") throw new Error("Invalid Companion pairing state");
+    return state;
+}
+
 export function createSettingsCompanionSectionFeature(
     dom: Pick<ApplicationDomServices, "document" | "window" | "fetch">,
     shell: Pick<ControlsShellFeature, "createActionButton" | "showBanner">,
@@ -110,21 +120,6 @@ export function createSettingsCompanionSectionFeature(
 ): SettingsCompanionSectionFeature {
     const { document, window, fetch } = dom;
     const { createActionButton, showBanner } = shell;
-
-    async function requestPairing(showOnDisplay = false): Promise<CompanionPairingState> {
-        const options: RequestInit = {
-            method: "GET",
-            cache: "no-store",
-            headers: { Accept: "application/json" },
-        };
-        const path = showOnDisplay ? "/companion/pairing?show_on_display=1" : "/companion/pairing";
-        const response = await fetch(path, options);
-        if (!response.ok) throw new Error("Companion pairing is not available on this panel");
-        const state = await response.json() as CompanionPairingState;
-        if (typeof state?.paired !== "boolean" || typeof state.connected !== "boolean" ||
-            typeof state.pairing_code !== "string") throw new Error("Invalid Companion pairing state");
-        return state;
-    }
 
     function buildCompanionSettingsCard(
         onStatus?: (state: CompanionPairingState | null) => void,
@@ -244,7 +239,7 @@ export function createSettingsCompanionSectionFeature(
 
         async function refreshStatus(): Promise<void> {
             try {
-                render(await requestPairing());
+                render(await requestCompanionPairing(fetch));
             } catch {
                 showUnavailable("Companion connection status unavailable");
             }
@@ -259,7 +254,7 @@ export function createSettingsCompanionSectionFeature(
         }
 
         let refreshInProgress = true;
-        requestPairing(showOnDisplay).then(render).catch(function () {
+        requestCompanionPairing(fetch, showOnDisplay).then(render).catch(function () {
             showUnavailable("Companion pairing is unavailable");
         }).finally(function () {
             refreshInProgress = false;

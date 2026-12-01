@@ -7,6 +7,8 @@ description: Choose your favourite apps, add ready-to-use keyboard shortcuts and
 
 The setup wizard helps you build your first Home screen. Open the web editor for an empty display. If your computer isn’t connected yet, the wizard starts with **Connect your computer**. Follow the pairing steps for [macOS](/macos) or [Windows](/getting-started/troubleshooting#windows-pairing), then choose **Next** once connected.
 
+If the display is already paired and you need a fresh code, choose **Re-pair device** and confirm **Reset pairing** on the touchscreen. Enter the new code in EspDesktop.
+
 ## 1. Choose your apps
 
 Use **Search apps** to find the apps you use most often. Turn on the apps you want on your display, then choose **Next**. You can pick up to eight, depending on your display’s grid size. Setup leaves at least one tile free.
