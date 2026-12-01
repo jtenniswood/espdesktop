@@ -161,7 +161,7 @@ export function createPreviewInteractionsFeature(
         input.className = "sp-card-name-input";
         input.setAttribute("aria-label", "Card name");
         input.dataset.homeSlot = String(homeSlot || "");
-        const defaultBackLabel = "Back";
+        const defaultBackLabel = homeSlot === -1 ? "Close" : "Back";
         input.value = back ? back.backLabel || defaultBackLabel : button.label || "";
         input.placeholder = title.textContent || "Card name";
         let finished = false;
@@ -359,6 +359,15 @@ export function createPreviewInteractionsFeature(
         var pendingCellIdx: any = -1;
         let draggedGeneratedId: string | undefined;
         state.clockBarDragItem = "";
+        if (els.specialPageEntry) {
+            els.specialPageEntry.addEventListener("click", function (this: any, e?: any) {
+                if (isConfigLocked()) {
+                    e.preventDefault();
+                    return;
+                }
+                dependencies.codec.enterSubpage(-1);
+            });
+        }
         if (els.topbar) {
             els.topbar.addEventListener("click", function (this: any, e?: any) {
                 if (isConfigLocked()) {

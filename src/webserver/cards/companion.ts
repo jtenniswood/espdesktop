@@ -1374,7 +1374,7 @@ export function registerCompanionCardTypes(
             const pageApp = isNewShortcut ? ownerApp : undefined;
             const scopedCustomApp = ownerApp?.startsWith("windows.") ? ownerApp : undefined;
             const inAppSubpage = !!ownerApp ||
-                !!(parentPage && appShortcutPageOwner(owner(parentPageKey(parentPage))));
+                !!(parentPage && parentPage > 0 && appShortcutPageOwner(owner(parentPageKey(parentPage))));
             let useShortcutAppIcon = card._shortcutAppIcon ??
                 (savedCatalogShortcut ? !!companionShortcutAppIconId(card) : isNewShortcut && !inAppSubpage);
             const windowsShortcuts = useWindowsShortcuts();
