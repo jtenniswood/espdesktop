@@ -400,18 +400,20 @@ struct CompanionSettings: View {
     }
 
     private var settingsContent: some View {
-        detailView
-            .scrollContentBackground(.hidden)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(nsColor: .windowBackgroundColor))
-            .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
-            .navigationTitle("Settings")
-            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
-                floatingSupportButton
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
-            }
+        VStack(spacing: 0) {
+            detailView
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            supportButton
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
+        .navigationTitle("Settings")
         .onAppear {
             refreshAccessibilityStatus()
             store.refreshApplications()
@@ -1271,7 +1273,7 @@ struct CompanionSettings: View {
         .formStyle(.grouped)
     }
 
-    private var floatingSupportButton: some View {
+    private var supportButton: some View {
         Link(destination: CompanionStore.buyMeACoffeeURL) {
             if let supportButtonImage = CompanionArtwork.supportButton {
                 Image(nsImage: supportButtonImage)
