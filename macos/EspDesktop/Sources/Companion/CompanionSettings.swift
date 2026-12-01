@@ -406,10 +406,9 @@ struct CompanionSettings: View {
             .background(Color(nsColor: .windowBackgroundColor))
             .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
             .navigationTitle("Settings")
-            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+            .overlay(alignment: .bottomTrailing) {
                 floatingSupportButton
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
+                    .padding(.trailing, 24)
                     .padding(.bottom, 24)
             }
         .onAppear {
@@ -1279,6 +1278,7 @@ struct CompanionSettings: View {
                     .scaledToFit()
                     .frame(width: 171.2, height: 48)
                     .clipShape(Capsule())
+                    .contentShape(Capsule())
             } else {
                 Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
                     .font(.system(size: 12, weight: .semibold))
@@ -1286,6 +1286,7 @@ struct CompanionSettings: View {
                     .frame(width: 171.2, height: 48)
                     .background(Color(red: 1.0, green: 0.867, blue: 0.0))
                     .clipShape(Capsule())
+                    .contentShape(Capsule())
             }
         }
         .buttonStyle(.plain)
