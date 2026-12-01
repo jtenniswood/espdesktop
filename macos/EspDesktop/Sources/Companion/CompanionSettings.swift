@@ -406,6 +406,11 @@ struct CompanionSettings: View {
             .background(Color(nsColor: .windowBackgroundColor))
             .background(CompanionSettingsToolbar(selection: selectedPageBinding, showsOBS: obsInstalled).id(obsInstalled))
             .navigationTitle("Settings")
+            .overlay(alignment: .bottomTrailing) {
+                floatingSupportButton
+                    .padding(.trailing, 24)
+                    .padding(.bottom, 24)
+            }
         .onAppear {
             refreshAccessibilityStatus()
             store.refreshApplications()
@@ -1233,7 +1238,9 @@ struct CompanionSettings: View {
     private var helpPage: some View {
         Form {
             Section {
-                supportButton
+                Link("Buy Me a Coffee", destination: CompanionStore.buyMeACoffeeURL)
+                    .font(.title2)
+                    .help("Contribute to ongoing support and new features")
                 Link("Give Feedback", destination: CompanionStore.issuesURL)
                     .font(.title2)
                 Link("Get Help", destination: CompanionStore.supportURL)
@@ -1263,7 +1270,7 @@ struct CompanionSettings: View {
         .formStyle(.grouped)
     }
 
-    private var supportButton: some View {
+    private var floatingSupportButton: some View {
         Link(destination: CompanionStore.buyMeACoffeeURL) {
             if let supportButtonImage = CompanionArtwork.supportButton {
                 Image(nsImage: supportButtonImage)
@@ -1271,6 +1278,7 @@ struct CompanionSettings: View {
                     .scaledToFit()
                     .frame(width: 171.2, height: 48)
                     .clipShape(Capsule())
+                    .contentShape(Capsule())
             } else {
                 Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
                     .font(.system(size: 12, weight: .semibold))
@@ -1278,6 +1286,7 @@ struct CompanionSettings: View {
                     .frame(width: 171.2, height: 48)
                     .background(Color(red: 1.0, green: 0.867, blue: 0.0))
                     .clipShape(Capsule())
+                    .contentShape(Capsule())
             }
         }
         .buttonStyle(.plain)
