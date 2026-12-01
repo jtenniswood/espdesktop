@@ -20,10 +20,9 @@ import type { CoreFeature } from "./core";
 import type { ApplicationLayoutState } from "./application_context";
 import { appendLanguageOption, languageOptionsWithFallback } from "./language_state";
 import { hasCustomNtpServers, resetNtpServersToDefaults, syncNtpServerUi } from "./ntp_state";
-import { getActiveScreensaverMode } from "./screensaver_state";
+import { PANEL_SCALAR_SETTINGS } from "../generated/panel_settings";
 import type { EnvironmentStateFeature } from "./environment_state";
 import type { ScreenScheduleStateFeature } from "./screen_schedule_state";
-import type { ScreensaverTimeoutFeature } from "./screensaver_timeout";
 import type { ScreenRotationFeature } from "./screen_rotation_state";
 import type { AppearanceFeature } from "./appearance_state";
 import type { ClockBarFeature } from "./clock_bar_state";
@@ -44,25 +43,24 @@ export interface SettingsPageFeature {
     buildSettingsPage(...args: any[]): any;
 }
 
-export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
+export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createCompanionDimBrightnessControl" | "createTimeInput" | "infoPanel" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
     const { render: renderPreview } = preview;
-    const { appendSettingsSection, createScreensaverThenControls, createTimeInput, statusBadge, syncClockScreensaverControls } = helpers;
+    const { appendSettingsSection, createCompanionDimBrightnessControl, createTimeInput, infoPanel, statusBadge, syncClockScreensaverControls } = helpers;
     const { buildScreenScheduleSettingsCard } = scheduleSection;
     const { buildSystemSettingsCards } = systemSection;
     const { condField, createRangeSlider, fieldLabel, makeCollapsibleCard, segmentControl, selectField, textInput, toggleRow } = fields;
     const { createActionButton, buildApplyBar } = shell;
     const { entityName, entityInput } = entityState;
-    const { postText, postSelect, postNumber, postScreensaverMode, postScreensaverTimeout } = requestApi;
+    const { postText, postSelect, postNumber } = requestApi;
     const { bindTextPost } = codec;
     const { appendTimezoneOption, syncInput, updateClock, updateSunInfo,  } = statusPreview;
     const { syncPreviewOrientation } = core;
-    const { homeAssistantConnected, companionConfigured, onStatusChange } = connectorState;
+    const { homeAssistantConnected } = connectorState;
     const { postBrightnessMode, postDisplayBacklightBrightness, postBrightnessDawnTime, postBrightnessDuskTime } = schedulePostApi;
     const { postClockBar, postBatteryStatus } = clockBarPostApi;
     const els = runtime.els;
     const { timezoneOptionsWithFallback } = environment;
-    const { syncUi: syncScreenScheduleUi } = schedule;
-    const { syncUi: syncScreensaverTimeoutUi } = screensaverTimeout;
+    const { syncUi: syncScreenScheduleUi, formatDuration } = schedule;
     const { normalize: normalizeScreenRotation, activeOptions: activeScreenRotationOptions, appendOption: appendScreenRotationOption } = screenRotation;
     const { resetColors: resetAppearanceColors } = appearance;
     const {
@@ -373,110 +371,59 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             rotationCard = makeCollapsibleCard("Rotation", rotationBody, true);
             els.setScreenRotation = rotSelect;
         }
-        var ssBody: any = document.createElement("div");
-        var ssMode: any = getActiveScreensaverMode();
-        ssBody.appendChild(fieldLabel("Mode"));
-        var ssModeSegment: any = segmentControl([
-            ["disabled", "Disabled"],
-            ["timer", "Timer"],
-            ["companion", "App Connection"],
-        ], ssMode, function (this: any, mode?: any) {
-            setSsMode(mode);
-            state.screensaverMode = mode;
-            postScreensaverMode(mode);
-        }, "sp-segment sp-screensaver-mode");
-        var disabledBtn: any = ssModeSegment.buttons.disabled;
-        var timerBtn: any = ssModeSegment.buttons.timer;
-        var companionBtn: any = ssModeSegment.buttons.companion;
-        ssBody.appendChild(ssModeSegment.segment);
-        var timerPanel: any = document.createElement("div");
-        var timeoutControl: any = selectField("Timeout", "sp-set-ss-timeout", [], state.screensaverTimeout, function (this: any) {
-            var n: any = parseFloat(this.value);
-            if (isFinite(n))
-                state.screensaverTimeout = n;
-            postScreensaverTimeout(this.value);
+        const sleepBody = document.createElement("div");
+        sleepBody.appendChild(infoPanel(
+            "sp-companion-sleep-info", "Both delays start when the paired computer locks or disconnects.",
+        ));
+        const sleepDelays = [
+            ["companion_screen_dim_delay", "Dim screen after", "sp-set-companion-dim-delay"],
+            ["companion_screen_off_delay", "Turn screen off after", "sp-set-companion-off-delay"],
+        ] as const;
+        let sleepSettingsLoaded = false;
+        let savingSleepDelay = false;
+        let loadedSleepSettings: Readonly<Record<string, string>> | undefined;
+        const sleepControls = sleepDelays.map(([key, label, id]) => {
+            const rule = PANEL_SCALAR_SETTINGS[key];
+            const options = rule.choices.map(value => ({
+                value,
+                label: value === "0" ? "Never" : formatDuration(Number(value)),
+            }));
+            const { field, select } = selectField(label, id, options, rule.defaultValue, async function (this: HTMLSelectElement) {
+                savingSleepDelay = true;
+                for (const control of sleepControls) control.select.disabled = true;
+                try {
+                    await native.writeSetting(key, this.value);
+                } finally {
+                    savingSleepDelay = false;
+                    syncSleepDelays();
+                }
+            }) as { field: HTMLElement; select: HTMLSelectElement };
+            sleepBody.appendChild(field);
+            return { key, select, rule };
         });
-        var timeoutSelect: any = timeoutControl.select;
-        timerPanel.appendChild(timeoutControl.field);
-        var timerClockControls: any = createScreensaverThenControls("sp-set-clock-mode");
-        timerPanel.appendChild(timerClockControls.clockField);
-        timerPanel.appendChild(timerClockControls.dimBrightnessField);
-        timerPanel.appendChild(timerClockControls.brightnessField);
-        els.setClockSelect = timerClockControls.clockSelect;
-        els.setClockField = timerClockControls.clockField;
-        els.setDimBrightnessField = timerClockControls.dimBrightnessField;
-        els.setManualDimBrightnessField = timerClockControls.manualDimBrightnessField;
-        els.setAutomaticDimBrightnessField = timerClockControls.automaticDimBrightnessField;
-        els.setDimBrightness = timerClockControls.dimBrightness;
-        els.setDimBrightnessVal = timerClockControls.dimBrightnessVal;
-        els.setDimBrightnessDay = timerClockControls.dimBrightnessDay;
-        els.setDimBrightnessDayVal = timerClockControls.dimBrightnessDayVal;
-        els.setDimBrightnessNight = timerClockControls.dimBrightnessNight;
-        els.setDimBrightnessNightVal = timerClockControls.dimBrightnessNightVal;
-        els.setClockBrightnessDay = timerClockControls.clockBrightnessDay;
-        els.setClockBrightnessDayVal = timerClockControls.clockBrightnessDayVal;
-        els.setClockBrightnessNight = timerClockControls.clockBrightnessNight;
-        els.setClockBrightnessNightVal = timerClockControls.clockBrightnessNightVal;
-        els.setClockBrightnessField = timerClockControls.brightnessField;
-        els.setClockDateToggle = timerClockControls.dateToggle;
-        ssBody.appendChild(timerPanel);
-        els.setSSTimeout = timeoutSelect;
-        syncScreensaverTimeoutUi();
-        var companionPanel: any = document.createElement("div");
-        var companionClockControls: any = createScreensaverThenControls("sp-set-companion-clock-mode", "When disconnected");
-        companionPanel.appendChild(companionClockControls.clockField);
-        companionPanel.appendChild(companionClockControls.dimBrightnessField);
-        companionPanel.appendChild(companionClockControls.brightnessField);
-        ssBody.appendChild(companionPanel);
-        els.setCompanionClockSelect = companionClockControls.clockSelect;
-        els.setCompanionClockField = companionClockControls.clockField;
-        els.setCompanionDimBrightnessField = companionClockControls.dimBrightnessField;
-        els.setCompanionManualDimBrightnessField = companionClockControls.manualDimBrightnessField;
-        els.setCompanionAutomaticDimBrightnessField = companionClockControls.automaticDimBrightnessField;
-        els.setCompanionDimBrightness = companionClockControls.dimBrightness;
-        els.setCompanionDimBrightnessVal = companionClockControls.dimBrightnessVal;
-        els.setCompanionDimBrightnessDay = companionClockControls.dimBrightnessDay;
-        els.setCompanionDimBrightnessDayVal = companionClockControls.dimBrightnessDayVal;
-        els.setCompanionDimBrightnessNight = companionClockControls.dimBrightnessNight;
-        els.setCompanionDimBrightnessNightVal = companionClockControls.dimBrightnessNightVal;
-        els.setCompanionClockBrightnessDay = companionClockControls.clockBrightnessDay;
-        els.setCompanionClockBrightnessDayVal = companionClockControls.clockBrightnessDayVal;
-        els.setCompanionClockBrightnessNight = companionClockControls.clockBrightnessNight;
-        els.setCompanionClockBrightnessNightVal = companionClockControls.clockBrightnessNightVal;
-        els.setCompanionClockBrightnessField = companionClockControls.brightnessField;
-        els.setCompanionClockDateToggle = companionClockControls.dateToggle;
+        const syncSleepDelays = () => {
+            const values = state.nativePanelDocument?.settings ?? loadedSleepSettings;
+            for (const { key, select, rule } of sleepControls) {
+                select.disabled = !sleepSettingsLoaded || savingSleepDelay;
+                if (savingSleepDelay) continue;
+                const value = values?.[key];
+                select.value = value && rule.choices.some(choice => choice === value) ? value : rule.defaultValue;
+            }
+        };
+        els.syncCompanionScreenSleep = syncSleepDelays;
+        syncSleepDelays();
+        void (async () => {
+            if (await native.waitForDiscovery() !== true) return;
+            if (!state.nativePanelDocument) {
+                loadedSleepSettings = (await native.readSnapshot())?.document.settings;
+            }
+            sleepSettingsLoaded = !!(state.nativePanelDocument || loadedSleepSettings);
+            syncSleepDelays();
+        })().catch(() => {});
+
+        sleepBody.appendChild(createCompanionDimBrightnessControl());
         syncClockScreensaverControls();
-        var ssBadge: any = statusBadge("Screensaver on");
-        els.setScreensaverBadge = ssBadge;
-        function setSsMode(this: any, mode?: any) {
-            if (mode === "companion" && !companionConfigured()) {
-                mode = "disabled";
-            }
-            ssMode = mode;
-            disabledBtn.classList.toggle("active", mode === "disabled");
-            timerBtn.classList.toggle("active", mode === "timer");
-            companionBtn.classList.toggle("active", mode === "companion");
-            timerPanel.style.display = mode === "timer" ? "" : "none";
-            companionPanel.style.display = mode === "companion" ? "" : "none";
-            if (els.setScreensaverBadge) {
-                els.setScreensaverBadge.className = "sp-card-badge" + (mode === "disabled" ? " sp-hidden" : "");
-            }
-        }
-        els.setSsMode = setSsMode;
-        var screensaverCard: any = makeCollapsibleCard("Screensaver", ssBody, true, ssBadge);
-        function syncScreensaverModeOptions(this: any) {
-            schedule.setHomeAssistantConnected(false);
-            var companionAvailable = companionConfigured();
-            companionBtn.hidden = !companionAvailable;
-            companionBtn.classList.toggle("sp-hidden", !companionAvailable);
-            var activeMode = getActiveScreensaverMode();
-            if (activeMode === "companion" && !companionAvailable) {
-                activeMode = "disabled";
-            }
-            setSsMode(activeMode);
-        }
-        onStatusChange(syncScreensaverModeOptions);
-        syncScreensaverModeOptions();
+        const companionSleepCard = makeCollapsibleCard("Screen Saver", sleepBody, true);
         var systemSettingsCards: any = buildSystemSettingsCards();
         const appSubpageBody = document.createElement("div");
         const modeOptions = APP_SUBPAGE_MODES.map(mode => [mode.value, mode.label]);
@@ -547,7 +494,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             rotationCard,
         ]);
         appendSettingsSection(config, "Sleep & Schedule", [
-            screensaverCard,
+            companionSleepCard,
             scheduleCard,
         ]);
         connectorState.buildPage(deviceConfig);

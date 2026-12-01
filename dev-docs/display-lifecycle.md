@@ -2,10 +2,10 @@
 
 This document describes shared display-mode decisions and the effects that
 apply them. Home Assistant alarm controls and presence subscriptions have been
-retired. The native document stores the screensaver and Night Schedule settings.
+retired. The native document stores the companion sleep delays and Night Schedule settings.
 It also stores the normal brightness mode, day and night levels, fixed times,
 and the last automatic timing mode as one record. A switch to Manual saves the
-current level together with the mode. The clock switch reflects the saved screensaver action.
+current level together with the mode.
 
 The lifecycle controller decides **what should be visible**. ESPHome scripts
 remain responsible for the physical effects: fades, LVGL page and widget changes,
@@ -17,7 +17,7 @@ touch guards, image release, and backlight writes.
 
 The current behaviour is spread across:
 
-- `common/addon/backlight.yaml` for idle, touch wake, manual sleep,
+- `common/addon/backlight.yaml` for companion sleep, touch wake, manual sleep,
   dimmed and clock presentation, setup dimming, and takeover suspension;
 - `common/addon/backlight_schedule.yaml` for boot guard, scheduled modes,
   temporary off-hours wake, and brightness selection;
@@ -70,11 +70,10 @@ first matching row wins.
 | 1 | Critical takeover | `ACTIVE` | Shared controller priority, retained for internal callers; no HA alarm producer remains. |
 | 2 | First-time onboarding | `ACTIVE` / `ONBOARDING` | WiFi and tile-configuration instructions remain fully visible while the grid is empty. Saved sleep, schedule, and setup-timeout policy cannot hide or dim setup. |
 | 3 | Manual sleep | `DISPLAY_OFF` / `MANUAL_SLEEP` | Closes ordinary and interactive modals; next deliberate user wake clears it. |
-| 4 | Locked Mac displays asleep in App Connection with Display Off | `DISPLAY_OFF` / `MAC_DISPLAY_SLEEP` | The panel fades out even during scheduled dimming or a temporary wake. The request clears when the paired app reports display wake or unlock. |
 | 5 | Temporary user wake | `ACTIVE` / `USER_WAKE` | Uses configured wake brightness until the existing 10–3600 second timeout expires. |
 | 6 | Night schedule | Off, `CLOCK`, or `ACTIVE` / `SCREEN_SCHEDULE` | Off and clock close image modals. Screen Dimmed keeps the active UI at `schedule_dimmed_brightness`. An enabled time-based schedule fails dark until local time is valid, whether or not a saved sleep marker exists. |
 | 7 | Interactive takeover | `ACTIVE`, image modal foreground | Automatic idle sleep is deferred. Manual sleep and scheduled off or clock may close it. |
-| 8 | Idle timer | Configured `DIMMED`, `CLOCK`, or `DISPLAY_OFF` | Mac playback sleep prevention and shared takeover priorities defer idle sleep. |
+| 8 | Companion sleep delays | `DIMMED` or `DISPLAY_OFF` / `IDLE_TIMER` | Counts from lock or disconnect. Interactive takeovers and higher-priority requests defer presentation. |
 | 9 | Setup timeout outside onboarding | `SETUP_DIMMED` / `SETUP_TIMEOUT` | Static setup pages may still use the existing burn-in dim path. |
 | 10 | No request | `ACTIVE` / default | Normal UI at normal calculated brightness. |
 
@@ -152,26 +151,20 @@ These are true after every completed transition:
 
 Every successful `ACTIVE` transition invokes `display_active_finalize`, as does
 boot navigation. The finalizer waits for the effect adapter and page settling,
-then restores the clock bar, configured brightness, and idle timers only while
-the main page is active and the controller has no newer transition in progress.
-An unchanged reconciliation does not restart the idle countdown.
+then restores the clock bar and configured brightness when the main page is active
+and the controller has no newer transition in progress.
 
-The shared reconciler owns schedule exit: it clears temporary wake and stale
-automatic sleep requests while preserving manual sleep. When the outgoing winner
-is the scheduled clock, it records the current normal screensaver action before
-resolving, avoiding an intermediate ACTIVE presentation and a fresh idle timeout.
-Disabled screensavers, temporary user wake,
-and Mac playback sleep prevention retain normal wake behavior. Scheduled Off and Screen
-Dimmed also retain their normal wake behavior. Both the one-second
-reconcile tick and the slower schedule check therefore reach the same completion
-path. Detecting that edge only in `screen_schedule_check` loses it when the
-one-second tick clears `SCREEN_SCHEDULE` first (issue #1787).
+The companion sleep check starts a single countdown when a paired computer locks
+or disconnects. The dim and off delays are measured from that same point. The
+check updates the idle request even while the Night Schedule owns the display.
+On schedule exit, the shared reconciler clears the temporary wake and resolves
+the current idle request. An unlocked connection clears that request. A deliberate
+touch wake restarts the elapsed time while the computer is unavailable.
 
-`tests/firmware/display_schedule_test.py` executes the production YAML lambdas
-and ACTIVE action sequence with a virtual clock and hardware doubles. It covers
-both callback orders, scheduled Clock/Off/Screen Dimmed, temporary wake, manual
-sleep, stale finalization, boot, and an idle timeout that repeated polls cannot
-postpone. Physical display timing still requires a device test.
+`tests/firmware/display_schedule_test.py` executes production YAML and display
+controller decisions with a virtual clock. It covers both schedule callback
+orders, companion timing, reconnect, temporary wake, manual sleep, and boot.
+Physical display timing requires a device test.
 
 ## Expected event sequences
 
@@ -180,15 +173,14 @@ tests. `gN` denotes a transition generation.
 
 | Sequence | Events | Expected decisions and checks |
 |---|---|---|
-| Default boot | Boot, valid time, schedule normal | Resolve `ACTIVE`; after the main page settles, the shared active-display finalizer restores the clock bar and normal brightness and starts the idle timers. |
+| Default boot | Boot, valid time, schedule normal | Resolve `ACTIVE`; after the main page settles, the shared active-display finalizer restores the clock bar and normal brightness. |
 | First-time onboarding | Boot without WiFi or configured tiles; schedule, sleep, or setup-timeout requests change | `ONBOARDING` keeps setup instructions fully visible and holds the first configured grid on screen for 15 seconds before restoring the current display policy. |
 | Fail-dark boot | Enabled time-based schedule; boot; time invalid; repeat before and after upgrading saved settings | `BOOT_GUARD` requests `DISPLAY_OFF` in both cases; PWM remains off. When time becomes valid, clear boot guard and resolve the live schedule. |
 | Idle dim | `ACTIVE`; idle timeout; configured action Dim | `IDLE_TIMER` requests `DIMMED` at `g1`; normal UI remains beneath the dim guard; dim brightness applies. |
-| Idle clock | `ACTIVE`; idle timeout; configured action Clock | `IDLE_TIMER` requests `CLOCK`; full-screen clock alone is visible at day/night clock brightness. |
-| Idle off | `ACTIVE`; idle timeout; configured action Off | `IDLE_TIMER` requests `DISPLAY_OFF`; fade completes, off page is selected, logical backlight and PWM are off. |
+| Idle off | `ACTIVE`; companion off delay elapses | `IDLE_TIMER` requests `DISPLAY_OFF`; fade completes, off page is selected, logical backlight and PWM are off. |
 | Wake from each inactive mode | Begin in `DIMMED`, `CLOCK`, then `DISPLAY_OFF`; touch each once | Each touch produces `USER_WAKE` and `ACTIVE`; presentation and stale guard are removed; the wake touch does not trigger the underlying UI. Cover art may re-request after its existing pause/delay. |
 | Manual sleep | Any non-critical mode; long press; touch | `MANUAL_SLEEP` wins `DISPLAY_OFF`, clears temporary wake and closes interactive modal. Touch clears manual sleep and resolves `ACTIVE` or an off-hours temporary wake. |
-| Scheduled off and automatic wake | `ACTIVE`; enter off-hours Off; enter normal hours | `SCREEN_SCHEDULE` selects `DISPLAY_OFF`; later clearing that request selects `ACTIVE`, waits for the main page to settle, restores its clock bar and configured brightness, and restarts idle handling through the shared active-display finalizer. |
+| Scheduled off and automatic wake | `ACTIVE`; enter off-hours Off; enter normal hours | `SCREEN_SCHEDULE` selects `DISPLAY_OFF`; later clearing that request selects `ACTIVE`, waits for the main page to settle, restores its clock bar and configured brightness, through the shared active-display finalizer when the computer is connected and unlocked. |
 | Scheduled clock | `ACTIVE`; enter off-hours Clock; setting or time changes | Select `CLOCK` with scheduled clock brightness. Re-evaluate current schedule on every change; do not restore a previous transient mode. |
 | Temporary off-hours wake | Scheduled off or clock; touch; timeout | `USER_WAKE` selects `ACTIVE` at temporary-wake brightness. On existing timeout, clear it and re-resolve to the current scheduled off or clock mode. |
 | Scheduled Screen Dimmed | Enter off-hours Screen Dimmed | `SCREEN_SCHEDULE` selects `ACTIVE` at `schedule_dimmed_brightness` and suppresses idle sleep for that period. |
@@ -223,7 +215,7 @@ The native HA API and its action packages are still transitional dependencies
 at this checkpoint; they must be removed before the HA-removal work is complete.
 They are not a replacement for the supported Mac Companion connection.
 
-The ACTIVE finalizer does not arm idle timers while onboarding owns the display; first-time setup stays visible until configuration is complete.
+First-time setup stays visible until configuration is complete, even if the companion timers have elapsed.
 
 ### S3 page presentation
 

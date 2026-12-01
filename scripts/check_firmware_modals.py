@@ -189,15 +189,14 @@ def firmware_modal_sleep_takeover_errors(root: Path) -> list[str]:
             or "display_takeover_resume_restore" in text
         ):
             errors.append("common/addon/backlight.yaml: resolve current requests when a takeover ends")
-        sleep_timer_body = yaml_script_body(text, "screensaver_sleep_timer")
-        if sleep_timer_body is None:
-            errors.append("common/addon/backlight.yaml: keep the screensaver sleep timer script")
-        elif (
-            "DisplayTakeoverKind::INTERACTIVE" not in sleep_timer_body
-            or "display_mode_request_automatic" not in sleep_timer_body
-        ):
+        companion_sleep_body = yaml_script_body(text, "companion_screen_sleep_check") or ""
+        if any(token not in companion_sleep_body for token in (
+            "Source::IDLE_TIMER",
+            "controller.request(source, mode);",
+            "id(display_mode_reconcile).execute();",
+        )):
             errors.append(
-                "common/addon/backlight.yaml: record automatic requests beneath interactive takeovers"
+                "common/addon/backlight.yaml: record companion sleep requests beneath interactive takeovers"
             )
         controller_off_body = yaml_script_body(text, "display_mode_effect_off")
         controller_owns_automatic_off = (
@@ -589,10 +588,12 @@ def valid_sleep_takeover_files() -> dict[str, str]:
             "    then:\n"
             "      - lambda: 'id(espdesktop_app).display().end_takeover(static_cast<espdesktop::DisplayTakeoverKind>(takeover_kind));'\n"
             "      - script.execute: display_mode_reconcile\n"
-            "  - id: screensaver_sleep_timer\n"
+            "  - id: companion_screen_sleep_check\n"
             "    then:\n"
-            "      - lambda: 'id(espdesktop_app).display().takeover_active(espdesktop::DisplayTakeoverKind::INTERACTIVE);'\n"
-            "      - script.execute: display_mode_request_automatic\n"
+            "      - lambda: |-\n"
+            "          const auto source = Source::IDLE_TIMER;\n"
+            "          controller.request(source, mode);\n"
+            "          id(display_mode_reconcile).execute();\n"
             "Skipping automatic display-off while image modal is active\n"
             "backlight_close_modals_for_display_takeover();\n"
         ),
@@ -831,8 +832,8 @@ def run_self_test() -> int:
     missing_takeover_reconcile["common/addon/backlight.yaml"] = (
         missing_takeover_reconcile["common/addon/backlight.yaml"].replace(
             "      - script.execute: display_mode_reconcile\n"
-            "  - id: screensaver_sleep_timer\n",
-            "  - id: screensaver_sleep_timer\n",
+            "  - id: companion_screen_sleep_check\n",
+            "  - id: companion_screen_sleep_check\n",
         )
     )
     expect_sleep_takeover_errors(

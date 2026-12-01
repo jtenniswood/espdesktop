@@ -1,17 +1,8 @@
 # =============================================================================
-# BACKLIGHT - Screensaver, clock overlay, and setup screen dim
+# BACKLIGHT - Companion sleep, scheduled clock, and setup screen dim
 # =============================================================================
-# Screensaver modes:
-#   1. Disabled: no automatic screensaver
-#   2. Idle timer: configurable timeout, sleeps after inactivity
-#   3. Companion App: follows the paired Mac Companion connection and lock state
-# Screen schedule can also force the physical backlight off outside configured
-# hours. It shares the same display sleep/wake plumbing but tracks its own state.
-# When the screensaver activates, it can dim the current screen, show a drifting
-# clock, or turn the display off. The clock label repositions each update for
-# burn-in prevention.
-# Setup screen dim: dims to 50% after 120s on static setup pages.
-# Touch wake is handled by the touchscreen on_touch in device.yaml.
+# The companion timers run while the paired computer is locked or disconnected.
+# Night Schedule and setup have their own display requests.
 # =============================================================================
 
 button:
@@ -24,9 +15,14 @@ button:
       - script.execute: screensaver_wake
 
 globals:
-  - id: screensaver_companion_ready
-    type: bool
-    initial_value: 'false'
+  - id: companion_screen_idle_since
+    type: std::optional<uint32_t>
+  - id: companion_screen_dim_delay_ms
+    type: uint32_t
+    initial_value: '30000'
+  - id: companion_screen_off_delay_ms
+    type: uint32_t
+    initial_value: '60000'
   - id: manual_wake_ms
     type: uint32_t
     initial_value: '0'
@@ -41,12 +37,6 @@ globals:
   - id: screensaver_dimmed_target_level
     type: float
     initial_value: '0.10'
-  - id: screensaver_action_clock
-    type: bool
-    initial_value: 'false'
-  - id: screensaver_action_dimmed
-    type: bool
-    initial_value: 'false'
   - id: connectivity_setup_display_active
     type: bool
     initial_value: 'false'
@@ -62,15 +52,14 @@ esphome:
       then:
         - lambda: |-
             register_companion_connection_changed_handler([](bool) {
-              id(screensaver_companion_reconcile).execute();
+              id(companion_screen_sleep_check).execute();
             });
             register_screen_lock_changed_handler([](bool) {
               id(screen_lock_refresh_ui).execute();
-              id(screensaver_companion_reconcile).execute();
+              id(companion_screen_sleep_check).execute();
             });
-            id(screensaver_companion_ready) = true;
 
-        - script.execute: screensaver_companion_reconcile
+        - script.execute: companion_screen_sleep_check
 
 script:
   - id: screen_lock_refresh_ui
@@ -314,37 +303,10 @@ script:
           const bool schedule_was_active = controller.request_active(
               espdesktop::DisplayRequestSource::SCREEN_SCHEDULE);
           const bool schedule_ended = schedule_was_active && !schedule_night;
-          const bool companion_mode = id(screensaver_companion_ready) &&
-                                      id(screensaver_mode).state == "companion";
-          const bool display_off = !id(screensaver_action_clock) && !id(screensaver_action_dimmed);
-          const bool follows_mac_display = companion_mode &&
-              screen_lock_follows_display_power(display_off, companion_connected());
-
-          // A scheduled clock is already an idle presentation. Hand it straight
-          // to the current screensaver policy instead of briefly waking the UI.
-          // Inspect the winner before clearing USER_WAKE so both callback orders
-          // preserve a deliberate temporary wake across the schedule boundary.
-          const bool leaving_scheduled_clock = schedule_ended &&
-              controller.target_source_is(espdesktop::DisplayRequestSource::SCREEN_SCHEDULE) &&
-              controller.target_mode_is(espdesktop::DisplayMode::CLOCK);
           if (schedule_ended) {
             id(manual_wake_ms) = 0;
             id(screen_schedule_wake_timeout_check).stop();
-            controller.clear(espdesktop::DisplayRequestSource::IDLE_TIMER);
             controller.clear(espdesktop::DisplayRequestSource::PRESENCE_SENSOR);
-            const bool companion_idle = companion_mode && !follows_mac_display &&
-                (!companion_connected() || screen_lock_enabled());
-            if (leaving_scheduled_clock && id(schedule_enabled).state &&
-                !onboarding && !waiting_for_time &&
-                !id(screensaver_wake).is_running() &&
-                (id(screensaver_mode).state == "timer" || companion_idle)) {
-              const auto idle_mode = id(screensaver_action_clock)
-                  ? espdesktop::DisplayMode::CLOCK
-                  : (id(screensaver_action_dimmed) ? espdesktop::DisplayMode::DIMMED
-                                                     : espdesktop::DisplayMode::DISPLAY_OFF);
-              controller.request(espdesktop::DisplayRequestSource::IDLE_TIMER,
-                                 idle_mode);
-            }
           }
 
           set_request(espdesktop::DisplayRequestSource::ONBOARDING, onboarding,
@@ -354,13 +316,6 @@ script:
           }
           set_request(espdesktop::DisplayRequestSource::BOOT_GUARD, waiting_for_time,
                       espdesktop::DisplayMode::DISPLAY_OFF);
-          const bool mac_display_sleep = follows_mac_display && screen_lock_mac_display_awake() == false;
-          set_request(espdesktop::DisplayRequestSource::MAC_DISPLAY_SLEEP,
-                      mac_display_sleep, espdesktop::DisplayMode::DISPLAY_OFF);
-          if (!mac_display_sleep && controller.request_matches(
-                  espdesktop::DisplayRequestSource::REMOTE_DISPLAY_POWER, espdesktop::DisplayMode::ACTIVE)) {
-            controller.clear(espdesktop::DisplayRequestSource::REMOTE_DISPLAY_POWER);
-          }
           set_request(espdesktop::DisplayRequestSource::USER_WAKE,
                       id(manual_wake_ms) != 0, espdesktop::DisplayMode::ACTIVE);
           if (schedule_night) {
@@ -439,26 +394,6 @@ script:
               static_cast<int32_t>(transition.target_mode),
               static_cast<int32_t>(transition.previous_mode));
 
-  - id: display_mode_request_automatic
-    mode: restart
-    parameters:
-      target_mode: int
-    then:
-      - lambda: |-
-          auto &controller = id(espdesktop_app).display();
-          controller.clear(espdesktop::DisplayRequestSource::PRESENCE_SENSOR);
-          controller.request(espdesktop::DisplayRequestSource::IDLE_TIMER,
-                             static_cast<espdesktop::DisplayMode>(target_mode));
-      - script.execute: display_mode_reconcile
-
-  - id: display_mode_clear_automatic
-    mode: restart
-    then:
-      - lambda: |-
-          id(espdesktop_app).display().clear(espdesktop::DisplayRequestSource::IDLE_TIMER);
-          id(espdesktop_app).display().clear(espdesktop::DisplayRequestSource::PRESENCE_SENSOR);
-      - script.execute: display_mode_reconcile
-
   - id: display_mode_request_setup_dimmed
     mode: restart
     then:
@@ -477,8 +412,8 @@ script:
       - script.execute: display_mode_reconcile
 
   # Successful ACTIVE transitions and boot navigation share this finalizer.
-  # Wait for the effect adapter and page change before restoring normal UI and
-  # idle handling. Reconciliation alone must never restart the idle countdown.
+  # Wait for the effect adapter and page change before restoring the clock bar
+  # and normal brightness.
   - id: display_active_finalize
     mode: restart
     then:
@@ -501,7 +436,6 @@ script:
                   - script.wait: clock_bar_apply
                   - script.execute: backlight_apply_brightness
                   - script.wait: backlight_apply_brightness
-            - script.execute: screensaver_idle_check
 
   # Typed takeover ownership is recorded directly in the controller. Requests
   # continue to update underneath a takeover, so ending it resolves current
@@ -527,100 +461,46 @@ script:
               static_cast<espdesktop::DisplayTakeoverKind>(takeover_kind));
       - script.execute: display_mode_reconcile
 
-  # Screensaver idle timer (restartable)
-  - id: screensaver_idle_check
-    mode: restart
-    then:
-      - if:
-          condition:
-            lambda: |-
-              auto now = id(panel_time).now();
-              if (screen_schedule_night_active(
-                    id(screen_schedule_trigger).state,
-                    id(schedule_enabled).state,
-                    false,
-                    now.is_valid(),
-                    now.is_valid() ? now.hour : 0,
-                    (int) id(schedule_on_hour).state,
-                    (int) id(schedule_off_hour).state,
-                    "Sensor Off")) {
-                id(screen_schedule_check).execute();
-                return false;
-              }
-              return id(screensaver_mode).state == "timer";
-          then:
-            - delay: !lambda |-
-                float val = id(screensaver_timeout).state;
-                if (std::isnan(val) || val <= 0) val = 300;
-                return (int)(val * 1000);
-            - if:
-                condition:
-                  lambda: 'return id(espdesktop_app).display().takeover_active(espdesktop::DisplayTakeoverKind::CRITICAL);'
-                then:
-                  - script.execute: screensaver_idle_check
-                else:
-                  - script.execute: screensaver_sleep_timer
-
-  # Timer mode honours the clock/display-off setting.
-  - id: screensaver_sleep_timer
-    mode: restart
+  - id: companion_screen_sleep_check
+    mode: single
     then:
       - lambda: |-
-          const auto &controller = id(espdesktop_app).display();
-          if (!controller.takeover_active(espdesktop::DisplayTakeoverKind::INTERACTIVE) &&
-              !controller.takeover_active(espdesktop::DisplayTakeoverKind::CRITICAL)) {
-            navigation_return_home(id(main_page)->obj);
+          const auto &provider = companion_pairing_provider();
+          const bool connected = companion_connected();
+          const bool idle = connected ? screen_lock_enabled() : provider && provider().paired;
+          auto &since = id(companion_screen_idle_since);
+          auto &controller = id(espdesktop_app).display();
+          using Source = espdesktop::DisplayRequestSource;
+          using Mode = espdesktop::DisplayMode;
+          const auto source = Source::IDLE_TIMER;
+          if (!idle) {
+            since.reset();
+            if (!controller.request_active(source)) return;
+            controller.clear(source);
+            id(display_mode_reconcile).execute();
+            return;
           }
-      - if:
-          condition:
-            lambda: 'return id(screensaver_action_clock);'
-          then:
-            - script.execute:
-                id: display_mode_request_automatic
-                target_mode: !lambda 'return static_cast<int>(espdesktop::DisplayMode::CLOCK);'
-          else:
-            - if:
-                condition:
-                  lambda: 'return id(screensaver_action_dimmed);'
-                then:
-                  - script.execute:
-                      id: display_mode_request_automatic
-                      target_mode: !lambda 'return static_cast<int>(espdesktop::DisplayMode::DIMMED);'
-                else:
-                  - script.execute:
-                      id: display_mode_request_automatic
-                      target_mode: !lambda 'return static_cast<int>(espdesktop::DisplayMode::DISPLAY_OFF);'
 
-  # Display Off follows the Mac's display power while the session is locked.
-  - id: screensaver_companion_reconcile
-    mode: restart
-    then:
-      - if:
-          condition:
-            lambda: 'return id(screensaver_companion_ready) && id(screensaver_mode).state == "companion";'
-          then:
-            - if:
-                condition:
-                  lambda: 'return companion_connected() && !screen_lock_enabled();'
-                then:
-                  - script.execute: screensaver_wake
-                else:
-                  - script.stop: screensaver_idle_check
-                  - if:
-                      condition:
-                        lambda: |-
-                          const bool display_off = !id(screensaver_action_clock) &&
-                                                   !id(screensaver_action_dimmed);
-                          return screen_lock_follows_display_power(display_off, companion_connected());
-                      then:
-                        - script.execute: display_mode_clear_automatic
-                      else:
-                        - script.execute: screensaver_sleep_timer
+          const uint32_t now = millis();
+          if (!since) since = now;
+          const uint32_t elapsed = now - *since;
+          // Keep a long lock or disconnect from restarting at millis() rollover.
+          if (elapsed > 3600000u) since = now - 3600000u;
 
-  - id: screensaver_sleep_display_off
-    mode: restart
-    then:
-      - script.execute: display_mode_reconcile
+          const uint32_t dim_delay = id(companion_screen_dim_delay_ms);
+          const uint32_t off_delay = id(companion_screen_off_delay_ms);
+          Mode mode = Mode::ACTIVE;
+          if (off_delay && elapsed >= off_delay) mode = Mode::DISPLAY_OFF;
+          else if (dim_delay && elapsed >= dim_delay) mode = Mode::DIMMED;
+
+          if (mode == Mode::ACTIVE) {
+            if (!controller.request_active(source)) return;
+            controller.clear(source);
+          } else {
+            if (controller.request_matches(source, mode)) return;
+            controller.request(source, mode);
+          }
+          id(display_mode_reconcile).execute();
 
   - id: backlight_force_display_off
     mode: restart
@@ -729,7 +609,6 @@ script:
                 static_cast<uint32_t>(generation), espdesktop::DisplayMode::DISPLAY_OFF)) {
             id(display_mode_effect_off).stop();
           }
-      - script.stop: screensaver_idle_check
       - lvgl.resume:
       - script.execute: clock_bar_hide
       - script.wait: clock_bar_hide
@@ -799,26 +678,11 @@ script:
           then:
             - script.execute: screen_schedule_manual_sleep
 
-  # A local card forces the selected action even with timers disabled, presence
-  # detected, or media playing. MANUAL_SLEEP is cleared by the usual wake path.
-  - id: force_screensaver
-    mode: restart
-    then:
-      - script.stop: screensaver_idle_check
-      - lambda: |-
-          const auto mode = id(screensaver_action_clock) ? espdesktop::DisplayMode::CLOCK
-              : id(screensaver_action_dimmed) ? espdesktop::DisplayMode::DIMMED
-              : espdesktop::DisplayMode::DISPLAY_OFF;
-          id(espdesktop_app).display().request(
-              espdesktop::DisplayRequestSource::MANUAL_SLEEP, mode);
-      - script.execute: display_mode_reconcile
-
   # Touchscreen long-press sleep. This is stronger than the automatic schedule;
   # the next tap wakes it.
   - id: screen_schedule_manual_sleep
     mode: restart
     then:
-      - script.stop: screensaver_idle_check
       - globals.set:
           id: manual_wake_ms
           value: '0'
@@ -870,14 +734,6 @@ script:
     mode: single
     then:
       - lambda: |-
-          if (id(screensaver_mode).state == "companion" &&
-              screen_lock_enabled() && screen_lock_mac_display_awake() == false &&
-              !id(screensaver_action_clock) && !id(screensaver_action_dimmed) &&
-              !id(espdesktop_app).display().request_matches(
-                  espdesktop::DisplayRequestSource::REMOTE_DISPLAY_POWER, espdesktop::DisplayMode::ACTIVE)) {
-            id(screensaver_wake).stop();
-            return;
-          }
           id(espdesktop_app).display_lifecycle().begin_wake(
               !lv_obj_has_flag(id(clock_screensaver), LV_OBJ_FLAG_HIDDEN));
       - script.stop: display_mode_apply_transition
@@ -889,8 +745,6 @@ script:
       - script.stop: backlight_sleep_display_off
       - script.stop: backlight_schedule_display_off
       - script.stop: backlight_pause_display_off
-      - script.stop: screensaver_sleep_timer
-      - script.stop: screensaver_sleep_display_off
       - script.stop: screen_schedule_show_clock
       - script.stop: show_clock_view
       - script.stop: clock_screensaver_refresh_brightness
@@ -902,6 +756,7 @@ script:
           then:
             - script.execute: screensaver_wake_touch_block
       - lambda: |-
+          if (id(companion_screen_idle_since)) id(companion_screen_idle_since) = millis();
           id(espdesktop_app).display().clear(espdesktop::DisplayRequestSource::IDLE_TIMER);
           id(espdesktop_app).display().clear(espdesktop::DisplayRequestSource::PRESENCE_SENSOR);
           id(espdesktop_app).display().clear(espdesktop::DisplayRequestSource::SETUP_TIMEOUT);
@@ -932,14 +787,12 @@ script:
           condition:
             lambda: 'return id(espdesktop_app).display_lifecycle().take_wake_reconcile();'
           then:
-            - script.stop: screensaver_idle_check
             - globals.set:
                 id: backlight_force_next_write
                 value: 'true'
             - script.execute: display_mode_reconcile
             - script.wait: display_mode_reconcile
             - script.wait: display_mode_apply_transition
-      - script.execute: screensaver_idle_check
 
   - id: screensaver_wake_touch_block
     mode: restart
@@ -983,51 +836,14 @@ script:
       - delay: 5s
       - lambda: 'id(espdesktop_app).display_lifecycle().clear_wake_touch_guard();'
 
-  # Choose and apply the brightness for the dimmed-screen screensaver.
+  # Apply the saved companion dimmed brightness.
   - id: screensaver_dimmed_refresh_brightness
     mode: restart
     then:
       - lambda: |-
-          std::string mode = normalize_brightness_mode(
-              id(brightness_mode).current_option());
           float pct = id(screensaver_dimmed_brightness).state;
-          if (!brightness_mode_manual(mode)) {
-            float day_pct = id(screensaver_dimmed_brightness_day).state;
-            if (std::isnan(day_pct) || day_pct <= 0.0f) day_pct = 10.0f;
-            if (day_pct < 1.0f) day_pct = 1.0f;
-            if (day_pct > 100.0f) day_pct = 100.0f;
-
-            float night_pct = id(screensaver_dimmed_brightness_night).state;
-            if (std::isnan(night_pct) || night_pct <= 0.0f) night_pct = day_pct;
-            if (night_pct < 1.0f) night_pct = 1.0f;
-            if (night_pct > 100.0f) night_pct = 100.0f;
-
-            auto now = id(panel_time).now();
-            bool is_day = id(last_is_daytime);
-            int rise_h = id(sunrise_hour);
-            int rise_m = id(sunrise_minute);
-            int set_h = id(sunset_hour);
-            int set_m = id(sunset_minute);
-            bool times_valid = brightness_schedule_times(
-              mode,
-              id(sunrise_sunset_valid), id(sunrise_hour), id(sunrise_minute),
-              id(sunset_hour), id(sunset_minute),
-              id(brightness_dawn_time).state, id(brightness_dusk_time).state,
-              rise_h, rise_m, set_h, set_m);
-            pct = calc_brightness_pct(
-              times_valid, rise_h, rise_m, set_h, set_m,
-              now.is_valid() ? now.hour : 12, now.is_valid() ? now.minute : 0,
-              &is_day, day_pct, night_pct);
-            id(last_is_daytime) = is_day;
-          }
           if (std::isnan(pct) || pct <= 0.0f) pct = 10.0f;
-          if (pct < 1.0f) pct = 1.0f;
-          if (pct > 100.0f) pct = 100.0f;
-
-          float target = pct / 100.0f;
-          if (target < 0.01f) target = 0.01f;
-          if (target > 1.0f) target = 1.0f;
-          id(screensaver_dimmed_target_level) = target;
+          id(screensaver_dimmed_target_level) = std::clamp(pct, 1.0f, 100.0f) / 100.0f;
       - if:
           condition:
             lambda: |-
@@ -1062,6 +878,11 @@ script:
                       static_cast<uint32_t>(generation), espdesktop::DisplayMode::DIMMED)) {
                   id(show_dimmed_view).stop();
                 }
+            - if:
+                condition:
+                  lambda: 'return lv_scr_act() == id(screen_off_page)->obj;'
+                then:
+                  - lvgl.page.show: main_page
             - script.execute: hide_clock_view
             - lambda: 'refresh_screensaver_fullscreen(id(clock_screensaver), id(dim_screensaver_touch_guard));'
             - lvgl.widget.show: dim_screensaver_touch_guard
@@ -1264,6 +1085,9 @@ script:
 # Screensaver layering and brightness/image-overlay maintenance
 # -----------------------------------------------------------------------------
 interval:
+  - interval: 250ms
+    then:
+      - script.execute: companion_screen_sleep_check
   # Keep the Mac lock overlay sized to the display after rotation.
   - interval: 100ms
     then:

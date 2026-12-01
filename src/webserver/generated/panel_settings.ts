@@ -17,6 +17,8 @@ export const PANEL_SCALAR_SETTINGS = {
   screen_saver_action: { defaultValue: "Display Off", choices: ["Display Off", "Screen Dimmed", "Clock"] },
   screen_saver_show_date: { defaultValue: "0", choices: ["0", "1"] },
   screensaver_timeout: { defaultValue: "1800", min: 10, max: 3600 },
+  companion_screen_dim_delay: { defaultValue: "30", choices: ["0", "10", "30", "60", "120", "300", "600", "900", "1200", "1800", "2700", "3600"] },
+  companion_screen_off_delay: { defaultValue: "60", choices: ["0", "10", "30", "60", "120", "300", "600", "900", "1200", "1800", "2700", "3600"] },
   screen_saver_dimmed_brightness: { defaultValue: "10", min: 1, max: 100 },
   screen_saver_daytime_dimmed_brightness: { defaultValue: "10", min: 1, max: 100 },
   screen_saver_nighttime_dimmed_brightness: { defaultValue: "10", min: 1, max: 100 },

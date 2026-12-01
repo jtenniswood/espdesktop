@@ -56,8 +56,17 @@ class DisplayLifecycleService {
           controller_.target_source_is(DisplayRequestSource::REMOTE_DISPLAY_POWER)))) {
       return BacklightOnResponse::KEEP_OFF;
     }
-    return controller_.current_mode_is(DisplayMode::DISPLAY_OFF)
-        ? BacklightOnResponse::WAKE : BacklightOnResponse::KEEP_ON;
+    if (!controller_.current_mode_is(DisplayMode::DISPLAY_OFF)) {
+      return BacklightOnResponse::KEEP_ON;
+    }
+    // The dimming effect already owns the transition and is turning the
+    // backlight on itself. A wake would discard the companion sleep request.
+    const auto transition = controller_.resolve();
+    if (transition.target_mode == DisplayMode::DIMMED &&
+        controller_.transition_in_progress(transition)) {
+      return BacklightOnResponse::KEEP_ON;
+    }
+    return BacklightOnResponse::WAKE;
   }
 
   void begin_wake(bool clock_visible) {
