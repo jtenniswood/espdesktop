@@ -2415,8 +2415,13 @@ async function assertKeyboardCardDeletion(browser, testCase) {
       await page.locator(".sp-brand").click();
       await card(3).locator(".sp-subpage-badge").click();
       const back = page.locator(".sp-back-btn");
-      const bounds = await back.boundingBox();
-      await back.click({ position: { x: bounds.width - 2, y: bounds.height / 2 } });
+      const selectionPoint = await page.waitForFunction(() => {
+        const bounds = document.querySelector(".sp-back-btn")?.getBoundingClientRect();
+        return bounds?.width && bounds.height
+          ? { x: bounds.width - 2, y: bounds.height / 2 }
+          : null;
+      });
+      await back.click({ position: await selectionPoint.jsonValue() });
       const selection = page.locator(".sp-selection-label");
       assert.strictEqual(await selection.textContent(), "Back button selected");
       await page.keyboard.press("Backspace");
