@@ -91,8 +91,9 @@ open an issue; cancelled runs do not. Each failed attempt creates a new issue.
 The public release target is the 4-inch Guition ESP32-S3 4848S040.
 In `product/release_devices.json`, `devices` enables website firmware downloads
 and the web installer. `artifactOnlyDevices` enables GitHub release assets and
-keeps those profiles out of the published site data. Both lists feed the
-release build matrix.
+hosted stable OTA updates for manually installed displays. These displays stay
+out of the public installer, device guides, and public device profiles. Both
+lists feed the release build matrix.
 
 ## Release Boundary
 

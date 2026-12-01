@@ -2,13 +2,15 @@
 """Verify public firmware manifests and referenced binaries.
 
 This checks the deployed GitHub Pages firmware tree without requiring the
-release tag. Stable manifests are required except for explicitly optional
+release tag. OTA-only targets must have a stable update index and no factory
+parts. Stable manifests are required except for explicitly optional
 slugs; beta manifests are optional but must be internally valid when present.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections.abc import Set
 from contextlib import redirect_stdout
 from functools import partial
 import hashlib
@@ -25,7 +27,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urljoin
 
-from release_devices import load_release_devices
+from release_devices import load_firmware_release_devices, load_release_devices
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -141,7 +143,7 @@ def verify_versions_index(base_url: str, slug: str, latest_version: str) -> None
         assert_url_non_empty(urljoin(url, ota_path))
 
 
-def verify_public_slug(base_url: str, slug: str, beta: bool = False) -> str:
+def verify_public_slug(base_url: str, slug: str, beta: bool = False, *, ota_only: bool = False) -> str:
     url = manifest_url(base_url, slug, beta=beta)
     manifest = fetch_json(url)
     version = str(manifest.get("version", "")).strip()
@@ -157,7 +159,12 @@ def verify_public_slug(base_url: str, slug: str, beta: bool = False) -> str:
     assert_url_non_empty(urljoin(url, ota["path"]))
 
     parts = build.get("parts")
-    if beta and (not parts):
+    if ota_only:
+        if parts:
+            raise PublicFirmwareError(f"{url} must not expose factory firmware parts")
+        verify_versions_index(base_url, slug, version)
+        return version
+    if beta and not parts:
         return version
     if not isinstance(parts, list) or not parts or not isinstance(parts[0], dict):
         raise PublicFirmwareError(f"{url} has no factory firmware part")
@@ -209,7 +216,7 @@ def load_slugs(path: Path) -> list[str]:
     devices = data.get("devices")
     if not isinstance(devices, dict) or not devices:
         raise PublicFirmwareError(f"{path} must contain a non-empty devices object")
-    released = load_release_devices()
+    released = load_firmware_release_devices()
     unknown = set(released) - devices.keys()
     if unknown:
         raise PublicFirmwareError(f"Unknown release device(s): {sorted(unknown)}")
@@ -233,19 +240,23 @@ def verify_public_firmware(
     optional_stable_slugs: set[str],
     retries: int,
     delay: float,
+    *,
+    ota_only_slugs: Set[str] = frozenset(),
 ) -> None:
     last_error: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
             for slug in slugs:
                 try:
-                    stable_version = verify_public_slug(base_url, slug, beta=False)
+                    stable_version = verify_public_slug(base_url, slug, ota_only=slug in ota_only_slugs)
                 except urllib.error.HTTPError as exc:
                     if exc.code == 404 and slug in optional_stable_slugs:
                         print(f"::warning::No stable firmware manifest found for optional slug {slug}")
                         continue
                     else:
                         raise
+                if slug in ota_only_slugs:
+                    continue
                 if (
                     slug in recovery_slugs
                     and stable_version_tuple(stable_version) >= RECOVERY_REQUIRED_FROM
@@ -332,7 +343,7 @@ def write_recovery_manifest(directory: Path, slug: str) -> None:
 
 
 def self_test() -> None:
-    assert load_slugs(DEFAULT_MANIFEST) == load_release_devices()
+    assert load_slugs(DEFAULT_MANIFEST) == sorted(load_firmware_release_devices())
     with TemporaryDirectory() as tmp:
         base = Path(tmp)
         write_manifest(base / "firmware" / "required-panel", "required-panel")
@@ -341,6 +352,8 @@ def self_test() -> None:
         write_recovery_manifest(
             base / "firmware" / "required-panel" / "recovery", "required-panel"
         )
+        write_manifest(base / "firmware" / "ota-panel", "ota-panel", include_factory=False)
+        write_versions_index(base / "firmware" / "ota-panel", "ota-panel")
         handler = partial(QuietHandler, directory=str(base))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -360,6 +373,13 @@ def self_test() -> None:
             if "optional slug optional-panel" not in warning_output.getvalue():
                 raise PublicFirmwareError("self-test expected missing optional firmware to warn")
             verify_recovery_slug(url, "required-panel", "v1.2.3")
+            verify_public_firmware(url, ["ota-panel"], {"ota-panel"}, set(), 1, 0, ota_only_slugs={"ota-panel"})
+            try:
+                verify_public_slug(url, "required-panel", ota_only=True)
+            except PublicFirmwareError:
+                pass
+            else:
+                raise PublicFirmwareError("self-test expected an OTA-only manifest with factory parts to fail")
             try:
                 verify_public_firmware(url, ["missing-panel"], set(), set(), 1, 0)
             except PublicFirmwareError:
@@ -410,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
                 set(args.optional_stable_slugs),
                 args.retries,
                 args.delay,
+                ota_only_slugs=set(load_firmware_release_devices()) - set(load_release_devices()),
             )
     except (OSError, urllib.error.URLError, PublicFirmwareError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
