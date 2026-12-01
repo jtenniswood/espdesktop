@@ -390,3 +390,9 @@ obs_already_on_program=Zaten yayında
 obs_transitioning=Geçiş yapılıyor
 obs_replay_not_confirmed=Tekrar kaydı doğrulanmadı
 obs_check=OBS’yi kontrol edin
+
+# Tailscale
+tailscale_status=Tailscale durumu
+tailscale_connecting=Bağlanıyor
+tailscale_action_required=Oturum açma veya onay gerekiyor
+tailscale_status_unavailable=Durum kullanılamıyor

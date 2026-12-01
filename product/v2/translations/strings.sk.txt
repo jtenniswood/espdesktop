@@ -390,3 +390,9 @@ obs_already_on_program=Už vo vysielaní
 obs_transitioning=Prebieha prechod
 obs_replay_not_confirmed=Uloženie záznamu nepotvrdené
 obs_check=Skontrolujte OBS
+
+# Tailscale
+tailscale_status=Stav Tailscale
+tailscale_connecting=Pripájanie
+tailscale_action_required=Vyžaduje sa prihlásenie alebo schválenie
+tailscale_status_unavailable=Stav nie je dostupný

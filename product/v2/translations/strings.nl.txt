@@ -390,3 +390,9 @@ obs_already_on_program=Al in programma
 obs_transitioning=Overgang bezig
 obs_replay_not_confirmed=Herhaling niet bevestigd
 obs_check=Controleer OBS
+
+# Tailscale
+tailscale_status=Tailscale-status
+tailscale_connecting=Verbinden
+tailscale_action_required=Aanmelding of goedkeuring vereist
+tailscale_status_unavailable=Status niet beschikbaar

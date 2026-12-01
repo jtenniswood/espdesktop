@@ -390,3 +390,9 @@ obs_already_on_program=Deja în program
 obs_transitioning=Tranziție în curs
 obs_replay_not_confirmed=Reluare neconfirmată
 obs_check=Verifică OBS
+
+# Tailscale
+tailscale_status=Stare Tailscale
+tailscale_connecting=Se conectează
+tailscale_action_required=Este necesară autentificarea sau aprobarea
+tailscale_status_unavailable=Stare indisponibilă

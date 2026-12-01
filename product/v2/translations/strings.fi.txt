@@ -390,3 +390,9 @@ obs_already_on_program=Jo lähetyksessä
 obs_transitioning=Siirtymä käynnissä
 obs_replay_not_confirmed=Uusintaa ei vahvistettu
 obs_check=Tarkista OBS
+
+# Tailscale
+tailscale_status=Tailscalen tila
+tailscale_connecting=Yhdistetään
+tailscale_action_required=Kirjautuminen tai hyväksyntä vaaditaan
+tailscale_status_unavailable=Tila ei ole saatavilla

@@ -391,3 +391,9 @@ obs_already_on_program=כבר בשידור
 obs_transitioning=מעבר מתבצע
 obs_replay_not_confirmed=שמירת השידור החוזר לא אושרה
 obs_check=יש לבדוק את OBS
+
+# Tailscale
+tailscale_status=מצב Tailscale
+tailscale_connecting=מתחבר
+tailscale_action_required=נדרשים כניסה או אישור
+tailscale_status_unavailable=המצב אינו זמין

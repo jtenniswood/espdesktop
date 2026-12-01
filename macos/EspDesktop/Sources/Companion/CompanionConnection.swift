@@ -1122,6 +1122,7 @@ final class CompanionConnection: NSObject {
             "cpuUsagePercent": snapshot.cpuUsagePercent,
             "memoryUsagePercent": snapshot.memoryUsagePercent,
             "storageUsagePercent": snapshot.storageUsagePercent,
+            "tailscaleStatus": snapshot.tailscaleStatus.rawValue,
             "storageDevices": snapshot.storageDevices.map {
                 ["id": $0.id, "label": $0.label, "usagePercent": $0.usagePercent] as [String: Any]
             },
@@ -1432,6 +1433,7 @@ final class CompanionConnection: NSObject {
     ) -> Bool {
         guard let previous else { return true }
         if current.networkInterfaces != previous.networkInterfaces { return true }
+        if current.tailscaleStatus != previous.tailscaleStatus { return true }
         if elapsedSeconds >= 30 { return true }
         if abs(current.cpuUsagePercent - previous.cpuUsagePercent) >= 1 { return true }
         if abs(current.memoryUsagePercent - previous.memoryUsagePercent) >= 0.5 { return true }

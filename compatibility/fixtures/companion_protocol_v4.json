@@ -389,6 +389,36 @@
     "valid": true
   },
   {
+    "name": "tailscale status",
+    "message": {
+      "protocol": 4,
+      "type": "system_metrics",
+      "generation": 1,
+      "cpuUsagePercent": 20.2,
+      "memoryUsagePercent": 33,
+      "storageUsagePercent": 80,
+      "tailscaleStatus": "action_required"
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "invalid tailscale status",
+    "message": {
+      "protocol": 4,
+      "type": "system_metrics",
+      "generation": 1,
+      "cpuUsagePercent": 20.2,
+      "memoryUsagePercent": 33,
+      "storageUsagePercent": 80,
+      "tailscaleStatus": "bogus"
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
     "name": "unavailable statistics",
     "message": {
       "protocol": 4,

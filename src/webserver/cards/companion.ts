@@ -247,6 +247,7 @@ export function companionGeneratedIcon(
 export function companionSubtypeDefaultIcon(mode: string, entity = ""): string {
     if (entity === OBS_MULTIVIEW_ID) return "View Grid";
     if (mode === "ip_address") return "Laptop";
+    if (mode === "tailscale_status") return "VPN";
 
     if (COMPANION_STATS_MODES.includes(mode)) {
         return companionCardDefaultIcon("stats");
@@ -293,7 +294,10 @@ const COMPANION_CARD_METADATA = {
     largeNumbers: {
         label: "Large Sensor Numbers",
         idSuffix: "large-companion-numbers",
-        supported: (card: any) => companionCardIsMetric(card) && companionMetricForEntity(card?.entity)?.mode !== "ip_address",
+        supported: (card: any) => {
+            const metric = companionMetricForEntity(card?.entity);
+            return !!metric && metric.mode !== "ip_address" && metric.mode !== "tailscale_status";
+        },
     },
     preview: { badge: "monitor" },
 };
@@ -460,13 +464,14 @@ function normalizeCompanionCardFields(card: any): void {
         // Existing cards may still contain the old generated KB/s unit.
         const model = decodeCompanionCard(card);
         if (model.mode !== "stats") return;
+        const textMetric = metric.mode === "ip_address" || metric.mode === "tailscale_status";
         Object.assign(card, encodeCompanionCard({ ...model,
-            unit: metric.mode === "ip_address" ? "" : (model.unit === "KB/s" ? metric.unit : (model.unit || metric.unit)),
+            unit: textMetric ? "" : (model.unit === "KB/s" ? metric.unit : (model.unit || metric.unit)),
             precision: ["0", "1", "2"].includes(model.precision) ? model.precision : "0",
         }, card));
         card.options = String(card.options || "").split(",").filter((option) =>
             option === "large_numbers" || option === "large_numbers=off" || option === "stat_labels_off").join(",");
-        if (metric.mode === "ip_address") card.options = normalizedCardColorOptions(card.options);
+        if (textMetric) card.options = normalizedCardColorOptions(card.options);
         card.icon_on = "Auto";
         if (!card.icon || card.icon === "Auto" || card.icon === "Monitor") {
             card.icon = companionSubtypeDefaultIcon(metric.mode);
@@ -1149,7 +1154,7 @@ export function registerCompanionCardTypes(
                 statsSelect.addEventListener("change", function () {
                     const selected = COMPANION_SYSTEM_METRICS.find((candidate) => candidate.mode === this.value);
                     if (!selected) return;
-                    if (!card.unit || card.unit === metric?.unit || card.unit === "KB/s") {
+                    if (selected.mode === "tailscale_status" || !card.unit || card.unit === metric?.unit || card.unit === "KB/s") {
                         card.unit = selected.unit;
                         helpers.saveField("unit", card.unit);
                     }
@@ -1225,6 +1230,7 @@ export function registerCompanionCardTypes(
                     }).catch(() => { status.textContent = "Network devices unavailable. Connect the companion app and enable Stats sharing."; });
                     return;
                 }
+                if (metric?.mode === "tailscale_status") return;
                 const description = helpers.toggleRow("Show capacity label", helpers.idPrefix + "stat-labels", companionMetricDescriptionEnabled(card));
                 description.input.addEventListener("change", function (this: HTMLInputElement) {
                     card.options = setConfigOption(card.options, "stat_labels_off", !this.checked);
@@ -2135,6 +2141,10 @@ export function registerCompanionCardTypes(
             const mode = companionCardMode(card);
             if (companionCardIsMetric(card)) {
                 const metric = companionMetricForEntity(card.entity);
+                if (metric?.mode === "tailscale_status") return {
+                    iconHtml: '<span class="sp-btn-icon mdi mdi-shield-key-outline"></span>',
+                    labelHtml: cardBadgeLabelHtml(helpers, "Tailscale: Status unavailable"),
+                };
                 if (metric?.mode === "ip_address") return {
                     iconHtml: '<span class="sp-btn-icon mdi mdi-laptop"></span>',
                     labelHtml: cardBadgeLabelHtml(helpers, "192.168.1.100"),

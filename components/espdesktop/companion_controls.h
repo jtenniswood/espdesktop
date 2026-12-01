@@ -183,6 +183,7 @@ inline const char *companion_metric_default_unit(const std::string &key) {
 inline const char *companion_metric_icon(const std::string &entity) {
   const std::string key = entity.substr(0, entity.find(':'));
   if (key == "stat.ip_address") return "Laptop";
+  if (key == "stat.tailscale") return "VPN";
   if (key == "stat.battery" || key == "stat.battery_used") return "Battery Outline";
   if (key == "stat.memory" || key == "stat.memory_free") return "Memory";
   if (key == "stat.storage" || key == "stat.storage_free") return "Harddisk";
@@ -1538,6 +1539,10 @@ inline void companion_refresh_cards_if_requested() {
         else snprintf(buffer, sizeof(buffer), "%.0f", value);
         std::string label = it->metric_key.rfind("stat.ip_address", 0) == 0
           ? companion_network_address(snapshot, it->metric_key) : buffer;
+        if (it->metric_key == "stat.tailscale") {
+          label = "Tailscale: ";
+          label += espdesktop_i18n_key(companion_tailscale_status_key(snapshot));
+        }
         if (available && !it->unit_label) {
           label += (it->metric_unit == "%" ? "" : " ") + it->metric_unit;
           const char *suffix = it->metric_description ? companion_metric_suffix_key(it->metric_key) : "";
@@ -1554,7 +1559,8 @@ inline void companion_refresh_cards_if_requested() {
       // Match the unavailable state used by other cards when their backing
       // connection is offline. A missing optional metric (for example,
       // battery on a desktop Mac) remains enabled while Companion is online.
-      const bool disabled = companion_metric_card_should_disable(snapshot.connected, it->preserve_navigation);
+      const bool disabled = it->metric_key != "stat.tailscale" &&
+        companion_metric_card_should_disable(snapshot.connected, it->preserve_navigation);
       if (lv_obj_has_state(it->button, LV_STATE_DISABLED) != disabled)
         set_card_disabled_state(it->button, disabled);
       ++it;

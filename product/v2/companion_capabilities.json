@@ -545,6 +545,13 @@
             "maximum": 1000000000.0,
             "optional": true
           },
+          "tailscaleStatus": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "optional": true,
+            "enum": ["connected", "connecting", "disconnected", "action_required", "unavailable"]
+          },
           "storageDevices": {
             "type": "array",
             "optional": true,
@@ -1289,6 +1296,13 @@
       "id": "stat.ip_address",
       "label": "IP address",
       "labelKey": "ip_address",
+      "unit": ""
+    },
+    {
+      "mode": "tailscale_status",
+      "id": "stat.tailscale",
+      "label": "Tailscale Status",
+      "labelKey": "tailscale_status",
       "unit": ""
     }
   ]

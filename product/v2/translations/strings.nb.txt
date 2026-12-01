@@ -390,3 +390,9 @@ obs_already_on_program=Allerede i programmet
 obs_transitioning=Overgang pågår
 obs_replay_not_confirmed=Reprise ikke bekreftet
 obs_check=Sjekk OBS
+
+# Tailscale
+tailscale_status=Tailscale-status
+tailscale_connecting=Kobler til
+tailscale_action_required=Pålogging eller godkjenning kreves
+tailscale_status_unavailable=Status ikke tilgjengelig

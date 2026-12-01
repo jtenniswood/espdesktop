@@ -593,5 +593,11 @@ export const COMPANION_SYSTEM_METRICS: readonly CompanionSystemMetric[] = [
     id: "stat.ip_address",
     label: "IP address",
     unit: ""
+  },
+  {
+    mode: "tailscale_status",
+    id: "stat.tailscale",
+    label: "Tailscale Status",
+    unit: ""
   }
 ];

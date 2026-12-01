@@ -390,3 +390,9 @@ obs_already_on_program=Já está no programa
 obs_transitioning=Transição em andamento
 obs_replay_not_confirmed=Replay não confirmado
 obs_check=Verifique o OBS
+
+# Tailscale
+tailscale_status=Status do Tailscale
+tailscale_connecting=Conectando
+tailscale_action_required=É necessário fazer login ou obter aprovação
+tailscale_status_unavailable=Status indisponível

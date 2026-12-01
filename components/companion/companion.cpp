@@ -1033,6 +1033,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           snapshot.storage_devices.push_back({device.id, device.label, static_cast<float>(device.usagePercent)});
       }
       snapshot.battery_percent = payload->batteryPercent.value_or(NAN);
+      snapshot.tailscale_status = payload->tailscaleStatus.value_or("");
       snapshot.network_throughput_kbps = payload->networkThroughputKBps.value_or(NAN);
       if (payload->networkInterfaces) {
         for (const auto &network : *payload->networkInterfaces)

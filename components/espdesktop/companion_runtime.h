@@ -122,6 +122,7 @@ struct CompanionSystemMetricsSnapshot {
   float network_throughput_kbps{NAN};
   std::vector<CompanionStorageDevice> storage_devices;
   std::vector<CompanionNetworkInterface> network_interfaces;
+  std::string tailscale_status;
 };
 
 struct CompanionRemoteDefinition {
@@ -168,6 +169,17 @@ struct CompanionRuntimeSnapshot {
   std::string application_highlight_id;
   bool no_input_device{false};
 };
+
+inline const char *companion_tailscale_status_key(const CompanionRuntimeSnapshot &snapshot) {
+  if (snapshot.connected) {
+    const auto &status = snapshot.system_metrics.tailscale_status;
+    if (status == "connected") return "connected";
+    if (status == "connecting") return "tailscale_connecting";
+    if (status == "disconnected") return "disconnected";
+    if (status == "action_required") return "tailscale_action_required";
+  }
+  return "tailscale_status_unavailable";
+}
 
 inline std::string companion_network_address(const CompanionRuntimeSnapshot &snapshot,
                                               const std::string &key) {

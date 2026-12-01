@@ -390,3 +390,9 @@ obs_already_on_program=Vises allerede i programmet
 obs_transitioning=Skifter
 obs_replay_not_confirmed=Genafspilning ikke bekræftet
 obs_check=Tjek OBS
+
+# Tailscale
+tailscale_status=Tailscale-status
+tailscale_connecting=Opretter forbindelse
+tailscale_action_required=Login eller godkendelse påkrævet
+tailscale_status_unavailable=Status ikke tilgængelig

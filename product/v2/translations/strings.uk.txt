@@ -390,3 +390,9 @@ obs_already_on_program=Уже в ефірі
 obs_transitioning=Триває перехід
 obs_replay_not_confirmed=Збереження повтору не підтверджено
 obs_check=Перевірте OBS
+
+# Tailscale
+tailscale_status=Стан Tailscale
+tailscale_connecting=Підключення
+tailscale_action_required=Потрібен вхід або схвалення
+tailscale_status_unavailable=Стан недоступний
