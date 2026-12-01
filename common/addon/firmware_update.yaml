@@ -150,8 +150,14 @@ script:
           id: firmware_update_complete_pending
           value: 'false'
       - lambda: 'global_preferences->sync();'
-      - script.execute: clock_bar_hide
-      - lvgl.page.show: loading_page
+      # A delayed boot frame can let setup or the cards open while the
+      # notice's timer is still running. Leave the active page in place.
+      - if:
+          condition:
+            lambda: 'return !${wait_for_boot_rotation_frame} || lv_scr_act() == id(loading_page)->obj;'
+          then:
+            - script.execute: clock_bar_hide
+            - lvgl.page.show: loading_page
 
   - id: show_update_failed
     mode: restart

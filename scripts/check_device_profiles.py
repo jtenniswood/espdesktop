@@ -601,6 +601,11 @@ def test_ten_inch_reveals_the_rotated_boot_frame() -> None:
                "lv_refr_now(nullptr);", "id(boot_rotation_frame_ready) = true;",
                "id(gpio_backlight_pwm).set_level(id(boot_backlight_level));")
     assert [gate.index(step) for step in ordered] == sorted(gate.index(step) for step in ordered)
+    update = (ROOT / "common/addon/firmware_update.yaml").read_text(encoding="utf-8")
+    completion = update.split("  - id: show_update_complete_next_boot", 1)[1].split("  - id: show_update_failed", 1)[0]
+    after_delay = completion.split("- delay: 4s", 1)[1]
+    assert after_delay.index("lv_scr_act() == id(loading_page)->obj") < after_delay.index(
+        "- lvgl.page.show: loading_page")
     for suffix in ("", "-v2", "-v3"):
         slug = f"guition-esp32-p4-jc8012p4a1{suffix}"
         device = (ROOT / "devices" / slug / "device/device.yaml").read_text(encoding="utf-8")
