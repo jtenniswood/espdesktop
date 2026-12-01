@@ -112,6 +112,7 @@ export function normalizeSavedConfigStatic(config: CardConfig): boolean {
     const savedOptions = String(config.options || "").split(",");
     const normalizedOptions: string[] = [];
     { const token = savedOptions.find(part => part.startsWith("computer=")); if (token) normalizedOptions.push(token); }
+    { const token = savedOptions.find(part => part.startsWith("hold_action=")); if (token) normalizedOptions.push(token); }
     config.options = normalizedOptions.join(",");
     return true;
   }

@@ -1860,6 +1860,18 @@ inline bool invoke_companion_action(const std::string &action_id,
   return runtime.action_sender(action_id, request_id, folder_open_behavior, {});
 }
 
+// Firmware-owned action outside the user-facing catalogue. The Windows
+// Companion validates the id and only ends a call when Teams is its mic source.
+inline bool companion_end_active_call(const std::string &computer_id = "") {
+  auto *found = companion_runtime_for_command(computer_id);
+  if (!found) return false;
+  auto &runtime = *found;
+  if (!runtime.connected() || !runtime.action_sender) return false;
+  if (!computer_id.empty()) companion_set_active_computer(computer_id);
+  const auto request = "endcall-" + std::to_string(companion_next_request_number());
+  return runtime.action_sender("teams.call.end", request, "new_window", {});
+}
+
 inline std::string companion_shortcut_preset_app(const std::string &preset) {
   const auto separator = preset.rfind(':');
   if (separator == std::string::npos) return {};
