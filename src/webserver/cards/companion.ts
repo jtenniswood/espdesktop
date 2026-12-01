@@ -1220,9 +1220,9 @@ export function registerCompanionCardTypes(
                             if (network.id === selectedId) select.options[1]!.textContent = network.label;
                             else select.add(new Option(network.label, network.id));
                         }
-                        status.textContent = networks.length ? "Shows the selected device’s IPv4 address." :
-                            "Connect the companion app and enable Stats sharing to load network devices.";
-                    }).catch(() => { status.textContent = "Network devices unavailable. Connect the companion app and enable Stats sharing."; });
+                        status.textContent = networks.length ? "Shows the selected network interface’s IP address." :
+                            "No network devices reported by the paired computer.";
+                    }).catch(() => { status.textContent = "Network devices unavailable. Check the Companion connection."; });
                     return;
                 }
                 const description = helpers.toggleRow("Show capacity label", helpers.idPrefix + "stat-labels", companionMetricDescriptionEnabled(card));
@@ -2498,6 +2498,7 @@ export function registerCompanionCardTypes(
         ["companion_obs_replay", "Replay Buffer", "obs_replay"],
         ["companion_obs_output", "Output Controls", "obs_output"],
         ["companion_apple_shortcut", "Run a shortcut", "apple_shortcut"],
+        ["companion_stats", "Stats", "stats"],
     ];
     companionPickerDefinitions.forEach(function (definition) {
         const key = definition[0];
