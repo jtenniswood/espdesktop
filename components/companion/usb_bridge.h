@@ -26,8 +26,8 @@ class CompanionUSBBridge {
 #ifdef USE_COMPANION_USB_JTAG
   CompanionUSBBridge() = default;
 #endif
-  bool setup();
-  void loop(uint16_t port, uint32_t now);
+  bool setup(uint16_t port);
+  void loop(uint32_t now);
 
  private:
   enum Frame : uint8_t { OPEN = 1, DATA = 2, CLOSE = 3 };
@@ -41,10 +41,12 @@ class CompanionUSBBridge {
   void receive_frame_(uint16_t port, uint32_t now);
   void queue_frame_(Frame kind, const uint8_t *data = nullptr, size_t length = 0);
   void close_(bool notify_peer);
+  void forward_(uint32_t now);
 
 #ifdef USE_COMPANION_USB_UART
   uart::UARTComponent *const uart_{nullptr};
 #endif
+  uint16_t port_{0};
   std::array<uint8_t, 512> serial_input_{};
   size_t serial_offset_{0};
   size_t serial_size_{0};

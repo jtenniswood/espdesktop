@@ -185,7 +185,7 @@ void CompanionService::setup() {
     return;
   }
 #ifdef USE_COMPANION_USB
-  if (this->usb_bridge_ && !this->usb_bridge_->setup()) {
+  if (this->usb_bridge_ && !this->usb_bridge_->setup(this->port_)) {
     this->usb_bridge_.reset();
     ESP_LOGE(TAG, "Could not start Companion USB serial");
   }
@@ -204,7 +204,7 @@ void CompanionService::loop() {
   const uint32_t now = millis();
 #ifdef USE_COMPANION_USB
   if (this->usb_bridge_) {
-    this->usb_bridge_->loop(this->port_, now);
+    this->usb_bridge_->loop(now);
     this->usb_editor_.update_wifi();
   }
 #endif

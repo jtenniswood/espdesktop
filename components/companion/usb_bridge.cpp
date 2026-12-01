@@ -11,6 +11,11 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#ifdef USE_COMPANION_USB_UART
+#include "esphome/core/hal.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#endif
 #ifdef USE_COMPANION_USB_JTAG
 #include <driver/usb_serial_jtag.h>
 #endif
@@ -36,9 +41,20 @@ bool is_usb_socket(int fd) {
   return false;
 }
 
-bool CompanionUSBBridge::setup() {
+bool CompanionUSBBridge::setup(uint16_t port) {
+  this->port_ = port;
 #ifdef USE_COMPANION_USB_UART
-  if (this->uart_) return true;
+  if (this->uart_) {
+    // Keep draining the UART while the display loop is busy drawing icons.
+    // At 460800 baud, a stalled relay can fill the receive buffer in under half a second.
+    return xTaskCreate([](void *context) {
+      auto *bridge = static_cast<CompanionUSBBridge *>(context);
+      while (true) {
+        bridge->forward_(millis());
+        vTaskDelay(1);
+      }
+    }, "companion_uart", 4096, this, 2, nullptr) == pdPASS;
+  }
 #endif
 #ifdef USE_COMPANION_USB_JTAG
   usb_serial_jtag_driver_config_t config{.tx_buffer_size = 4096, .rx_buffer_size = 16384};
@@ -157,7 +173,14 @@ void CompanionUSBBridge::receive_byte_(uint8_t byte, uint16_t port, uint32_t now
   this->input_[this->input_size_++] = byte;
 }
 
-void CompanionUSBBridge::loop(uint16_t port, uint32_t now) {
+void CompanionUSBBridge::loop(uint32_t now) {
+#ifdef USE_COMPANION_USB_UART
+  if (this->uart_) return;
+#endif
+  this->forward_(now);
+}
+
+void CompanionUSBBridge::forward_(uint32_t now) {
   // The Mac's WebSocket heartbeat supplies input every 15 seconds. Let the
   // panel recover even when pulling USB prevents the host from sending CLOSE.
   if (this->socket_ >= 0 && now - this->last_input_ >= 40000) this->close_(true);
@@ -168,7 +191,7 @@ void CompanionUSBBridge::loop(uint16_t port, uint32_t now) {
       this->serial_size_ = this->read_serial_(this->serial_input_.data(), this->serial_input_.size());
       if (this->serial_size_ == 0) break;
     }
-    this->receive_byte_(this->serial_input_[this->serial_offset_++], port, now);
+    this->receive_byte_(this->serial_input_[this->serial_offset_++], this->port_, now);
   }
 
   if (this->write_size_ != 0) {
