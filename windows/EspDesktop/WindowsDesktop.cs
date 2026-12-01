@@ -241,9 +241,9 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
 
     private async Task<string> ActivateApplication(StartApp app, CancellationToken token)
     {
-        if (IsActive(app)) return "activated";
+        if (settings.ReuseOpenApps && IsActive(app)) return "activated";
 
-        var window = FindApplicationWindow(app);
+        var window = settings.ReuseOpenApps ? FindApplicationWindow(app) : 0;
         token.ThrowIfCancellationRequested();
         if (SessionState.Locked) return "not_allowed";
         if (window != 0)
