@@ -44,7 +44,9 @@ When older stable firmware is available for your display, open **System → Firm
 
 ## Compatibility Notes
 
-Firmware updates preserve the panel's existing cards, subpages, colours, brightness, clock, screensaver, and backup settings. The setup page still reads the same saved card string format after an update, so existing cards do not need to be recreated.
+Firmware updates preserve the panel's existing cards, subpages, colours, brightness, clock, and backup settings. The setup page still reads the same saved card string format after an update, so existing cards do not need to be recreated.
+
+When upgrading from the older screensaver, the new lock and disconnect delays start at 30 seconds for dimming and 1 minute for screen off. Screen Saver uses your saved single dimmed brightness level. [Screen Saver](/features/screensaver#updating-from-an-older-screensaver)
 
 Backup imports remain compatible across firmware updates. If you move a backup between different panel sizes, the import may rearrange cards to fit the new screen while keeping supported cards and subpages intact.
 

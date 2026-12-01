@@ -5,16 +5,29 @@ description: Set when your EspDesktop panel dims and turns off after your comput
 
 # Screen Saver
 
-Open **Screen > Sleep & Schedule > Screen Saver** in the [panel settings](/settings/screen#sleep-schedule). When your paired computer locks or the companion app disconnects, both delays start together.
+Pair the EspDesktop companion app with your panel, then open **Screen > Sleep & Schedule > Screen Saver** in the panel’s web settings. [Screen settings](/settings/screen#sleep-schedule)
 
-- **Dim screen after** defaults to **30 seconds**.
-- **Turn screen off after** defaults to **1 minute**.
+## Set the delays
 
-Choose **Never** to skip either action. If the screen-off delay comes first, the panel goes straight to off. **Dimmed Screen Brightness** sets the same level at any time of day.
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| **Dim screen after** | 30 seconds | How long the panel waits before dimming. |
+| **Turn screen off after** | 1 minute | How long the panel waits before turning off the backlight. |
+| **Dimmed Screen Brightness** | 10% | The brightness while dimmed, at any time of day. |
 
-Unlocking or reconnecting an unlocked computer restores the panel. A tap on the panel wakes the display and restarts the delays if the computer is still locked or disconnected. The panel controls stay locked until the companion app reports that the computer is unlocked.
+Both delays count from the moment the panel detects that the computer is locked or the companion app has disconnected. With the defaults, the panel dims at 30 seconds and goes dark at 1 minute, measured from the same event. Choose **Never** in either dropdown to skip that action. For a dimmed screen that stays on, set **Turn screen off after** to **Never**.
 
-On a panel without a paired computer, these delays do not run. After an upgrade, the new delays start with their defaults and use your saved dimmed brightness. The [Night Schedule](/features/screen-schedule) takes priority during its configured hours and also offers a clock with an optional date.
+## Wake the panel
+
+Unlock the computer or reconnect the companion app while the computer is unlocked. You can also tap the panel once to wake it. If the computer is still locked or the app is still disconnected, both delays start again. The panel’s controls stay locked after a computer lock until the companion app reports an unlock.
+
+## If the panel dims or wakes at an unexpected time
+
+Check that the panel is paired and that the companion app is connected before testing with a computer lock. If the app loses its network connection, the delays start once the panel detects the disconnect. During scheduled hours, Night Schedule controls the display. Its own **Dimmed Screen Brightness** setting applies when you select **Screen Dimmed** there. [Night Schedule](/features/screen-schedule)
+
+## Updating from an older screensaver
+
+The previous idle timer and action choices are replaced by the lock and disconnect delays. The new delays start at their defaults and the slider uses your saved single dimmed brightness level. If you used the full-screen clock, choose **Clock** under **Night Schedule** and enable **Show date** if wanted.
 
 ### Home Assistant wake {#wake-from-home-assistant}
 
