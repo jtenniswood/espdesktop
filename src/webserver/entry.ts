@@ -386,6 +386,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       state.nativeHasNestedPages = panelPageDocumentDepth(document) > 1;
       state.nativePanelDocument = { ...document, buttons: { ...document.buttons }, subpages: { ...document.subpages }, settings: { ...document.settings } };
       runtime.els.syncAppSubpageMode?.();
+      runtime.els.syncCompanionScreenSleep?.();
     },
   }, dom.fetch);
   const configurationPersistence = createConfigPersistenceFeature(nativePanelConfig, runtime, layout, entityState, shell);
@@ -956,7 +957,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
   });
   settingsPage = createSettingsPageFeature(
     configurationCodec, runtime, core, layout, environment, screenScheduleState,
-    screensaverTimeout, screenRotation, appearance, clockBarState, entityState,
+    screenRotation, appearance, clockBarState, entityState,
     shell, requestApi, statusPreview, schedulePostApi,
     clockBarPostApi, fields, settingsHelpers, scheduleSection,
     systemSection, preview, connectorsPage, () => firstRunSetup.open(),

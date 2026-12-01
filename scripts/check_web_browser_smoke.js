@@ -1569,44 +1569,19 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
   const screensaverCard = page
     .locator("#sp-settings .card")
     .filter({
-      has: page.locator(".card-header h3", { hasText: /^Screensaver$/ }),
+      has: page.locator(".card-header h3", { hasText: /^Companion Screen Sleep$/ }),
     })
     .first();
   assert(await brightnessCard.isVisible(), `${label}: backlight settings should render`);
   await brightnessCard.locator(".card-header").click();
   assert(await screensaverCard.isVisible(), `${label}: screensaver settings should render`);
   await screensaverCard.locator(".card-header").click();
-  await screensaverCard.getByRole("button", { name: "Timer", exact: true }).click();
-  const dimmedAction = screensaverCard.locator("#sp-set-clock-mode");
-  const clockOverlayToggle = screensaverCard.locator("#sp-set-ss-clock-overlay");
-  const clockOverlayRow = clockOverlayToggle.locator("..").locator("..");
-  assert.strictEqual(await dimmedAction.locator('option[value="camera"]').count(), 0,
-    `${label}: older firmware without camera entities does not offer Camera`);
-  assert.strictEqual(await clockOverlayRow.isVisible(), false,
-    `${label}: older firmware without the overlay entity hides Display Clock`);
-  await page.evaluate(() => window.__seedEspState([
-    { id: "text-screen_saver__camera_entity", state: "" },
-    { id: "switch-screen_saver__clock_overlay", state: "OFF", value: false },
-  ]));
-  const dateToggle = screensaverCard.locator("#sp-set-clock-date");
-  const dateRow = dateToggle.locator("..").locator("..");
-  await dimmedAction.selectOption("clock");
-  assert.strictEqual(await dateRow.isVisible(), false,
-    `${label}: old firmware hides the date toggle`);
-  await page.evaluate(() => window.__seedEspState([
-    { id: "switch-screen_saver__show_date", state: "OFF", value: false },
-  ]));
-  await dateRow.waitFor({ state: "visible", timeout: 10000 });
-  assert(await dateRow.isVisible(), `${label}: clock screensaver offers Show date`);
-  assert.strictEqual(await dateToggle.isChecked(), false, `${label}: date defaults off`);
-  await screensaverCard.locator('label[for="sp-set-clock-date"]').click();
-  await page.evaluate(() => window.__seedEspState([
-    { id: "switch-clock_screensaver_show_date", state: "ON", value: true },
-  ]));
-  assert(await dateToggle.isChecked(), `${label}: date state aliases synchronize`);
-  assert.strictEqual(await screensaverCard.getByRole("button", { name: "Home Assistant", exact: true }).count(), 0,
-    `${label}: retired screensaver mode is absent`);
-  await dimmedAction.selectOption("dim");
+  assert.strictEqual(await screensaverCard.getByLabel("Dim screen after", { exact: true }).inputValue(), "30",
+    `${label}: companion screen dim defaults to 30 seconds`);
+  assert.strictEqual(await screensaverCard.getByLabel("Turn screen off after", { exact: true }).inputValue(), "60",
+    `${label}: companion screen off defaults to one minute`);
+  assert.strictEqual(await screensaverCard.getByRole("button", { name: "Timer", exact: true }).count(), 0,
+    `${label}: retired timer mode is absent`);
   const manualDimmedBrightness = screensaverCard.locator("#sp-set-dimmed-brightness");
   const daytimeDimmedBrightness = screensaverCard.locator("#sp-set-daytime-dimmed-brightness");
   const nighttimeDimmedBrightness = screensaverCard.locator("#sp-set-nighttime-dimmed-brightness");
@@ -7036,7 +7011,7 @@ async function assertScreensaverPinRemoval(browser) {
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await page.evaluate(events => window.__seedEspState(events), seededEvents());
     await page.getByRole("tab", { name: "Screen" }).click();
-    await page.locator("#sp-settings .card-header").getByText("Screensaver", { exact: true }).waitFor();
+    await page.locator("#sp-settings .card-header").getByText("Companion Screen Sleep", { exact: true }).waitFor();
     assert.strictEqual(await page.getByText("Pin Protection", { exact: true }).count(), 0);
     assert.strictEqual(await page.locator("#sp-set-screensaver-pin").count(), 0);
     assert.strictEqual(pin.posts.length, 0, "opening settings leaves old firmware untouched");
@@ -7522,98 +7497,54 @@ async function assertS3ForecastEditorLayout(browser) {
   } finally { await context.close(); }
 }
 
-async function assertCameraScreensaverDimming(browser, testCase) {
+async function assertCompanionScreenSleep(browser, testCase) {
   const context = await browser.newContext({ viewport: testCase.viewport });
   const nativeState = nativeConfigState(testCase.slug);
-  await installRoutes(context, testCase.slug, { nativeState, homeAssistantSupport: true, connectorsStatus: { onboarding_complete: true, home_assistant: { available: true, configured: true, connected: true, actions_confirmed: true }, mac_companion: { available: false, configured: false, paired: false, connected: false } } });
+  await installRoutes(context, testCase.slug, { nativeState });
   const page = await context.newPage();
-  const posts = [], errors = [];
+  const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  page.on("request", request => {
-    if (request.method() === "POST" && new URL(request.url()).hostname === "espdesktop.test") posts.push(postRecord(request.url()));
-  });
   await installFakeEventSource(page);
-  try {
+  const openSleepSettings = async () => {
     await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#sp-app");
-    await seedNativeDocument(page, nativeState);
     await page.evaluate(events => window.__seedEspState(events), seededEvents());
     await page.getByRole("tab", { name: "Screen", exact: true }).click();
-    const card = page.locator("#sp-settings .card").filter({ has: page.locator(".card-header h3", { hasText: /^Screensaver$/ }) }).first();
-    await card.locator(".card-header").click();
-    await card.getByRole("button", { name: "Timer", exact: true }).click();
-    await page.evaluate(() => window.__seedEspState([
-      { id: "text-screen_saver__camera_entity", state: "image.garden" },
-      { id: "switch-screen_saver__clock_overlay", state: "ON", value: true },
-    ]));
-    const action = card.locator("#sp-set-clock-mode");
-    const timer = card.locator("#sp-set-screensaver-camera-dimming");
-    const sensor = card.locator("#sp-set-sensor-screensaver-camera-dimming");
-    const exportBackup = async () => {
-      await openBackupControls(page);
-      const downloadPromise = page.waitForEvent("download");
-      await page.getByRole("button", { name: "Export", exact: true }).click();
-      return JSON.parse(fs.readFileSync(await (await downloadPromise).path(), "utf8"));
-    };
-    if (!await action.locator('option[value="camera"]').count()) {
-      assert.strictEqual(await timer.isVisible(), false, "unsupported displays hide camera dimming");
-      return;
-    }
-    await action.selectOption("camera");
-    assert.strictEqual(await timer.isVisible(), false, "older camera firmware hides dimming");
-    const oldFirmwareBackup = await exportBackup();
-    assert.strictEqual(Object.hasOwn(oldFirmwareBackup.settings, "screensaver_camera_dimming"), false,
-      "backups from unsupported firmware omit the uninitialized dimming setting");
-    await page.getByRole("tab", { name: "Screen", exact: true }).click();
-    await page.evaluate(() => window.__seedEspState([{ id: "number-screen_saver__camera_dimming", state: "unknown" }]));
-    assert.strictEqual(await timer.isVisible(), false, "unknown state cannot enable unsupported dimming");
-    await page.evaluate(() => window.__seedEspState([{ id: "number-screen_saver__camera_dimming", state: "0 %", value: "0" }]));
-    await timer.waitFor({ state: "visible" });
-    assert.strictEqual(await timer.inputValue(), "0", "raw zero is accepted");
-    assert.strictEqual((await exportBackup()).settings.screensaver_camera_dimming, 0,
-      "backups retain a supported zero-percent dimming value");
-    await page.getByRole("tab", { name: "Screen", exact: true }).click();
-    assert.strictEqual(await timer.getAttribute("min"), "0");
-    assert.strictEqual(await timer.getAttribute("max"), "100");
-    assert.strictEqual(await timer.getAttribute("step"), "1");
-    assert.strictEqual(await card.getByLabel("Background Dimming", { exact: true }).first().getAttribute("id"), await timer.getAttribute("id"));
-    const set = async (slider, value) => {
-      const start = posts.length;
-      await slider.fill(String(value));
-      await slider.dispatchEvent("change");
-      await waitForPost(posts, { domain: "number", name: "screen_saver__camera_dimming", action: "set", value: String(value) }, "camera dimming saves", start);
-    };
-    await set(timer, 50);
-    await card.getByRole("button", { name: "Home Assistant", exact: true }).click();
-    assert.strictEqual(await sensor.inputValue(), "50", "Sensor shares Timer dimming without a server echo");
-    await set(sensor, 100);
-    await card.getByRole("button", { name: "Timer", exact: true }).click();
-    assert.strictEqual(await timer.inputValue(), "100", "Timer shares Sensor dimming");
-    await set(timer, 0);
-    await page.evaluate(() => window.__seedEspState([{ id: "number-screensaver_camera_dimming", state: "25 %" }]));
-    assert.strictEqual(await timer.inputValue(), "25", "formatted percentages and entity aliases are supported");
-    await page.evaluate(() => window.__seedEspState([{ id: "number-screen_saver__camera_dimming", state: "unavailable" }]));
-    assert.strictEqual(await timer.inputValue(), "25", "invalid events retain the last valid dimming");
-    assert.strictEqual(await card.locator("#sp-set-ss-clock-overlay").isChecked(), true, "dimming preserves the clock overlay");
-    await action.selectOption("clock");
-    assert.strictEqual(await timer.isVisible(), false, "other screensaver modes hide camera dimming");
-    await action.selectOption("camera");
-    const backup = await exportBackup();
-    assert.strictEqual(backup.settings.screensaver_camera_dimming, 25, "backup exports camera dimming");
-    backup.settings.screensaver_camera_dimming = 65;
-    const beforeRestore = posts.length;
-    await importBackup(page, backup, `camera-dimming-${testCase.slug}`);
-    await page.waitForSelector(".sp-banner.sp-success", { timeout: 15000 });
-    await waitForPost(posts, { domain: "number", name: "screen_saver__camera_dimming", action: "set", value: "65" }, "backup restores camera dimming", beforeRestore);
-    assert.strictEqual(await timer.inputValue(), "65");
-    const beforeLegacy = posts.length;
-    await page.locator(".sp-banner").evaluate(node => { node.className = "sp-banner"; });
-    await importBackup(page, oldFirmwareBackup, `camera-dimming-legacy-${testCase.slug}`);
-    await page.waitForSelector(".sp-banner.sp-success", { timeout: 15000 });
-    assert.strictEqual(await timer.inputValue(), "65", "older backups preserve the current dimming");
-    assert.strictEqual(posts.slice(beforeLegacy).some(post => post.name === "screen_saver__camera_dimming"), false, "older backups do not post a default dimming");
+    await page.getByText("Companion Screen Sleep", { exact: true }).click();
+  };
+  try {
+    await openSleepSettings();
+    const dim = page.getByLabel("Dim screen after", { exact: true });
+    const off = page.getByLabel("Turn screen off after", { exact: true });
+    await page.waitForFunction(() => !document.getElementById("sp-set-companion-dim-delay")?.disabled);
+    assert.strictEqual(await dim.inputValue(), "30");
+    assert.strictEqual(await off.inputValue(), "60");
+    await dim.selectOption("120");
+    await waitForNativeState(nativeState, () => nativeState.document.settings.companion_screen_dim_delay === "120",
+      "companion dim delay is saved");
+    await off.selectOption({ label: "Never" });
+    await waitForNativeState(nativeState, () => nativeState.document.settings.companion_screen_off_delay === "0",
+      "companion off delay is saved independently");
+    await openSleepSettings();
+    await page.waitForFunction(() => document.getElementById("sp-set-companion-off-delay")?.value === "0");
+    assert.strictEqual(await dim.inputValue(), "120");
+
+    const schedule = page.locator("#sp-settings .card").filter({ has: page.getByRole("heading", { name: "Night Schedule", exact: true }) });
+    await schedule.locator(".card-header").click();
+    await schedule.getByRole("button", { name: "Time", exact: true }).click();
+    await schedule.getByLabel("At Night Time").selectOption("clock");
+    const date = schedule.getByLabel("Show date", { exact: true });
+    const dateRow = schedule.locator(".sp-toggle-row").filter({ has: date });
+    assert.strictEqual(await dateRow.isVisible(), false);
+    await page.evaluate(() => window.__seedEspState([{ id: "switch-screen_saver__show_date", state: "OFF", value: false }]));
+    await dateRow.waitFor({ state: "visible" });
+    assert.strictEqual(await date.isChecked(), false);
+    await page.evaluate(() => window.__seedEspState([{ id: "switch-clock_screensaver_show_date", state: "ON", value: true }]));
+    assert.strictEqual(await date.isChecked(), true);
     assert.deepStrictEqual(errors, []);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 }
 
 async function assertFixedAppIconControls(browser, testCase) {
@@ -9585,6 +9516,11 @@ async function assertFirstRunSetup(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
+      for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
+      console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);
+      return;
+    }
     if (process.env.ESPDESKTOP_APP_SUBPAGE_OPENING_ONLY === "1") {
       await assertAppSubpageOpeningPreference(browser);
       return;
@@ -9758,11 +9694,6 @@ async function assertFirstRunSetup(browser, testCase) {
     await assertWindSensorEditor(browser);
     if (process.env.ESPDESKTOP_WIND_ONLY === "1") return;
     if (process.env.ESPDESKTOP_RAINFALL_ONLY === "1") { await assertRainfallEditor(browser); return; }
-    if (process.env.ESPDESKTOP_CAMERA_DIMMING_ONLY === "1") {
-      for (const testCase of ACTIVE_CASES) await assertCameraScreensaverDimming(browser, testCase);
-      console.log(`Camera dimming browser checks passed for ${ACTIVE_CASES.length} layouts.`);
-      return;
-    }
     if (process.env.ESPDESKTOP_SUBPAGE_BACK_ONLY === "1" || process.env.ESPDESKTOP_CARD_NAMES_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) {
         const nativeState = nativeConfigState(testCase.slug);
@@ -9838,7 +9769,7 @@ async function assertFirstRunSetup(browser, testCase) {
     await assertResetControls(browser);
     for (const testCase of ACTIVE_CASES) {
       console.log(`Checking browser journeys: ${testCase.name}`);
-      await assertCameraScreensaverDimming(browser, testCase);
+      await assertCompanionScreenSleep(browser, testCase);
       if (!acceptanceOnly) {
         await runCase(browser, testCase);
       }

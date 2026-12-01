@@ -29,9 +29,9 @@ export interface SettingsPageHelpersControllers {
     readonly clockBar: Pick<ClockBarFeature, "syncUi">;
     readonly entityState: Pick<EntityStateFeature, "entityInput" | "entityName">;
     readonly shell: Pick<ControlsShellFeature, "isConfigLocked" | "switchTab">;
-    readonly requestApi: Pick<ApplicationApiFeature, "postScreensaverAction" | "postScreensaverDimmedBrightness" | "postScreensaverDimmedBrightnessDay" | "postScreensaverDimmedBrightnessNight" | "postSwitch">;
+    readonly requestApi: Pick<ApplicationApiFeature, "postScreensaverDimmedBrightness" | "postScreensaverDimmedBrightnessDay" | "postScreensaverDimmedBrightnessNight" | "postSwitch">;
     readonly statusPreview: Pick<AppStatusPreviewFeature, "syncInput">;
-    readonly clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBrightnessDay" | "postClockBrightnessNight" | "postClockScreensaver" | "postClockDate">;
+    readonly clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockDate">;
     readonly fields: Pick<ControlsFieldsFeature, "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "toggleRow">;
 }
 
@@ -44,8 +44,8 @@ export interface SettingsPageHelpersFeature {
     disclosureBadge(...args: any[]): any;
     inlineDisclosure(...args: any[]): any;
     syncClockScreensaverControls(...args: any[]): any;
-    syncOptionalClockBrightness(...args: any[]): any;
-    createScreensaverThenControls(...args: any[]): any;
+    createCompanionDimBrightnessControls(): HTMLElement;
+    createScheduleClockDateToggle(): HTMLElement;
     createHourSelect(...args: any[]): any;
     createTimeInput(...args: any[]): any;
     createEntityToggleSection(...args: any[]): any;
@@ -65,14 +65,10 @@ export function createSettingsPageHelpersFeature(
     const { syncInput } = controllers.statusPreview;
     const { condField, createRangeSlider, fieldLabel, makeCollapsibleCard, toggleRow } = controllers.fields;
     const {
-        postClockBrightnessDay,
-        postClockBrightnessNight,
-        postClockScreensaver,
         postClockDate,
 
     } = controllers.clockBarPostApi;
     const {
-        postScreensaverAction,
         postScreensaverDimmedBrightness,
         postScreensaverDimmedBrightnessDay,
         postScreensaverDimmedBrightnessNight,
@@ -127,141 +123,27 @@ export function createSettingsPageHelpersFeature(
     }
     // ── Settings sync helpers ───────────────────────────────────────────
     function syncClockScreensaverControls(this: any) {
-        var controlState: any = _screensaverController.uiState(screensaverState());
-        var mode: any = controlState.mode;
-        var clockDisplay: any = controlState.clockVisible ? "" : "none";
-        var dimDisplay: any = controlState.dimVisible ? "" : "none";
-        var automaticBrightness: any = normalizeBrightnessMode(state.brightnessMode) !== "manual";
-        state.clockScreensaverOn = mode === "clock";
         syncClockBarUi();
-        for (const toggle of [els.setClockDateToggle, els.setSensorClockDateToggle, els.setCompanionClockDateToggle]) {
-            if (!toggle) continue;
-            toggle.checked = state.clockDateOn;
-            toggle.closest(".sp-toggle-row").style.display = state.clockDateSupported ? "" : "none";
+        if (els.setClockDateToggle) {
+            els.setClockDateToggle.checked = state.clockDateOn;
+            els.setClockDateToggle.closest(".sp-toggle-row").style.display = state.clockDateSupported ? "" : "none";
         }
-        if (els.setClockSelect)
-            els.setClockSelect.value = mode;
-        if (els.setSensorClockSelect)
-            els.setSensorClockSelect.value = mode;
-        if (els.setCompanionClockSelect)
-            els.setCompanionClockSelect.value = mode;
-        syncOptionalClockBrightness(els.setClockBrightnessField, els.setDimBrightnessField || els.setClockField, clockDisplay);
-        syncOptionalClockBrightness(els.setSensorClockBrightnessField, els.setSensorDimBrightnessField || els.setSensorClockField, clockDisplay);
-        syncOptionalClockBrightness(els.setCompanionClockBrightnessField, els.setCompanionDimBrightnessField || els.setCompanionClockField, clockDisplay);
-        syncOptionalClockBrightness(els.setDimBrightnessField, els.setClockField, dimDisplay);
-        syncOptionalClockBrightness(els.setSensorDimBrightnessField, els.setSensorClockField, dimDisplay);
-        syncOptionalClockBrightness(els.setCompanionDimBrightnessField, els.setCompanionClockField, dimDisplay);
-        if (els.setManualDimBrightnessField)
-            els.setManualDimBrightnessField.style.display = automaticBrightness ? "none" : "";
-        if (els.setAutomaticDimBrightnessField)
-            els.setAutomaticDimBrightnessField.style.display = automaticBrightness ? "" : "none";
-        if (els.setSensorManualDimBrightnessField)
-            els.setSensorManualDimBrightnessField.style.display = automaticBrightness ? "none" : "";
-        if (els.setSensorAutomaticDimBrightnessField)
-            els.setSensorAutomaticDimBrightnessField.style.display = automaticBrightness ? "" : "none";
-        if (els.setCompanionManualDimBrightnessField)
-            els.setCompanionManualDimBrightnessField.style.display = automaticBrightness ? "none" : "";
-        if (els.setCompanionAutomaticDimBrightnessField)
-            els.setCompanionAutomaticDimBrightnessField.style.display = automaticBrightness ? "" : "none";
-        if (els.setDimBrightness) {
-            els.setDimBrightness.value = state.screensaverDimmedBrightness;
-            els.setDimBrightnessVal.textContent = controlState.dimBrightnessLabel;
-        }
-        if (els.setSensorDimBrightness) {
-            els.setSensorDimBrightness.value = state.screensaverDimmedBrightness;
-            els.setSensorDimBrightnessVal.textContent = controlState.dimBrightnessLabel;
-        }
-        if (els.setCompanionDimBrightness) {
-            els.setCompanionDimBrightness.value = state.screensaverDimmedBrightness;
-            els.setCompanionDimBrightnessVal.textContent = controlState.dimBrightnessLabel;
-        }
-        if (els.setDimBrightnessDay) {
-            els.setDimBrightnessDay.value = state.screensaverDimmedBrightnessDay;
-            els.setDimBrightnessDayVal.textContent = controlState.dimBrightnessDayLabel;
-        }
-        if (els.setDimBrightnessNight) {
-            els.setDimBrightnessNight.value = state.screensaverDimmedBrightnessNight;
-            els.setDimBrightnessNightVal.textContent = controlState.dimBrightnessNightLabel;
-        }
-        if (els.setSensorDimBrightnessDay) {
-            els.setSensorDimBrightnessDay.value = state.screensaverDimmedBrightnessDay;
-            els.setSensorDimBrightnessDayVal.textContent = controlState.dimBrightnessDayLabel;
-        }
-        if (els.setCompanionDimBrightnessDay) {
-            els.setCompanionDimBrightnessDay.value = state.screensaverDimmedBrightnessDay;
-            els.setCompanionDimBrightnessDayVal.textContent = controlState.dimBrightnessDayLabel;
-        }
-        if (els.setSensorDimBrightnessNight) {
-            els.setSensorDimBrightnessNight.value = state.screensaverDimmedBrightnessNight;
-            els.setSensorDimBrightnessNightVal.textContent = controlState.dimBrightnessNightLabel;
-        }
-        if (els.setCompanionDimBrightnessNight) {
-            els.setCompanionDimBrightnessNight.value = state.screensaverDimmedBrightnessNight;
-            els.setCompanionDimBrightnessNightVal.textContent = controlState.dimBrightnessNightLabel;
-        }
-        if (els.setClockBrightnessDay) {
-            els.setClockBrightnessDay.value = state.clockBrightnessDay;
-            els.setClockBrightnessDayVal.textContent = controlState.dayBrightnessLabel;
-        }
-        if (els.setClockBrightnessNight) {
-            els.setClockBrightnessNight.value = state.clockBrightnessNight;
-            els.setClockBrightnessNightVal.textContent = controlState.nightBrightnessLabel;
-        }
-        if (els.setSensorClockBrightnessDay) {
-            els.setSensorClockBrightnessDay.value = state.clockBrightnessDay;
-            els.setSensorClockBrightnessDayVal.textContent = controlState.dayBrightnessLabel;
-        }
-        if (els.setCompanionClockBrightnessDay) {
-            els.setCompanionClockBrightnessDay.value = state.clockBrightnessDay;
-            els.setCompanionClockBrightnessDayVal.textContent = controlState.dayBrightnessLabel;
-        }
-        if (els.setSensorClockBrightnessNight) {
-            els.setSensorClockBrightnessNight.value = state.clockBrightnessNight;
-            els.setSensorClockBrightnessNightVal.textContent = controlState.nightBrightnessLabel;
-        }
-        if (els.setCompanionClockBrightnessNight) {
-            els.setCompanionClockBrightnessNight.value = state.clockBrightnessNight;
-            els.setCompanionClockBrightnessNightVal.textContent = controlState.nightBrightnessLabel;
-        }
+        if (!els.setManualDimBrightnessField) return;
+
+        const automaticBrightness = normalizeBrightnessMode(state.brightnessMode) !== "manual";
+        els.setManualDimBrightnessField.style.display = automaticBrightness ? "none" : "";
+        els.setAutomaticDimBrightnessField.style.display = automaticBrightness ? "" : "none";
+        const controls = _screensaverController.uiState(screensaverState());
+        els.setDimBrightness.value = state.screensaverDimmedBrightness;
+        els.setDimBrightnessVal.textContent = controls.dimBrightnessLabel;
+        els.setDimBrightnessDay.value = state.screensaverDimmedBrightnessDay;
+        els.setDimBrightnessDayVal.textContent = controls.dimBrightnessDayLabel;
+        els.setDimBrightnessNight.value = state.screensaverDimmedBrightnessNight;
+        els.setDimBrightnessNightVal.textContent = controls.dimBrightnessNightLabel;
     }
-    function syncOptionalClockBrightness(this: any, field?: any, previousField?: any, display?: any) {
-        if (field)
-            field.style.display = display;
-        if (previousField)
-            previousField.style.marginBottom = display === "none" ? "20px" : "";
-    }
-    function createScreensaverThenControls(this: any, selectId?: any, actionLabel: string = "Then") {
-        var fieldPrefix: any = selectId === "sp-set-sensor-clock-mode"
-            ? "sp-set-sensor-"
-            : selectId === "sp-set-companion-clock-mode"
-                ? "sp-set-companion-"
-                : "sp-set-";
-        var clockField: any = document.createElement("div");
-        clockField.className = "sp-field";
-        clockField.appendChild(fieldLabel(actionLabel, selectId));
-        var clockSelect: any = document.createElement("select");
-        clockSelect.className = "sp-select";
-        clockSelect.id = selectId;
-        [
-            { value: "off", label: "Display Off" },
-            { value: "dim", label: "Screen Dimmed" },
-            { value: "clock", label: "Clock" },
-        ].forEach(function (this: any, opt?: any) {
-            var o: any = document.createElement("option");
-            o.value = opt.value;
-            o.textContent = opt.label;
-            clockSelect.appendChild(o);
-        });
-        clockSelect.value = _screensaverController.uiState(screensaverState()).mode;
-        clockSelect.addEventListener("change", function (this: any) {
-            applyScreensaverState(_screensaverController.setAction(screensaverState(), this.value));
-            syncClockScreensaverControls();
-            postScreensaverAction(state.screensaverAction);
-            postClockScreensaver(state.clockScreensaverOn);
-        });
-        clockField.appendChild(clockSelect);
-        var dimBrightnessField: any = document.createElement("div");
-        dimBrightnessField.style.display = _screensaverController.uiState(screensaverState()).dimVisible ? "" : "none";
+    function createCompanionDimBrightnessControls() {
+        const dimBrightnessField = document.createElement("div");
+        const fieldPrefix = "sp-set-";
         var manualDimBrightnessField: any = document.createElement("div");
         var dimSlider: any = createRangeSlider("Dimmed Screen Brightness", state.screensaverDimmedBrightness, postScreensaverDimmedBrightness);
         dimSlider.range.id = fieldPrefix + "dimmed-brightness";
@@ -293,54 +175,25 @@ export function createSettingsPageHelpersFeature(
         });
         automaticDimBrightnessField.appendChild(dimNightSlider.wrap);
         dimBrightnessField.appendChild(automaticDimBrightnessField);
-        var clockBrightnessField: any = document.createElement("div");
-        clockBrightnessField.className = "sp-clock-brightness-field";
-        clockBrightnessField.style.display = _screensaverController.uiState(screensaverState()).clockVisible ? "" : "none";
-        var dateToggle = toggleRow("Show date", selectId === "sp-set-sensor-clock-mode"
-            ? "sp-set-sensor-clock-date" : selectId === "sp-set-companion-clock-mode"
-                ? "sp-set-companion-clock-date" : "sp-set-clock-date", state.clockDateOn);
+        els.setManualDimBrightnessField = manualDimBrightnessField;
+        els.setAutomaticDimBrightnessField = automaticDimBrightnessField;
+        els.setDimBrightness = dimSlider.range;
+        els.setDimBrightnessVal = dimSlider.val;
+        els.setDimBrightnessDay = dimDaySlider.range;
+        els.setDimBrightnessDayVal = dimDaySlider.val;
+        els.setDimBrightnessNight = dimNightSlider.range;
+        els.setDimBrightnessNightVal = dimNightSlider.val;
+        return dimBrightnessField;
+    }
+    function createScheduleClockDateToggle() {
+        const dateToggle = toggleRow("Show date", "sp-set-clock-date", state.clockDateOn);
         dateToggle.row.style.display = state.clockDateSupported ? "" : "none";
-        dateToggle.input.addEventListener("change", function (this: any) {
+        dateToggle.input.addEventListener("change", function (this: HTMLInputElement) {
             state.clockDateOn = this.checked;
-            syncClockScreensaverControls();
             postClockDate(state.clockDateOn);
         });
-        clockBrightnessField.appendChild(dateToggle.row);
-        var daySlider: any = createRangeSlider("Daytime Clock Brightness", state.clockBrightnessDay, postClockBrightnessDay);
-        daySlider.range.min = "1";
-        daySlider.range.step = "1";
-        daySlider.range.addEventListener("input", function (this: any) {
-            applyScreensaverState(_screensaverController.setClockBrightness(screensaverState(), "clockBrightnessDay", this.value));
-            syncClockScreensaverControls();
-        });
-        clockBrightnessField.appendChild(daySlider.wrap);
-        var nightSlider: any = createRangeSlider("Nighttime Clock Brightness", state.clockBrightnessNight, postClockBrightnessNight);
-        nightSlider.range.min = "1";
-        nightSlider.range.step = "1";
-        nightSlider.range.addEventListener("input", function (this: any) {
-            applyScreensaverState(_screensaverController.setClockBrightness(screensaverState(), "clockBrightnessNight", this.value));
-            syncClockScreensaverControls();
-        });
-        clockBrightnessField.appendChild(nightSlider.wrap);
-        return {
-            dateToggle: dateToggle.input,
-            clockField: clockField,
-            clockSelect: clockSelect,
-            dimBrightnessField: dimBrightnessField,
-            manualDimBrightnessField: manualDimBrightnessField,
-            automaticDimBrightnessField: automaticDimBrightnessField,
-            dimBrightness: dimSlider.range,
-            dimBrightnessVal: dimSlider.val,
-            dimBrightnessDay: dimDaySlider.range,
-            dimBrightnessDayVal: dimDaySlider.val,
-            dimBrightnessNight: dimNightSlider.range,
-            dimBrightnessNightVal: dimNightSlider.val,
-            brightnessField: clockBrightnessField,
-            clockBrightnessDay: daySlider.range,
-            clockBrightnessDayVal: daySlider.val,
-            clockBrightnessNight: nightSlider.range,
-            clockBrightnessNightVal: nightSlider.val,
-        };
+        els.setClockDateToggle = dateToggle.input;
+        return dateToggle.row;
     }
     function createHourSelect(this: any, label?: any, id?: any, initial?: any, onChange?: any) {
         var wrap: any = document.createElement("div");
@@ -392,8 +245,8 @@ export function createSettingsPageHelpersFeature(
     return {
         settingsStatusHeader, appendSettingsSection,
         infoPanel, statusBadge, disclosureBadge, inlineDisclosure,
-        syncClockScreensaverControls, syncOptionalClockBrightness,
-        createScreensaverThenControls, createHourSelect, createTimeInput,
+        syncClockScreensaverControls,
+        createCompanionDimBrightnessControls, createScheduleClockDateToggle, createHourSelect, createTimeInput,
         createEntityToggleSection,
     };
 }

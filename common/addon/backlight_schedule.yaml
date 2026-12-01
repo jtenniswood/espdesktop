@@ -773,7 +773,6 @@ script:
   - id: screen_schedule_show_clock
     mode: restart
     then:
-      - script.stop: screensaver_idle_check
       - script.stop: screen_schedule_wake_timeout_check
       - lambda: |-
           id(espdesktop_app).display().clear(

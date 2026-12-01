@@ -60,17 +60,14 @@ esphome:
               id(companion_return_home_on_app_switch_enabled).publish_state(enabled);
               companion_set_return_home_on_app_switch(enabled);
             });
-            app.bind_panel_scalar(Setting::SCREEN_SAVER_ACTION, [](std::string_view value) {
-              id(screensaver_action).publish_state(std::string(value));
+            app.bind_panel_scalar(Setting::COMPANION_SCREEN_DIM_DELAY, [](std::string_view value) {
+              id(companion_screen_dim_delay_ms) = 1000u * std::atoi(std::string(value).c_str());
             });
-            app.bind_panel_scalar(Setting::SCREENSAVER_MODE, [](std::string_view value) {
-              id(screensaver_mode).publish_state(std::string(value));
+            app.bind_panel_scalar(Setting::COMPANION_SCREEN_OFF_DELAY, [](std::string_view value) {
+              id(companion_screen_off_delay_ms) = 1000u * std::atoi(std::string(value).c_str());
             });
             app.bind_panel_scalar(Setting::SCREEN_SAVER_SHOW_DATE, [](std::string_view value) {
               id(clock_screensaver_show_date).publish_state(value == "1");
-            });
-            app.bind_panel_scalar(Setting::SCREENSAVER_TIMEOUT, [](std::string_view value) {
-              id(screensaver_timeout).publish_state(std::atoi(std::string(value).c_str()));
             });
             app.bind_panel_scalar(Setting::SCREEN_SAVER_DIMMED_BRIGHTNESS, [](std::string_view value) {
               id(screensaver_dimmed_brightness).publish_state(std::atoi(std::string(value).c_str()));
@@ -439,27 +436,6 @@ switch:
       - script.execute: refresh_button_grid
 
   - platform: template
-    name: "${entity_screen_saver_clock}"
-    internal: true
-    id: clock_screensaver_enabled
-    optimistic: false
-    restore_mode: DISABLED
-    icon: "mdi:clock-outline"
-    entity_category: config
-    web_server:
-      sorting_group_id: sg_screensaver
-    turn_on_action:
-      - lambda: |-
-          id(espdesktop_app).edit_panel_scalar(
-              espdesktop::panel_settings::ScalarSetting::SCREEN_SAVER_ACTION, "Clock");
-    turn_off_action:
-      - lambda: |-
-          if (id(screensaver_action_clock)) {
-            id(espdesktop_app).edit_panel_scalar(
-                espdesktop::panel_settings::ScalarSetting::SCREEN_SAVER_ACTION, "Display Off");
-          }
-
-  - platform: template
     name: "${entity_screen_saver_show_date}"
     internal: true
     id: clock_screensaver_show_date
@@ -477,77 +453,6 @@ switch:
       - script.execute: clock_screensaver_update_time
     on_turn_off:
       - script.execute: clock_screensaver_update_time
-
-select:
-  - platform: template
-    name: "${entity_screen_saver_action}"
-    internal: true
-    id: screensaver_action
-    entity_category: config
-    icon: "mdi:monitor-shimmer"
-    optimistic: false
-    restore_value: false
-    initial_option: "Display Off"
-    options:
-      - "Display Off"
-      - "Screen Dimmed"
-      - "Clock"
-    web_server:
-      sorting_group_id: sg_screensaver
-    set_action:
-      - lambda: |-
-          id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_SAVER_ACTION,
-              std::string_view(x.c_str(), x.size()));
-    on_value:
-      then:
-        - lambda: |-
-            std::string action = id(screensaver_action).current_option();
-            id(screensaver_action_clock) = screensaver_action_clock_mode(action);
-            id(screensaver_action_dimmed) = screensaver_action_dimmed_mode(action);
-            id(clock_screensaver_enabled).publish_state(id(screensaver_action_clock));
-        - if:
-            condition:
-              lambda: 'return screen_lock_enabled();'
-            then:
-              - script.execute: screensaver_companion_reconcile
-        - if:
-            condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
-            then:
-              - script.execute: screensaver_idle_check
-
-text:
-  - platform: template
-    name: "Screensaver Mode"
-    internal: true
-    id: screensaver_mode
-    optimistic: false
-    restore_value: false
-    initial_value: "disabled"
-    min_length: 0
-    max_length: 10
-    mode: text
-    entity_category: config
-    icon: "mdi:timer-cog-outline"
-    update_interval: never
-    web_server:
-      sorting_group_id: sg_screensaver
-    set_action:
-      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREENSAVER_MODE, x);'
-    on_value:
-      then:
-        - if:
-            condition:
-              lambda: 'return id(screensaver_mode).state == "companion";'
-            then:
-              - script.execute: screensaver_companion_reconcile
-            else:
-              - if:
-                  condition:
-                    lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
-                  then:
-                    - script.execute: screensaver_idle_check
-
 
 number:
   - platform: template
@@ -675,29 +580,3 @@ number:
               lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::DIMMED);'
             then:
               - script.execute: screensaver_dimmed_refresh_brightness
-
-  # Screensaver idle timeout
-  - platform: template
-    name: "${entity_screensaver_timeout}"
-    internal: true
-    id: screensaver_timeout
-    min_value: 10
-    max_value: 3600
-    step: 10
-    initial_value: 1800
-    restore_value: false
-    optimistic: false
-    unit_of_measurement: "s"
-    entity_category: config
-    icon: "mdi:timer-outline"
-    web_server:
-      sorting_group_id: sg_screensaver
-    set_action:
-      - lambda: 'id(espdesktop_app).edit_panel_number(espdesktop::panel_settings::ScalarSetting::SCREENSAVER_TIMEOUT, x);'
-    on_value:
-      then:
-        - if:
-            condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
-            then:
-              - script.execute: screensaver_idle_check

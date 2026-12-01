@@ -24,11 +24,11 @@ You will find it in **Screen > Sleep & Schedule > Night Schedule** on the [Scree
 
 ## How the Schedule Affects Sleep
 
-When the schedule is disabled, the panel uses the normal [screensaver](/features/screensaver) and [backlight](/features/backlight) rules.
+When the schedule is disabled, the panel uses the normal [Companion Screen Sleep](/features/screensaver) and [backlight](/features/backlight) rules.
 
 To see at a glance when the night period is active, turn on **Show Night Mode Icon** in [Clock Bar](/features/clock-bar). A moon appears beside the connectivity icon for as long as the night schedule is running.
 
-Time-based Night Schedule has priority over the screensaver while night time is active. Touch the screen to wake it temporarily.
+Time-based Night Schedule has priority over Companion Screen Sleep while night time is active. Touch the screen to wake it temporarily.
 
 ## How the Times Work
 
