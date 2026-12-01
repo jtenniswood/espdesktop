@@ -27,6 +27,10 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+## Adjust your PC’s screen brightness
+
+Add a brightness slider or **Screen Brighter** and **Screen Dimmer** buttons to your touchscreen. They control a supported built-in screen or, when built-in brightness is unavailable, a compatible primary external monitor. [Add brightness controls and check screen support](/settings/screen#mac-display-brightness).
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.
