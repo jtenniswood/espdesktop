@@ -4,6 +4,7 @@
 
 #include "espdesktop_app_core.h"
 #include "screen_lock_state.h"
+#include "screen_lock_state.h"
 
 // Temporary facade for existing card/YAML entry points. Production state has
 // an application owner; the fallback is compiled only for isolated host tests.
@@ -40,6 +41,16 @@ inline void companion_set_primary_computer(const std::string &computer_id) {
 
 inline std::string companion_primary_computer() {
   return companion_runtime_registry().primary_computer();
+}
+
+// A command without an explicit computer runs on the primary one, so its lock
+// state must follow that computer. A display-wide lock (the legacy Mac lock,
+// or every paired computer locked) still covers every Companion card.
+inline bool companion_computer_locked(const std::string &computer_id) {
+  if (screen_lock_enabled()) return true;
+  const std::string effective =
+      computer_id.empty() ? companion_primary_computer() : computer_id;
+  return !effective.empty() && screen_lock_computer_locked(effective);
 }
 
 inline void companion_set_active_computer(const std::string &computer_id) {

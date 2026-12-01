@@ -233,7 +233,7 @@ struct CompanionSubpageActionContext {
 inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *button,
                                           const std::string &request_id) {
   const std::string computer_id = companion_card_computer(card);
-  if (!button || screen_lock_enabled())
+  if (!button || companion_computer_locked(computer_id))
     return false;
   auto *runtime = companion_runtime_for_command(computer_id);
   if (!runtime) return false;
@@ -310,7 +310,7 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
       new Confirmation{shown.id, computer_id, lv_obj_get_screen(button), esphome::millis()});
   lv_obj_add_event_cb(confirm, [](lv_event_t *event) {
     auto *checked = static_cast<Confirmation *>(lv_event_get_user_data(event));
-    const bool locked = !checked ? true : screen_lock_enabled();
+    const bool locked = !checked || companion_computer_locked(checked->computer);
     if (checked && !locked && checked->screen == lv_scr_act() &&
         esphome::millis() - checked->armed_at <= 15000) {
       const auto request = "obs-" + std::to_string(companion_next_request_number());
@@ -363,7 +363,7 @@ inline bool basic_action_driver_bind_subpage(
       companion_require_card_focus(slot.btn, subpage_application);
       const auto action = [](lv_event_t *event) {
         auto *context = static_cast<CompanionSubpageActionContext *>(lv_event_get_user_data(event));
-        if (!context || screen_lock_enabled()) return;
+        if (!context || companion_computer_locked(context->computer_id)) return;
         const auto *card = &context->card;
         if (companion_app_shortcuts_enabled(*card)) {
           auto *button = static_cast<lv_obj_t *>(lv_event_get_target(event));

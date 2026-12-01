@@ -1,6 +1,6 @@
 #pragma once
 #include "grid_layout_config.h"
-#include "screen_lock_state.h"
+#include "companion_screen_lock.h"
 #include "button_grid_cough.h"
 
 
@@ -11,7 +11,7 @@
 // Send a Mac volume percentage or the on-card mute/unmute toggle.
 inline bool send_slider_action(const std::string &entity_id, int value,
                                const std::string &computer_id = "") {
-  if (!companion_volume_control_valid(entity_id)) return false;
+  if (!companion_volume_control_valid(entity_id) || companion_computer_locked(computer_id)) return false;
   char request_id[24];
   snprintf(request_id, sizeof(request_id), "volume-%08lx",
            static_cast<unsigned long>(companion_next_request_number()));
@@ -29,9 +29,9 @@ inline bool obs_action_keeps_touch(const ParsedCfg &config) {
 
 inline void handle_button_press(const std::string &cfg, int slot_num,
                                 lv_obj_t *btn_obj) {
-  if (screen_lock_enabled()) return;
   if (slot_num <= 0 || slot_num > MAX_GRID_SLOTS) return;
   const ParsedCfg p = grid_layout_card_config(slot_num, cfg);
+  if (card_action_locked(p)) return;
   if (p.type == "companion_cough" || p.type == "companion_obs_cough") {
     cough_button_press(btn_obj);
     return;
@@ -57,9 +57,9 @@ inline bool navigation_driver_handle_main_click(
 // Dispatch supported local and Mac card actions.
 inline void handle_button_click(const std::string &cfg, int slot_num,
                                 lv_obj_t *btn_obj, bool touch_followup) {
-  if (screen_lock_enabled()) return;
   (void) btn_obj;
   const ParsedCfg p = grid_layout_card_config(slot_num, cfg);
+  if (card_action_locked(p)) return;
   if (touch_followup && obs_action_keeps_touch(p)) return;
   if (card_runtime_type_retired(p.type) || retired_home_assistant_card(p)) return;
   const auto context = card_runtime_context(p);

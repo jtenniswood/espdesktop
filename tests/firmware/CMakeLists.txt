@@ -748,3 +748,7 @@ add_test(NAME application_shutdown_test COMMAND ${Python3_EXECUTABLE}
 
 add_test(NAME companion_mute_cleanup_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/companion_mute_cleanup_test.py ${CMAKE_CXX_COMPILER})
+
+foreach(test card_lock_badge_test per_computer_screen_lock_test)
+  add_test(NAME ${test} COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/${test}.py ${CMAKE_CXX_COMPILER})
+endforeach()
