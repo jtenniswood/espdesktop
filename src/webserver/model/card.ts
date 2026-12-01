@@ -1,5 +1,5 @@
-import type { CardConfig, SavedConfigField } from "../contracts/types";
 import { cardContractTypeRetired } from "../generated/card_contract";
+import type { CardConfig, SavedConfigField } from "../contracts/types";
 import {
   decodeConfigField,
   encodeConfigField,
@@ -47,7 +47,6 @@ export function isMacAudioCard(type: string, entity: string | null | undefined):
 // Old Companion tiles can use the shared Companion type in saved layouts.
 export function retiredSavedCardType(card?: Partial<Pick<CardConfig, "type" | "entity">>): string {
   if (card?.type === "companion") {
-    if (card.entity?.startsWith("window.")) return "companion_window";
     if (card.entity?.startsWith("webapp.")) return "companion_webapp";
   }
   if (card?.type && isMacAudioCard(card.type, card.entity)) return "companion_audio";

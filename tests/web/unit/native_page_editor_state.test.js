@@ -16,6 +16,6 @@ test("background snapshot discovery preserves the transfer lock", async () => {
   await loadTypescriptTest("tests/web/native_page_editor_state.test.ts").runNativeEditorTransferLockTests();
 });
 
-test("the native editor removes saved Window Control cards through a guarded save", async () => {
-  await loadTypescriptTest("tests/web/native_page_editor_state.test.ts").runNativeEditorWindowCleanupTests();
+test("the native editor keeps saved Window Management cards in place without a migration", () => {
+  loadTypescriptTest("tests/web/native_page_editor_state.test.ts").runNativeEditorWindowPreservationTests();
 });

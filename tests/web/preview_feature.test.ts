@@ -77,9 +77,8 @@ export function runPreviewFeatureTests(): void {
   equal(cardContractAvailability("companion_mac_lock"), "stable", "Lock Machine is a stable card");
   equal(cardContractCard("companion_mac_lock")?.pickerLabel, "Lock Machine", "the picker label is shared");
   equal(cardTypeVisibleForConnector("companion_mac_lock", "mac_companion"), true, "the stable card is selectable");
-  equal(cardContractAvailability("companion_window"), "preview", "Window Control is a preview card");
-  equal(cardTypeVisibleForConnector("companion_window", "mac_companion"), false, "the preview card is absent from the stable picker");
-  equal(cardContractRemoveOnEdit("companion_window"), true, "stable layouts release old preview slots");
+  equal(cardTypeVisibleForConnector("companion_window", "mac_companion"), true, "Window Management is available in the picker");
+  equal(cardContractRemoveOnEdit("companion_window"), false, "layouts retain previously saved window actions");
   equal(cardContractAvailability("media"), "retired", "Home Assistant Media is a retired card");
   equal(cardContractRemoveOnEdit("media"), false, "old Media cards keep their unavailable placeholder");
   equal(cardTypeVisibleForConnector("media", "mac_companion"), false, "retired Media cannot be added");
@@ -111,12 +110,13 @@ export function runPreviewFeatureTests(): void {
       companion_url: { label: "Website", allowInSubpage: true },
       companion_folder: { label: "Folder", allowInSubpage: true },
       companion_subpage: { label: "Subpage", pickerKey: "subpage", allowInSubpage: false },
+      companion_window: { label: "Window Management", allowInSubpage: true },
       push: { label: "Trigger", allowInSubpage: true },
       slider: { label: "Slider", allowInSubpage: true },
     }, [], false, false, null, "mac_companion");
   deepEqual(
     companionOptions.map((option) => option.key),
-    ["companion_app", "companion_folder", "companion_shortcut", "subpage", "companion_url"],
+    ["companion_app", "companion_folder", "companion_shortcut", "subpage", "companion_url", "companion_window"],
     "Companion picker excludes retired controls and Home Assistant-only controls",
   );
   equal(

@@ -94,6 +94,7 @@
     "src/webserver/generated/companion_capabilities.ts",
     "components/espdesktop/companion_capabilities_generated.h",
     "macos/EspDesktop/Sources/Companion/CompanionCapabilities.generated.swift",
+    "windows/EspDesktop/Core/WindowsWindowActions.generated.cs",
     "components/espdesktop/companion_protocol_generated.h",
     "macos/EspDesktop/Sources/Companion/CompanionProtocol.generated.swift",
     "src/webserver/generated/app_shortcuts_offline.ts",

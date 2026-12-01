@@ -160,6 +160,7 @@ struct CompanionRuntimeSnapshot {
   std::string focused_action_id;
   std::vector<std::string> focused_action_ids;
   bool keyboard_actions_supported{false};
+  std::vector<std::string> window_actions;
   bool connected{false};
   CompanionSystemMetricsSnapshot system_metrics;
   std::vector<CompanionURLFocusTarget> url_focus_targets;
@@ -342,7 +343,7 @@ class CompanionRuntimeService {
 
   CompanionRuntimeSnapshot snapshot() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return {actions_, values_, focused_action_id_, focused_action_ids_, keyboard_actions_supported_,
+    return {actions_, values_, focused_action_id_, focused_action_ids_, keyboard_actions_supported_, window_actions_,
             connected_, system_metrics_, url_focus_targets_,
             url_focus_targets_generation_, application_highlight_known_, application_highlight_id_,
             no_input_device_};
@@ -398,6 +399,12 @@ class CompanionRuntimeService {
     actions_.erase(std::remove_if(first_obs, actions_.end(), is_obs), actions_.end());
     for (auto &action : actions) actions_.push_back(std::move(action));
     if (!actions_.empty()) ++action_catalogue_generation_;
+    request_refresh_();
+  }
+
+  void set_window_actions(std::vector<std::string> actions) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    window_actions_ = std::move(actions);
     request_refresh_();
   }
 
@@ -594,6 +601,7 @@ class CompanionRuntimeService {
       closed_app_subpage_action_id_.clear();
       keyboard_actions_supported_ = false;
       windows_shortcuts_ = false;
+      window_actions_.clear();
       system_metrics_ = {};
     }
     request_refresh_();
@@ -635,6 +643,7 @@ class CompanionRuntimeService {
   std::string closed_app_subpage_action_id_;
   bool keyboard_actions_supported_{false};
   bool windows_shortcuts_{false};
+  std::vector<std::string> window_actions_;
   bool connected_{false};
   CompanionSystemMetricsSnapshot system_metrics_;
   std::atomic<bool> mac_update_required_{false};

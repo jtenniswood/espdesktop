@@ -45,3 +45,20 @@ Right-click a saved card in **Layout** and choose **Edit Card**.
 3. Select **Save**. For a quick background change, right-click the card and choose **Card Colour**.
 
 See [Screen grid](/features/home) for moving and resizing cards.
+
+
+## Arrange computer windows
+
+Choose **Companion → Window Management**, select an action, and save the tile.
+The tile acts on the active window on the paired computer. Use matching
+Companion and display firmware versions.
+
+- **Mac** uses EspDesktop’s existing Accessibility permission. Desktop tiling
+  requires macOS 15 or later. **Fill** expands a window on the desktop. **Full
+  Screen** opens it in its own Space. **Left of Screen** and **Right of Screen**
+  start Apple’s Split View so you can pick the second window on the Mac.
+- **Windows 11** uses the Companion’s existing keyboard shortcut setting.
+  Enable **Allow keyboard shortcuts and screen lock** in EspDesktop if it is
+  off. **Open Snap Layouts** opens Windows’ layout chooser, where you can pick a
+  layout and the other windows. Snap needs to be enabled in Windows.
+  **Toggle Browser Full Screen** works in Edge, Chrome, Firefox and Brave.

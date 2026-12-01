@@ -69,6 +69,7 @@ struct CompanionKeyboardShortcut {
         return expected == premiere && frontmost.range(of: #"^com\.adobe\.PremierePro\.[0-9]+$"#,
                                                       options: .regularExpression) != nil
     }
+    static let windowActionPrefix = "window."
     static let claudeDesktopBundleIdentifier = "com.anthropic.claudefordesktop"
     private static let claudeEscapeShortcut = "claude-escape"
     static let claudeRewindShortcut = "escape-twice"
@@ -128,13 +129,21 @@ struct CompanionKeyboardShortcut {
 
     let keyCode: CGKeyCode
     let flags: CGEventFlags
+    let requiresMacOS15: Bool
 
-    private init(keyCode: CGKeyCode, flags: CGEventFlags) {
+    private init(keyCode: CGKeyCode, flags: CGEventFlags, requiresMacOS15: Bool = false) {
         self.keyCode = keyCode
         self.flags = flags
+        self.requiresMacOS15 = requiresMacOS15
     }
 
     init?(actionIdentifier: String) {
+        if let action = CompanionCapabilities.windowActions[actionIdentifier],
+           let key = action.key,
+           let keyCode = Self.keyCodes[key] {
+            self.init(keyCode: keyCode, flags: action.flags, requiresMacOS15: action.minimumMacOS >= 15)
+            return
+        }
         guard actionIdentifier.hasPrefix(Self.actionPrefix) else { return nil }
         let keys = String(actionIdentifier.dropFirst(Self.actionPrefix.count))
         if let extended = Self.booksExtendedKeys[keys], let keyCode = Self.keyCodes[extended.key] {
@@ -182,10 +191,16 @@ struct CompanionKeyboardShortcut {
         }
         self.keyCode = keyCode
         self.flags = key.hasPrefix("keypad") ? flags.union(.maskNumericPad) : flags
+        self.requiresMacOS15 = false
+    }
+
+    func isSupported(on version: OperatingSystemVersion) -> Bool {
+        !requiresMacOS15 || version.majorVersion >= 15
     }
 
     @MainActor
     func replay(to processID: pid_t? = nil) -> Bool {
+        guard isSupported(on: ProcessInfo.processInfo.operatingSystemVersion) else { return false }
         guard CompanionAccessibilityAuthorizer.shared.isTrusted() else { return false }
         guard let source = CGEventSource(stateID: .hidSystemState),
               let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),

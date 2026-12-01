@@ -7885,6 +7885,45 @@ async function assertSubpageClockBar(browser, testCase) {
   await assertSubpageTitleBarSetting(browser, testCase);
 }
 
+async function assertWindowManagementCard(browser) {
+  const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+  for (const [platform, action, unavailable] of [
+    ["macos", "window.split.left", "window.windows.snap-layouts"],
+    ["windows", "window.windows.snap-layouts", "window.split.left"],
+  ]) {
+    const fixture = nativeConfigState(testCase.slug);
+    fixture.document.buttons = {};
+    fixture.document.subpages = {};
+    fixture.document.settings = { button_order: "", web_onboarding_complete: "1" };
+    const connectorsStatus = { onboarding_complete: true, mac_companion: {
+      available: true, configured: true, paired: true, connected: true, platform,
+    } };
+    const context = await browser.newContext({ viewport: testCase.viewport });
+    try {
+      await installRoutes(context, testCase.slug, { nativeState: fixture, connectorsStatus, nativeV2: true });
+      const page = await context.newPage();
+      await installFakeEventSource(page);
+      await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
+      await page.waitForFunction(() => window.__eventSources?.at(-1)?.readyState === 1);
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(events => window.__seedEspState(events), nativeDocumentEvents(fixture.document));
+      await page.locator('.sp-main[aria-disabled="false"] .sp-empty-cell').first().click();
+      await chooseCardType(page, "Window Management");
+      const selector = page.getByRole("combobox", { name: "Window action", exact: true });
+      await selector.waitFor();
+      assert.equal(await selector.locator(`option[value="${unavailable}"]`).count(), 0);
+      await selector.selectOption(action);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await waitForNativeState(fixture, () => Object.values(fixture.document.buttons)
+        .some(value => value.startsWith("~" + action + ",") || value.startsWith(action + ";")),
+        `${platform} Window Management action is saved`);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log("Window Management card picker and save checks passed for Mac and Windows.");
+}
+
 async function assertRetiredCardRemoval(browser) {
   const contract = JSON.parse(fs.readFileSync(path.join(ROOT, "product/v2/card_contract.json"), "utf8"));
   const types = [...Object.keys(contract.releaseAvailability.preview), ...contract.retiredCardTypes, ...contract.retiredSubpageTypeCodes];
@@ -7892,17 +7931,14 @@ async function assertRetiredCardRemoval(browser) {
   const compactDateTypes = Object.entries(contract.subpageTypeCodes)
     .filter(([type]) => ["calendar", "clock", "timezone"].includes(type));
   const cases = [
-    ...types.filter(type => type !== "companion_window").map(type => ({ type, subpageType: type === "companion_webapp" ? "companion" : type, nativeV2: false })),
+    ...types.map(type => ({ type, subpageType: type === "companion_webapp" ? "companion" : type, nativeV2: false })),
     ...compactDateTypes.map(([type, code]) => ({ type, subpageType: code, nativeV2: true })),
     { type: "companion_webapp", subpageType: "companion", nativeV2: true },
-    { type: "companion_window", subpageType: contract.subpageTypeCodes.companion, nativeV2: true },
-    { type: "companion_window", subpageType: contract.subpageTypeCodes.companion, nativeV2: true, subpageOnly: true },
   ];
-  for (const { type: savedType, subpageType, nativeV2, subpageOnly } of cases) {
+  for (const { type: savedType, subpageType, nativeV2 } of cases) {
     const isWebApp = savedType === "companion_webapp";
-    const removeSavedWindow = savedType === "companion_window";
-    const type = isWebApp || removeSavedWindow ? "companion" : savedType;
-    const entity = removeSavedWindow ? "window.minimize" : isWebApp ? "webapp.google-docs" : "old.entity";
+    const type = isWebApp ? "companion" : savedType;
+    const entity = isWebApp ? "webapp.google-docs" : "old.entity";
     const nativeState = nativeConfigState(testCase.slug);
     nativeState.document.buttons = {
       1: `${entity};Retired;Gauge;Auto;sensor.old;C;${type};1;old=value`,
@@ -7910,10 +7946,6 @@ async function assertRetiredCardRemoval(browser) {
       3: ";Room;Folder;Auto;;;subpage",
     };
     nativeState.document.settings.button_order = "1,2,3";
-    if (subpageOnly) {
-      delete nativeState.document.buttons[1];
-      nativeState.document.settings.button_order = ",2,3";
-    }
     nativeState.document.subpages = {
       3: `~B,1w,,2|${subpageType},${entity},Retired,Gauge,,sensor.old,C,1,old%3Dvalue|,light.lamp,Neighbour,Lightbulb`,
     };
@@ -7929,17 +7961,7 @@ async function assertRetiredCardRemoval(browser) {
     try {
       await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("#sp-app");
-      const saved = removeSavedWindow ? page.waitForResponse(response =>
-        new URL(response.url()).pathname === "/api/v1/config" &&
-        response.request().method() === "PUT" && response.ok()) : null;
       await seedNativeDocument(page, nativeState);
-      if (saved) {
-        await saved;
-        assert.equal(nativeState.document.buttons[1], undefined, "the old Window Control card is removed from storage");
-        assert.equal(nativeState.document.settings.button_order, ",2,3", "the saved order frees the retired home slot");
-        assert.equal(nativeState.document.subpages[3], "~B,,,2||,light.lamp,Neighbour,Lightbulb");
-        assert.equal(nativeState.puts.length, 1, "one transaction cleans the home and subpage records");
-      }
       assert.equal(await page.locator('.sp-main [data-slot="1"]').count(), 0, `${type}: old main tile is removed`);
       if (isWebApp) {
         await waitForNativeState(nativeState, () => nativeState.puts.length > 0 &&
@@ -9648,6 +9670,10 @@ async function assertFirstRunSetup(browser, testCase) {
       await assertAppleShortcutSubpage(browser, true);
       return;
     }
+    if (process.env.ESPDESKTOP_WINDOW_MANAGEMENT_ONLY === "1") {
+      await assertWindowManagementCard(browser);
+      return;
+    }
     if (process.env.ESPDESKTOP_OBS_ONLY === "1") {
       await assertOBSAppCard(browser);
       await assertOBSSceneCard(browser);
@@ -9715,6 +9741,7 @@ async function assertFirstRunSetup(browser, testCase) {
     await assertAppleShortcutSubpage(browser, true);
     await assertFileFolderCardPicker(browser);
     await assertRetiredCardRemoval(browser);
+    await assertWindowManagementCard(browser);
     if (process.env.ESPDESKTOP_RETIRED_CARDS_ONLY === "1") return;
     await assertMacLockCard(browser);
     await assertAppVolumeCard(browser);

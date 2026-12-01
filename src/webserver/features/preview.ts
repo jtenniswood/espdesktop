@@ -86,6 +86,7 @@ const CARD_TYPE_PICKER_DETAILS: Readonly<Record<string, PickerDetails>> = {
   companion_shortcut: { icon: "keyboard-outline", description: "Run a keyboard shortcut on the paired computer." },
   companion_subpage: { icon: "view-grid-plus", description: "Open a nested page of Companion cards." },
   companion_url: { icon: "web", description: "Open a website in the paired computer’s browser." },
+  companion_window: { icon: "window-open", description: "Arrange windows on the paired computer." },
   cover: { icon: "window-shutter", description: "Control blinds, curtains, or covers." },
   door_window: { icon: "door-open", description: "Show open or closed sensor state." },
   presence: { icon: "account", description: "Show person or presence status." },
@@ -128,6 +129,7 @@ const CARD_TYPE_PICKER_DEFAULTS: Readonly<Record<string, string>> = {
   companion_shortcut: "companion",
   companion_subpage: "subpage",
   companion_url: "companion",
+  companion_window: "companion",
 };
 
 const MAC_COMPANION_HIDDEN_CARD_TYPES = new Set([

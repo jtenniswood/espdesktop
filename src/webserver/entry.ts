@@ -165,6 +165,7 @@ function registerCards(
     context.layout.numSlots,
     context.controllers.connectorsPage,
     publishGeneratedActions,
+    context.controllers.settingsUi,
   );
   registerClimateCardTypes(
     registry,

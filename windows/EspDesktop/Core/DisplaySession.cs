@@ -292,6 +292,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 
         private const uint CoughVersion = 11;
         private const uint OnDemandShortcutsVersion = 23;
+        private const uint WindowActionsVersion = 25;
 
         private async Task Catalogue(bool obsOnly = false)
         {
@@ -299,6 +300,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             obsRevision = desktop.ObsCatalogueRevision;
             var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts" };
             capabilities.Add(desktop.ShortcutsEnabled ? "keyboard_shortcuts" : "keyboard_shortcuts_unavailable");
+            if (capabilityVersion >= WindowActionsVersion && desktop.ShortcutsEnabled && WindowsWindowActions.Supported)
+                capabilities.AddRange(WindowsWindowActions.Identifiers);
             if (capabilityVersion >= OnDemandShortcutsVersion) capabilities.Add("shortcut_catalogue_on_demand");
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");

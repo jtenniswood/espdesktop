@@ -125,6 +125,12 @@ await VerifyUsbFrames();
 await UsbEditorChecks.Run();
 
 Check(SafeActions.WebUrl("https%3A%2F%2Fexample.org")?.Host == "example.org", "valid URL");
+Check(WindowsWindowActions.Strokes("window.left") is [[0x5b, 0x25]], "route Snap Left through the Windows shortcut");
+Check(WindowsWindowActions.Strokes("window.windows.snap-layouts") is [[0x5b, 0x5a]], "route native Snap Layouts");
+Check(WindowsWindowActions.Strokes("window.top-right") is [[0x5b, 0x27], [0x5b, 0x26]], "send both strokes for a corner");
+Check(WindowsWindowActions.Strokes("window.split.left") is null &&
+      WindowsWindowActions.Strokes("window.windows.unknown") is null, "reject unsupported window actions");
+
 foreach (var bad in new[] { "file:///C:/Windows", "https://a:b@example.org", "ms-settings:windowsupdate", "https:%5c%5cexample.com", "https://example.org/%0a" })
     Check(SafeActions.WebUrl(bad) is null, "refuse unsafe URL");
 Check(SafeActions.Shortcut("shortcut.command+shift+t")?.SequenceEqual(new ushort[] { 0x11, 0x10, 0x54 }) == true, "map Command to Ctrl");
@@ -303,7 +309,7 @@ server.Map(SocketPath, async context =>
             return;
         }
         Check(seq == 8, "repair stale authentication sequence");
-        await Send(socket, "auth.accepted", ("capabilityVersion", 24));
+        await Send(socket, "auth.accepted", ("capabilityVersion", 25));
 #if WINDOWS
         if (windowsBackend is not null)
         {
@@ -318,6 +324,8 @@ server.Map(SocketPath, async context =>
         var supported = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString()).ToArray();
         Check(supported.Contains("obs_output_controls") && supported.Contains("obs_brb"),
             "advertise Windows OBS output and Break capabilities");
+        Check(supported.Contains("window.windows.snap-layouts") == WindowsWindowActions.Supported &&
+              !supported.Contains("window.split.left"), "advertise only supported Windows window actions");
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
         Check(catalogue.GetProperty("items").EnumerateArray().Any(item => Text(item, "id") == FakeDesktop.ObsFader),
             "publish OBS controls alongside existing apps on connect");

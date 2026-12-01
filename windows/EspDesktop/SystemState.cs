@@ -140,7 +140,7 @@ internal static class InputSession
         Type = 1, Union = new() { Keyboard = new()
         {
             Key = key,
-            Flags = (up ? 2u : 0) | (key is >= 0x21 and <= 0x28 or 0x2d or 0x2e ? 1u : 0)
+            Flags = (up ? 2u : 0) | (key is >= 0x21 and <= 0x28 or 0x2d or 0x2e or 0x5b or 0x5c ? 1u : 0)
         } }
     };
 
