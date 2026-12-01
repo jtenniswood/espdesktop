@@ -28,6 +28,7 @@ export const COMPANION_OUTPUT_VOLUME_ID = "media.output_volume";
 export const COMPANION_INPUT_VOLUME_ID = "media.input_volume";
 export const COMPANION_OUTPUT_MUTE_ID = "media.output_mute";
 export const COMPANION_INPUT_MUTE_ID = "media.input_mute";
+export const COMPANION_BRIGHTNESS_ID = "display.brightness";
 
 export function companionSliderMode(card: any): string {
     if (card?.entity === OBS_FADER_PREFIX || isOBSFaderControlID(card?.entity)) return "obs_level";
@@ -35,6 +36,7 @@ export function companionSliderMode(card: any): string {
     if (card?.entity === COMPANION_INPUT_VOLUME_ID) return "mac_input";
     if (card?.entity === COMPANION_OUTPUT_MUTE_ID) return "mac_output_mute";
     if (card?.entity === COMPANION_INPUT_MUTE_ID) return "mac_input_mute";
+    if (card?.entity === COMPANION_BRIGHTNESS_ID) return "display_brightness";
     return "home_assistant";
 }
 
@@ -42,6 +44,7 @@ function companionSliderDefaultLabel(mode: string): string {
     if (mode === "obs_level") return "OBS Input Level";
     if (mode === "mac_output") return "Volume";
     if (mode === "mac_input") return "Mic";
+    if (mode === "display_brightness") return "Display Brightness";
     if (mode === "mac_output_mute") return "Mute";
     if (mode === "mac_input_mute") return "Input State";
     return "";
@@ -53,6 +56,7 @@ function companionSliderDefaultIcon(mode: string): string {
     if (mode === "mac_input") return "Microphone";
     if (mode === "mac_output_mute") return "Volume High";
     if (mode === "mac_input_mute") return "Microphone";
+    if (mode === "display_brightness") return "Weather Sunny";
     return "Auto";
 }
 
@@ -237,7 +241,7 @@ export function registerSliderCardTypes(
                 if (opts.lightControlType)
                     renderLightControlTypeField(panel, b, helpers);
                 var sliderMode: any = opts.companionVolumeModes ? companionSliderMode(b) : "home_assistant";
-                if (opts.companionVolumeModes && companionSupported) {
+                if (opts.companionVolumeModes && companionSupported && mode !== "display_brightness") {
                     helpers.renderCardModeSelector(panel, b, helpers, {
                         mode: Object.assign({}, metadata.companionVolume.mode, {
                             value: function (this: any) { return sliderMode; },
@@ -598,6 +602,21 @@ export function registerSliderCardTypes(
             entity: OBS_FADER_PREFIX,
             icon: "Microphone",
         }),
+    });
+    registry.register("companion_brightness", {
+        ...registry.definitions.slider,
+        label: "Display brightness",
+        pickerKey: null,
+        isAvailable: () => companionSupported,
+        onSelect: (card) => {
+            card.type = "slider";
+            card.entity = COMPANION_BRIGHTNESS_ID;
+            card.label = "Display Brightness";
+            card.icon = "Weather Sunny";
+            card.icon_on = "Weather Sunny";
+            card.sensor = "";
+            card.unit = "";
+        },
     });
     registry.register("cover", sliderTypeFactory({
         type: "cover",

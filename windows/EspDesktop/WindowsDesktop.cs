@@ -27,6 +27,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private readonly SystemMetrics metrics = new();
     private readonly CoughButton cough = new(Audio.MuteDefaultInputForCough, Audio.RestoreCoughInputs);
     private readonly SemaphoreSlim shortcutReplay = new(1, 1);
+    private readonly SystemDisplayBrightness brightness = new();
     private Dictionary<string, object?>? latestMetrics;
     private long lastMetricsAt;
     private StartApp[] apps = [Explorer];
@@ -80,9 +81,12 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         Changed();
     }
 
-    // The panel caps its picker while keeping icons eligible for configured cards.
-    public IReadOnlyList<CatalogueItem> Catalogue() =>
-        settings.Folders.Select(f => new CatalogueItem(f.Id, CatalogueLabel(f.Label)))
+    private static readonly CatalogueItem[] BrightnessActions =
+        [new(BrightnessUp, "Screen Brighter"), new(BrightnessDown, "Screen Dimmer")];
+
+    // Keep brightness buttons within the panel's catalogue limit even with many approved items.
+    public IReadOnlyList<CatalogueItem> Catalogue() => BrightnessActions
+        .Concat(settings.Folders.Select(f => new CatalogueItem(f.Id, CatalogueLabel(f.Label))))
         .Concat(apps.Where(Allowed).Select(a => new CatalogueItem(a.Id, CatalogueLabel(a.Name))))
         .Concat(audioInputs).ToArray();
 
@@ -162,6 +166,8 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         }
 
         var id = Text(message, "actionId");
+        if (BrightnessStep(id) is { } step)
+            return brightness.Adjust(step, () => !SessionState.Locked) ? "performed" : "not_allowed";
         if (id.StartsWith("obs.", StringComparison.Ordinal))
             return obs != null && await obs.Select(id, () => SessionState.Locked, token) ? "performed" : "not_allowed";
         if (id == "shortcut.command+control+q")
@@ -490,12 +496,16 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     public void AbandonObsHolds(object owner) => obs?.AbandonDisplay(owner);
 
     public bool SetValue(string id, int value) => !SessionState.Locked &&
-        (id.StartsWith("media.", StringComparison.Ordinal) ? Audio.Set(id, value) : Audio.SetTarget(id, value, IdentifyAudioApp));
+        (id == BrightnessControl
+            ? brightness.Set(value, () => !SessionState.Locked)
+            : id.StartsWith("media.", StringComparison.Ordinal)
+                ? Audio.Set(id, value)
+                : Audio.SetTarget(id, value, IdentifyAudioApp));
 
     public bool SetCoughValue(int value, object session) =>
         cough.Set(value, session, () => SessionState is { Locked: false, DisplayAwake: not false });
 
-    public IEnumerable<AudioValue> Values()
+    public IEnumerable<AudioValue> Values(bool includeBrightness)
     {
         var (inputs, levels) = Audio.ReadTargets(IdentifyAudioApp);
         if (!inputs.SequenceEqual(audioInputs))
@@ -503,8 +513,9 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             audioInputs = inputs;
             Changed();
         }
-        return Audio.Read().Concat(levels.Select(pair => new AudioValue(pair.Key, pair.Value)))
-            .Concat(obs?.AudioValues() ?? []).ToArray();
+        var values = Audio.Read().Concat(levels.Select(pair => new AudioValue(pair.Key, pair.Value)))
+            .Concat(obs?.AudioValues() ?? []);
+        return (includeBrightness ? values.Append(new AudioValue(BrightnessControl, brightness.Read())) : values).ToArray();
     }
 
     private string? IdentifyAudioApp(uint pid) => Identify(ReadProcess(pid)) is { } app && Allowed(app) ? app.Id : null;

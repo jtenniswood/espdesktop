@@ -23,6 +23,21 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 - **Backlight** controls brightness. Choose **Manual** for a fixed level, **Automatic** to follow sunrise and sunset, or **Timed** to set your own dawn and dusk times. Automatic and Timed let you set separate day and night levels.
 - **Rotation** turns the interface by 0°, 90°, 180° or 270° to match how the display is mounted.
 
+### Adjust your computer’s screen brightness {#mac-display-brightness}
+
+Use a paired 4-inch Guition 4848S040 with the EspDesktop app and display firmware from the same release that supports these cards. The **Backlight** setting above adjusts the EspDesktop touchscreen itself.
+
+1. In the display editor, open **Layout** and select **+** in an empty spot.
+2. Under **Companion**, choose **Display brightness** for a 0–100% slider, or **Screen brightness** for a button. For a button, select **Screen Brighter** or **Screen Dimmer** under **Screen brightness action**.
+3. Select **Save**. To add both buttons, repeat with another empty spot.
+
+The slider updates when you change brightness on your computer. Each button tap requests a 10-point change. On Windows, the button moves to the next supported level if the built-in screen has wider steps.
+
+- **Windows** uses the built-in screen when Windows exposes its brightness. Otherwise, it uses the primary monitor if it supports DDC/CI brightness control. If your external monitor has a DDC/CI setting in its own menu, enable it and make that monitor your main display in Windows.
+- **macOS** uses the main display when macOS exposes its brightness.
+
+The cards are unavailable when the app disconnects or the computer cannot report brightness for a supported screen. Unlock the paired computer before using the controls.
+
 ## Sleep & Schedule
 
 - **Screen Saver** dims the display after **30 seconds** and turns it off after **1 minute** when your paired computer locks or disconnects. Choose a delay or **Never** for each action. Both delays start at the same time.
