@@ -7114,6 +7114,9 @@ async function assertFixedCardCorners(browser, testCase) {
     const substitutions = profile.firmware.package.substitutions;
     const width = Number(substitutions.screen_width.replaceAll('"', ""));
     const expected = Number(substitutions.radius.replace("px", ""));
+    if (/^guition-esp32-p4-jc8012p4a1(?:-v[23])?$/.test(testCase.slug)) {
+      assert.strictEqual(expected, 32, `${testCase.slug}: the 10.1-inch firmware profile uses 32px corners`);
+    }
     const radius = await page.evaluate(logicalWidth => parseFloat(document.documentElement.style.getPropertyValue("--btn-r")) * logicalWidth / 100, width);
     assert(Math.abs(radius - expected) < .001, `${testCase.slug}: the preview must retain the Large radius of ${expected}px`);
 
