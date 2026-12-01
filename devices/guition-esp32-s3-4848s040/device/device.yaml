@@ -60,6 +60,8 @@ esp32:
       # default 32-byte lines can desynchronise PSRAM reads from panel DMA and
       # leave the whole display vertically shifted until the next restart.
       CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      # Keep Companion's UART receiver running while the flash cache is disabled.
+      CONFIG_UART_ISR_IN_IRAM: "y"
       # The RGB driver already restarts after a genuine DMA underflow. Restarting
       # on every VSYNC can instead shift the framebuffer by one bounce-buffer block.
       CONFIG_LCD_RGB_RESTART_IN_VSYNC: "n"
