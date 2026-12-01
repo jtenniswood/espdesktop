@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
+#include <esp_crc.h>
 #include <fcntl.h>
 #include <sdkconfig.h>
 #include <sys/socket.h>
@@ -97,6 +98,9 @@ void CompanionUSBBridge::close_(bool notify_peer) {
   if (this->socket_ >= 0) ::close(this->socket_);
   this->socket_ = -1;
   this->write_size_ = this->write_offset_ = 0;
+  this->checked_data_ = false;
+  this->next_sequence_ = 0;
+  this->pending_ack_.reset();
   if (!notify_peer) this->output_size_ = this->output_offset_ = 0;
   else this->queue_frame_(CLOSE);
 }
@@ -119,7 +123,7 @@ void CompanionUSBBridge::queue_frame_(Frame kind, const uint8_t *data, size_t le
 
 void CompanionUSBBridge::receive_frame_(uint16_t port, uint32_t now) {
   const auto kind = this->input_[0];
-  if (kind == OPEN && this->input_size_ == 1) {
+  if ((kind == OPEN || kind == OPEN_CHECKED) && this->input_size_ == 1) {
     this->close_(false);
     this->socket_ = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (this->socket_ < 0 || fcntl(this->socket_, F_SETFL, O_NONBLOCK) < 0) {
@@ -136,14 +140,42 @@ void CompanionUSBBridge::receive_frame_(uint16_t port, uint32_t now) {
       return;
     }
     this->last_input_ = now;
-    this->queue_frame_(OPEN);
-  } else if (kind == DATA && this->socket_ >= 0 && this->input_size_ > 1) {
+    this->checked_data_ = kind == OPEN_CHECKED;
+    this->queue_frame_(static_cast<Frame>(kind));
+  } else if (kind == DATA && !this->checked_data_ && this->socket_ >= 0 &&
+             this->input_size_ > 1 && this->input_size_ <= MAX_PAYLOAD + 1) {
     this->last_input_ = now;
+    this->data_offset_ = 1;
     this->write_offset_ = 0;
     this->write_size_ = this->input_size_ - 1;
+  } else if (kind == DATA_CHECKED && this->checked_data_ && this->socket_ >= 0) {
+    this->receive_checked_data_(now);
   } else if (kind == CLOSE && this->input_size_ == 1) {
     this->close_(false);
   }
+}
+
+void CompanionUSBBridge::receive_checked_data_(uint32_t now) {
+  if (this->input_size_ <= 6) return;
+  const size_t crc_offset = this->input_size_ - 4;
+  uint32_t crc = 0;
+  for (size_t byte = 0; byte < 4; ++byte)
+    crc |= uint32_t{this->input_[crc_offset + byte]} << (8 * byte);
+  if (esp_crc32_le(0, this->input_.data() + 1, crc_offset - 1) != crc) return;
+
+  const uint8_t sequence = this->input_[1];
+  if (sequence == this->next_sequence_) {
+    this->data_offset_ = 2;
+    this->write_offset_ = 0;
+    this->write_size_ = crc_offset - this->data_offset_;
+    ++this->next_sequence_;
+  } else if (sequence != static_cast<uint8_t>(this->next_sequence_ - 1)) {
+    return;
+  }
+  // If the host missed an ACK, acknowledge the retry without forwarding the
+  // encrypted bytes twice. Wait for any new bytes to reach the socket first.
+  this->last_input_ = now;
+  this->pending_ack_ = sequence;
 }
 
 void CompanionUSBBridge::receive_byte_(uint8_t byte, uint16_t port, uint32_t now) {
@@ -195,7 +227,7 @@ void CompanionUSBBridge::forward_(uint32_t now) {
   }
 
   if (this->write_size_ != 0) {
-    const auto written = ::send(this->socket_, this->input_.data() + 1 + this->write_offset_,
+    const auto written = ::send(this->socket_, this->input_.data() + this->data_offset_ + this->write_offset_,
                                 this->write_size_ - this->write_offset_, 0);
     if (written > 0) {
       this->write_offset_ += written;
@@ -205,7 +237,11 @@ void CompanionUSBBridge::forward_(uint32_t now) {
     }
   }
 
-  if (this->socket_ >= 0 && this->output_size_ == 0) {
+  if (this->pending_ack_ && this->write_size_ == 0 && this->output_size_ == 0) {
+    const uint8_t sequence = *this->pending_ack_;
+    this->pending_ack_.reset();
+    this->queue_frame_(ACK, &sequence, 1);
+  } else if (this->socket_ >= 0 && this->output_size_ == 0) {
     const auto size = ::recv(this->socket_, this->socket_input_.data(), this->socket_input_.size(), 0);
     if (size > 0) this->queue_frame_(DATA, this->socket_input_.data(), size);
     else if (size == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOTCONN && errno != EINPROGRESS))

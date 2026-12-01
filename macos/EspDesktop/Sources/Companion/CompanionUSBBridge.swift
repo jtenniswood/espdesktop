@@ -64,6 +64,7 @@ enum CompanionUSBPort {
 final class CompanionUSBBridge: @unchecked Sendable {
     enum Frame: UInt8 {
         case open = 1, data = 2, close = 3
+        case openChecked = 4, dataChecked = 5, ack = 6
 
         func encode(_ payload: ArraySlice<UInt8> = []) -> [UInt8] {
             var bytes: [UInt8] = [0xc0, rawValue]
@@ -76,6 +77,20 @@ final class CompanionUSBBridge: @unchecked Sendable {
             }
             bytes.append(0xc0)
             return bytes
+        }
+
+        static func checkedData(_ payload: ArraySlice<UInt8>, sequence: UInt8) -> [UInt8] {
+            var body = [sequence]
+            body.append(contentsOf: payload)
+            var crc = UInt32.max
+            for byte in body {
+                crc ^= UInt32(byte)
+                for _ in 0..<8 {
+                    crc = (crc >> 1) ^ (crc & 1 == 0 ? 0 : 0xedb8_8320)
+                }
+            }
+            withUnsafeBytes(of: (~crc).littleEndian) { body.append(contentsOf: $0) }
+            return Frame.dataChecked.encode(body[...])
         }
     }
 
@@ -113,6 +128,12 @@ final class CompanionUSBBridge: @unchecked Sendable {
     private let relayFinished = DispatchGroup()
     private var cancelled = false
     let port: UInt16
+
+    private struct PendingWrite {
+        let frame: [UInt8]
+        var retryAt: UInt64
+        var retries = 0
+    }
 
     init(path: String) throws {
         guard CompanionUSBPort.isSupported(path) else { throw POSIXError(.EINVAL) }
@@ -206,10 +227,15 @@ final class CompanionUSBBridge: @unchecked Sendable {
     }
 
     private func forward(client: Int32, serial: Int32, nativeUSB: Bool) {
-        guard writeAll(Frame.open.encode(), to: serial) else { return }
+        var openFrame: Frame = nativeUSB ? .open : .openChecked
+        var fallbackAt = nativeUSB ? nil : DispatchTime.now().uptimeNanoseconds + 500_000_000
+        guard writeAll(openFrame.encode(), to: serial) else { return }
         defer { _ = writeAll(Frame.close.encode(), to: serial) }
         var decoder = Decoder()
         var panelReady = false
+        var sequence: UInt8 = 0
+        var pending: PendingWrite?
+        let retryInterval: UInt64 = 200_000_000
         // Give the panel time to drain its receive buffer when the display or
         // storage is busy. The Mac's UART driver can queue data faster than
         // the serial link and its receiver can consume it.
@@ -222,10 +248,24 @@ final class CompanionUSBBridge: @unchecked Sendable {
         ]
         while !stopped.withLock({ cancelled }) {
             let now = DispatchTime.now().uptimeNanoseconds
-            let delay = panelReady && nextClientRead > now ? nextClientRead - now : 0
-            // Keep draining the panel's replies while pacing writes to it.
-            watched[1].events = panelReady && delay == 0 ? Int16(POLLIN) : 0
-            let pollTimeout = delay == 0 ? 200 : Int32((delay + 999_999) / 1_000_000)
+            if let deadline = fallbackAt, now >= deadline {
+                // Older firmware does not answer the checked Open frame.
+                openFrame = .open
+                fallbackAt = nil
+                guard writeAll(openFrame.encode(), to: serial) else { return }
+            }
+            if var write = pending, now >= write.retryAt {
+                guard write.retries < 8, writeAll(write.frame, to: serial) else { return }
+                write.retries += 1
+                write.retryAt = DispatchTime.now().uptimeNanoseconds + retryInterval
+                pending = write
+            }
+            // Keep reading replies even if pacing a write or waiting for the panel's ACK.
+            let canReadClient = panelReady && pending == nil && now >= nextClientRead
+            watched[1].events = canReadClient ? Int16(POLLIN) : 0
+            let wakeAt = pending?.retryAt ?? fallbackAt ?? nextClientRead
+            let delay = wakeAt > now ? wakeAt - now : retryInterval
+            let pollTimeout = Int32(min(200, (delay + 999_999) / 1_000_000))
             let ready = poll(&watched, nfds_t(watched.count), pollTimeout)
             if ready < 0 && errno == EINTR { continue }
             guard ready >= 0 else { return }
@@ -235,14 +275,26 @@ final class CompanionUSBBridge: @unchecked Sendable {
                 if count < 0 && (errno == EINTR || errno == EAGAIN) { continue }
                 guard count > 0 else { return }
                 if descriptor.fd == client {
-                    let frame = Frame.data.encode(buffer.prefix(count))
+                    let payload = buffer.prefix(count)
+                    let checked = openFrame == .openChecked
+                    let frame = checked ? Frame.checkedData(payload, sequence: sequence) : Frame.data.encode(payload)
                     guard writeAll(frame, to: serial) else { return }
-                    nextClientRead = DispatchTime.now().uptimeNanoseconds +
-                        UInt64(frame.count) * 1_000_000_000 / serialBytesPerSecond
+                    let sentAt = DispatchTime.now().uptimeNanoseconds
+                    nextClientRead = sentAt + UInt64(frame.count) * 1_000_000_000 / serialBytesPerSecond
+                    if checked {
+                        pending = PendingWrite(frame: frame, retryAt: sentAt + retryInterval)
+                    }
                 } else {
                     for byte in buffer.prefix(count) {
                         guard let (kind, payload) = decoder.append(byte) else { continue }
-                        if kind == .open && payload.isEmpty { panelReady = true }
+                        if kind == openFrame && payload.isEmpty {
+                            panelReady = true
+                            fallbackAt = nil
+                        }
+                        if kind == .ack && pending != nil && payload.count == 1 && payload.first == sequence {
+                            pending = nil
+                            sequence &+= 1
+                        }
                         if kind == .close && panelReady { return }
                         if kind == .data && panelReady && !writeAll(Array(payload), to: client) { return }
                     }
