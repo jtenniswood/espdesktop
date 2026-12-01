@@ -28,7 +28,7 @@ export function createSettingsImageLibraryFeature(
       file.type = "file";
       file.accept = "image/*";
       file.hidden = true;
-      const upload = shell.createActionButton("sp-action-btn sp-save-btn", "Upload", "plus");
+      const upload = shell.createActionButton("sp-action-btn sp-primary-btn", "Upload", "plus");
       const retry = shell.createActionButton("sp-action-btn sp-secondary-btn", "Retry", "restore");
       toolbar.append(file, upload, retry);
       const status = document.createElement("div");
@@ -148,7 +148,7 @@ export function createSettingsImageLibraryFeature(
         const actions = document.createElement("div");
         actions.className = "sp-btn-row sp-dialog-actions";
         const cancel = shell.createActionButton("sp-action-btn sp-cancel-btn", "Cancel");
-        const save = shell.createActionButton("sp-action-btn sp-save-btn", "Save");
+        const save = shell.createActionButton("sp-action-btn sp-primary-btn", "Save");
         save.type = "submit";
         let saving = false;
         const syncSave = () => { save.disabled = saving || !input.value.trim() || input.value.trim() === original; };
