@@ -7889,14 +7889,17 @@ async function assertSubpageClockBar(browser, testCase) {
   await assertSubpageTitleBarSetting(browser, testCase);
 }
 
-async function assertSpecialPageEntry(browser, testCase) {
+async function assertSpecialPageEntry(browser, testCase, platform = "macos") {
   const nativeState = nativeConfigState(testCase.slug);
   nativeState.document.buttons[2] = "light.office;Office;Lightbulb;Auto";
   nativeState.document.settings.special_page = "~B,1|companion,shortcut.command%2Bc,Kitchen,Shortcut Command,Auto";
   const savedPage = nativeState.document.settings.special_page;
   const context = await browser.newContext({ viewport: process.env.ESPDESKTOP_SPECIAL_PAGE_MOBILE === "1"
     ? { width: 390, height: 844 } : testCase.viewport });
-  await installRoutes(context, testCase.slug, { nativeState, nativeV2: true, homeAssistantSupport: true });
+  const connectorsStatus = { onboarding_complete: true, mac_companion: {
+    available: true, configured: true, paired: true, connected: true, platform,
+  } };
+  await installRoutes(context, testCase.slug, { nativeState, nativeV2: true, homeAssistantSupport: true, connectorsStatus });
   const page = await context.newPage();
   await installFakeEventSource(page);
   async function openPage() {
@@ -7990,12 +7993,13 @@ async function assertSpecialPageEntry(browser, testCase) {
       await chooseCardType(page, "Key Shortcut");
       await page.getByRole("tablist", { name: "Shortcut type" }).getByRole("tab", { name: "Custom", exact: true }).click();
       const modifiers = page.getByRole("group", { name: "Shortcut modifiers" });
-      await modifiers.getByRole("button", { name: "⌘ Command", exact: true }).click();
+      const modifier = platform === "windows" ? "Ctrl" : "⌘ Command";
+      await modifiers.getByRole("button", { name: modifier, exact: true }).click();
       await page.locator('[id$="shortcut-key"]').selectOption("w");
       await page.getByRole("button", { name: "Save", exact: true }).click();
-      await waitForNativeState(nativeState, () =>
-        /shortcut\.command(?:\+|%2B)w/.test(nativeState.document.settings.special_page),
-        "a new keyboard shortcut saves on the swipe-up page");
+      const shortcut = platform === "windows" ? /shortcut\.control(?:\+|%2B)w/ : /shortcut\.command(?:\+|%2B)w/;
+      await waitForNativeState(nativeState, () => shortcut.test(nativeState.document.settings.special_page),
+        `a new ${platform} keyboard shortcut saves on the swipe-up page`);
     }
 
     await openBackupControls(page);
@@ -9715,6 +9719,16 @@ async function assertFirstRunSetup(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_WINDOWS_SWIPE_UP_ONLY === "1") {
+      for (const testCase of ACTIVE_CASES.filter(testCase => testCase.slug === "guition-esp32-s3-4848s040")) {
+        await assertSpecialPageEntry(browser, testCase, "windows");
+      }
+      return;
+    }
+    if (process.env.ESPDESKTOP_SPECIAL_PAGE_ONLY === "1") {
+      for (const testCase of ACTIVE_CASES) await assertSpecialPageEntry(browser, testCase);
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);
@@ -9878,10 +9892,6 @@ async function assertFirstRunSetup(browser, testCase) {
       for (const testCase of ACTIVE_CASES) await assertSubpageClockBar(browser, testCase);
       return;
     }
-    if (process.env.ESPDESKTOP_SPECIAL_PAGE_ONLY === "1") {
-      for (const testCase of ACTIVE_CASES) await assertSpecialPageEntry(browser, testCase);
-      return;
-    }
     if (process.env.ESPDESKTOP_CONNECTOR_LAYOUT_ONLY === "1") {
       await assertHomeAssistantConnectorLayout(browser);
       console.log("System connector layout and pairing link browser checks passed.");
@@ -9898,6 +9908,8 @@ async function assertFirstRunSetup(browser, testCase) {
       return;
     }
     await assertSpecialPageEntry(browser, ACTIVE_CASES[0]);
+    const windowsSwipeUpCase = ACTIVE_CASES.find(testCase => testCase.slug === "guition-esp32-s3-4848s040");
+    if (windowsSwipeUpCase) await assertSpecialPageEntry(browser, windowsSwipeUpCase, "windows");
     await assertWindSensorEditor(browser);
     if (process.env.ESPDESKTOP_WIND_ONLY === "1") return;
     if (process.env.ESPDESKTOP_RAINFALL_ONLY === "1") { await assertRainfallEditor(browser); return; }
