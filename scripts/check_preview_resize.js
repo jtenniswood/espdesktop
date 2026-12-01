@@ -43,6 +43,51 @@ const { loadTypeScriptModule } = require("./load_typescript_module");
         grid.replaceChildren(...next);
       });
     });
+    const cornerFits = await page.evaluate(() => {
+      const screen = document.createElement("div");
+      screen.style.cssText = "width:400px;position:absolute;left:0;top:360px";
+      screen.innerHTML = document.querySelector("#grid .sp-btn").outerHTML;
+      document.body.appendChild(screen);
+      const card = screen.firstElementChild;
+      card.style.cssText = "width:300px;height:270px;--btn-pad:18px;--btn-label:16px";
+      const handle = card.querySelector("button");
+      const mark = handle.querySelector("path");
+      const label = document.createElement("span");
+      label.className = "sp-btn-label-row";
+      label.style.marginTop = "auto";
+      label.innerHTML = '<span class="sp-btn-label" style="flex-basis:100%">Long subpage label</span><span class="sp-subpage-badge">›</span>';
+      card.prepend(label);
+      const chevron = label.lastElementChild;
+      const result = [12, 26.1, 31.25, 38, 65, 80].flatMap(radius => [false, true].map(continuous => {
+        card.style.setProperty("--btn-r", `${radius}px`);
+        resize.syncPreviewCorners(screen, radius / 4, radius / 4, continuous);
+        const outline = card.querySelector(".sp-card-outline");
+        outline.style.display = "block";
+        const edge = outline.firstElementChild;
+        const stroke = parseFloat(getComputedStyle(mark).strokeWidth);
+        const length = mark.getTotalLength();
+        const fits = Array.from({ length: 33 }, (_, step) => mark.getPointAtLength(length * step / 32))
+          .every(point => Array.from({ length: 16 }, (_, step) => step * Math.PI / 8).every(angle =>
+            edge.isPointInFill(new DOMPoint(handle.offsetLeft + point.x + stroke / 2 * Math.cos(angle),
+              handle.offsetTop + point.y + stroke / 2 * Math.sin(angle)))));
+        const badgeBounds = chevron.getBoundingClientRect();
+        const handleBounds = handle.getBoundingClientRect();
+        const chevronClickable = document.elementFromPoint(badgeBounds.x + badgeBounds.width / 2,
+          badgeBounds.y + badgeBounds.height / 2) === chevron;
+        return { radius, continuous, fits, stroke, size: handle.offsetWidth, path: mark.getAttribute("d"),
+          offset: parseFloat(getComputedStyle(handle).right),
+          chevronClear: badgeBounds.right <= handleBounds.left && chevronClickable };
+      }));
+      screen.remove();
+      return result;
+    });
+    for (const fit of cornerFits) {
+      assert.equal(fit.path, "M 27 8 Q 24 24 8 27");
+      assert.equal(fit.stroke, 5);
+      assert.equal(fit.size, 32);
+      if (fit.radius <= 31.25) assert.equal(fit.offset, 2);
+      assert(fit.fits && fit.chevronClear, `the resize mark must fit and leave the chevron clickable: ${JSON.stringify(fit)}`);
+    }
     const card = page.locator('.sp-btn[data-slot="1"]');
     const opacity = () => page.locator(".sp-resize-handle").evaluate(el => getComputedStyle(el).opacity);
     const restored = () => page.waitForFunction(() => {
@@ -115,6 +160,6 @@ const { loadTypeScriptModule } = require("./load_typescript_module");
     await page.mouse.up();
     assert.deepEqual(await page.evaluate(() => window.commits), [[1, 3]]);
     assert.equal(await page.evaluate(() => window.nativeDrags), 0);
-    console.log("Card resize browser checks passed: native move-then-resize of the same or another card, stable horizontal/vertical grid layout, preview classes, drag exclusion, hover, release, Escape, cancellation, lock and click isolation.");
+    console.log("Card resize browser checks passed: corner fit, chevron clearance, native move-then-resize of the same or another card, stable horizontal/vertical grid layout, preview classes, drag exclusion, hover, release, Escape, cancellation, lock and click isolation.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
