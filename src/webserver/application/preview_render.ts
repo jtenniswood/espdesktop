@@ -165,8 +165,9 @@ function cachedAppIcon(cacheKey: string): CachedAppIcon | undefined {
     return undefined;
 }
 
-export function companionAppIconPreviewData(applicationId: string, backgroundColor: string, document: Document): Promise<CompanionAppIconPreview | null> {
-    const cacheKey = JSON.stringify([applicationId, backgroundColor]);
+export function companionAppIconPreviewData(applicationId: string, backgroundColor: string, document: Document,
+                                            computer = ""): Promise<CompanionAppIconPreview | null> {
+    const cacheKey = JSON.stringify([applicationId, backgroundColor, computer]);
     const cached = cachedAppIcon(cacheKey);
     if (cached) return Promise.resolve(cached.value);
     const pending = companionAppIconRequests.get(cacheKey);
@@ -174,7 +175,8 @@ export function companionAppIconPreviewData(applicationId: string, backgroundCol
     const generation = appIconCacheGeneration;
     if (typeof fetch !== "function") return Promise.resolve(null);
     const query = "appId=" + encodeURIComponent(applicationId) +
-        (backgroundColor ? "&background=" + encodeURIComponent(backgroundColor) : "");
+        (backgroundColor ? "&background=" + encodeURIComponent(backgroundColor) : "") +
+        (computer ? "&computer=" + encodeURIComponent(computer) : "");
     const result = fetch("/companion/app-icon?" + query, {
         credentials: "same-origin",
         cache: "no-store",
@@ -341,7 +343,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         ? new ResizeObserver(entries => entries.forEach(entry => resizeCardIcon(entry.target.closest(".sp-btn") || entry.target))) : null;
     const refreshAppIcons = new WeakMap<Element, () => void>();
     function watchAppIcon(cell: HTMLElement, applicationId: string, backgroundColor: string,
-                          applyIcon: (icon: CompanionAppIconPreview) => void, retry = false): void {
+                          applyIcon: (icon: CompanionAppIconPreview) => void, retry = false, computer = ""): void {
         let timeout: number | undefined;
         let request = 0;
         const refresh = () => {
@@ -349,12 +351,12 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             const current = ++request;
             const load = (attempt: number) => {
                 if (!cell.isConnected || current !== request) return;
-                const cached = cachedAppIcon(JSON.stringify([applicationId, backgroundColor]));
+                const cached = cachedAppIcon(JSON.stringify([applicationId, backgroundColor, computer]));
                 if (cached?.value) {
                     applyIcon(cached.value);
                     return;
                 }
-                void companionAppIconPreviewData(applicationId, backgroundColor, document).then(icon => {
+                void companionAppIconPreviewData(applicationId, backgroundColor, document, computer).then(icon => {
                     if (!cell.isConnected || current !== request) return;
                     if (icon) applyIcon(icon);
                     else if (retry && attempt < 12) {
@@ -368,7 +370,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         refresh();
     }
     function loadCardAppIcon(btn: HTMLElement, applicationId: string, backgroundColor: string,
-                             fallbackIcon: HTMLElement | null, back = false): void {
+                             fallbackIcon: HTMLElement | null, back = false, computer = ""): void {
         const appIcon = document.createElement("img");
         appIcon.className = "sp-btn-icon sp-companion-app-icon" + (back ? " sp-back-hit" : "");
         appIcon.alt = "";
@@ -402,7 +404,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 btn.style.removeProperty("--sp-companion-app-icon-active");
                 btn.classList.remove("sp-companion-app-icon-card");
             }
-        }, true);
+        }, true, computer);
     }
     const weatherLayout = createWeatherDailyPreviewLayout(document, dependencies.layout.config,
         () => state.screenRotation === "90" || state.screenRotation === "270");
@@ -730,13 +732,14 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 if (dependencies.displayDemo && applicationId) btn.dataset.demoAppId = applicationId;
                 const appIconBackground = cardOffColor || (typeof typePreview?.appIconBackgroundColor === "string"
                     ? typePreview.appIconBackgroundColor : "");
-                const artwork = applicationId ? JSON.stringify([applicationId, appIconBackground,
+                const computer = configOptionValue(b.options, "computer");
+                const artwork = applicationId ? JSON.stringify([applicationId, appIconBackground, computer,
                     applicationId === "com.apple.finder" && dependencies.windowsCompanionConnected()]) : "";
                 const card = placeCell(btn, pos, artwork);
                 if (generated) generatedCardElements.set(card, { card: generated, size: slotSz || 1 });
                 if (card === btn && applicationId) {
                     const fallbackIcon = btn.querySelector(".sp-companion-app-icon-fallback") as HTMLElement | null;
-                    loadCardAppIcon(btn, applicationId, appIconBackground, fallbackIcon);
+                    loadCardAppIcon(btn, applicationId, appIconBackground, fallbackIcon, false, computer);
                 }
                 if (sliderFillColor) {
                     applySliderPreviewTextContrast(card, cardOffColor ? cardPreviewTextColor(cardOffColor) : "#" + previewColors.textPrimary, sliderFillColor);
