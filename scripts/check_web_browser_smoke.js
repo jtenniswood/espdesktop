@@ -7534,7 +7534,7 @@ async function assertCompanionScreenSleep(browser, testCase) {
     await schedule.getByRole("button", { name: "Time", exact: true }).click();
     await schedule.getByLabel("At Night Time").selectOption("clock");
     const date = schedule.getByLabel("Show date", { exact: true });
-    const dateRow = schedule.locator(".sp-toggle-row").filter({ has: date });
+    const dateRow = schedule.locator(".sp-toggle-row").filter({ has: page.locator("#sp-set-clock-date") });
     assert.strictEqual(await dateRow.isVisible(), false);
     await page.evaluate(() => window.__seedEspState([{ id: "switch-screen_saver__show_date", state: "OFF", value: false }]));
     await dateRow.waitFor({ state: "visible" });
