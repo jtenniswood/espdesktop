@@ -86,6 +86,17 @@ internal static class UsbEditorChecks
             !request.Contains("Authorization:", StringComparison.OrdinalIgnoreCase) && request.EndsWith("{\"cards\":[]}"),
             "preserve write preconditions and body and drop untrusted headers");
         Require(closed == 1, "close the firmware socket after the request");
+
+        const string swipeUpSwitch = "/switch/screen__swipe_up_page";
+        writes.SetLength(0);
+        await editor.Request("GET", swipeUpSwitch, new Dictionary<string, string>(), [], null, timeout.Token);
+        await editor.Request("POST", swipeUpSwitch + "/turn_on", new Dictionary<string, string>(), [], null, timeout.Token);
+        await editor.Request("POST", swipeUpSwitch + "/turn_off", new Dictionary<string, string>(), [], null, timeout.Token);
+        var swipeUpRequests = Encoding.ASCII.GetString(writes.ToArray());
+        Require(swipeUpRequests.Contains($"GET {swipeUpSwitch} HTTP/1.0", StringComparison.Ordinal) &&
+            swipeUpRequests.Contains($"POST {swipeUpSwitch}/turn_on HTTP/1.0", StringComparison.Ordinal) &&
+            swipeUpRequests.Contains($"POST {swipeUpSwitch}/turn_off HTTP/1.0", StringComparison.Ordinal),
+            "forward swipe-up setting reads and writes over USB");
         Require((await editor.Request("POST", "/api/v1/reset", new Dictionary<string, string>(), [], null, timeout.Token)).Status == 403 &&
             !UsbDisplayEditor.IsAllowed("POST", "/api/v1/%2e%2e/api/v1/reset", []) &&
             !UsbDisplayEditor.IsAllowed("GET", "//192.168.1.2", []) &&
