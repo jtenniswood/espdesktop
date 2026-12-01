@@ -27,6 +27,12 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+## Open the display editor
+
+Open the EspDesktop menu in the Windows notification area, select your display, and choose **Customize Display**. For a display paired over USB, keep the USB cable connected. The editor opens inside EspDesktop. For a display paired over the local network, it opens in your browser.
+
+Use **Layout** to add cards, including **Keyboard Shortcut** cards for Windows. To keep a separate set of shortcuts one gesture away, [set up the swipe-up page](/features/subpages#swipe-up-page).
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.

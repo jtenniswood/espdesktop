@@ -18,6 +18,10 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 - **Theme** offers Dark, Light or Automatic. Automatic follows sunrise and sunset or times you set.
 - **Clock Bar** shows or hides the status bar on the home screen.
 
+### Swipe-up page
+
+Expand **Swipe-up Page** and turn on **Enable swipe-up page** to open a spare page of cards with a short swipe from the bottom edge. The switch is off by default and takes effect immediately. See [how to add cards to the swipe-up page](/features/subpages#swipe-up-page).
+
 ## Display
 
 - **Backlight** controls brightness. Choose **Manual** for a fixed level, **Automatic** to follow sunrise and sunset, or **Timed** to set your own dawn and dusk times. Automatic and Timed let you set separate day and night levels.
@@ -40,7 +44,3 @@ When EspDesktop is connected, locking your computer also locks the touchscreen c
   <source type="image/avif" srcset="/images/display-locked-with-mac-640.avif">
   <img src="/images/display-locked-with-mac.jpg" alt="EspDesktop display showing a lock icon and the message ‘Unlock your Mac to use this screen’" width="640" height="640" loading="lazy" decoding="async">
 </picture>
-
-## Swipe-up page
-
-Turn on **Enable swipe-up page** to open a spare page of cards by swiping up from the bottom edge. The switch is off by default. See [how to set up the swipe-up page](/features/subpages#swipe-up-page).
