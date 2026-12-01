@@ -81,8 +81,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(8));
-            using var client = new Link(pairing.Fingerprint, _ => { });
-            await client.Connect(DisplayEndpoint.Parse(pairing.Address).Socket, deadline.Token);
+            var endpoint = DisplayEndpoint.Parse(pairing.Address);
+            using var client = new Link(endpoint, pairing.Fingerprint, _ => { });
+            await client.Connect(deadline.Token);
             var sequence = pairing.Sequence == uint.MaxValue ? 1u : pairing.Sequence + 1;
             var nonce = Guid.NewGuid().ToString();
             var fields = new List<(string Name, object? Value)>
