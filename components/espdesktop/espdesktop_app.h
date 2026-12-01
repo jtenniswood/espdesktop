@@ -54,6 +54,8 @@ class EspDesktopApp : public esphome::Component {
   AppLifecycleState lifecycle_state() const { return core_.lifecycle_state(); }
   bool connector_onboarding_complete() const;
   bool boot_configuration_settled() const;
+  std::optional<std::string> read_committed_boot_rotation() const;
+  void record_first_visible_boot_frame(int rotation);
   using ScalarSetting = panel_settings::ScalarSetting;
   using ScalarPublisher = void (*)(std::string_view);
   void bind_panel_scalar(ScalarSetting setting, ScalarPublisher publish);

@@ -13,6 +13,16 @@ namespace espdesktop::configuration {
 constexpr uint16_t CURRENT_CONFIGURATION_DOCUMENT_VERSION = 2;
 constexpr size_t CONFIGURATION_DOCUMENT_HEADER_SIZE = 8;
 
+struct StoredConfigurationDocument {
+  const uint8_t *data{nullptr};
+  size_t size{0};
+  uint16_t version{0};
+};
+
+// A committed store payload wraps the versioned panel document.
+StoredConfigurationDocument unwrap_stored_configuration(
+    const uint8_t *payload, size_t size);
+
 // Release-controlled compatibility phases. The read/import-only phase is used
 // after the two dual-write releases: older panels can still be upgraded, but
 // native saves no longer overwrite their legacy text entities.

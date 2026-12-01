@@ -594,10 +594,12 @@ def test_square_s3_reapplies_clock_bar_after_screen_changes() -> None:
 
 def test_ten_inch_reveals_the_rotated_boot_frame() -> None:
     gate = (ROOT / "common/device/boot_rotation_backlight.yaml").read_text(encoding="utf-8")
-    assert "if (id(boot_rotation_frame_ready)) id(panel_backlight_pwm).set_level(state);" in gate
+    assert gate.index("if (!id(boot_rotation_frame_ready)) return;") < gate.index(
+        "id(panel_backlight_pwm).set_level(state);")
+    assert gate.index("read_committed_boot_rotation()") < gate.index("boot_configuration_settled()")
     ordered = ("boot_configuration_settled()", "script.execute: apply_screen_rotation",
                "lv_refr_now(nullptr);", "id(boot_rotation_frame_ready) = true;",
-               "id(panel_backlight_pwm).set_level(id(boot_backlight_level));")
+               "id(gpio_backlight_pwm).set_level(id(boot_backlight_level));")
     assert [gate.index(step) for step in ordered] == sorted(gate.index(step) for step in ordered)
     for suffix in ("", "-v2", "-v3"):
         slug = f"guition-esp32-p4-jc8012p4a1{suffix}"
