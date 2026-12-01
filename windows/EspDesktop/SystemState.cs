@@ -13,7 +13,7 @@ namespace EspDesktop;
 internal sealed class SystemMetrics
 {
     private (ulong Total, ulong Idle)? previousCpu;
-    private (string Id, long Bytes, long Time)? previousNetwork;
+    private (string Id, long Received, long Sent, long Time)? previousNetwork;
 
     public Dictionary<string, object?> Read(uint generation)
     {
@@ -27,11 +27,12 @@ internal sealed class SystemMetrics
         if (!GlobalMemoryStatusEx(ref memory) || memory.Total == 0) return fallback;
 
         var drives = new List<(string Id, string Label, double UsagePercent, bool System)>();
-        foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
+        foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable))
         {
             try
             {
                 var system = drive.RootDirectory.FullName.Equals(Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase);
+                if (!drive.IsReady) continue;
                 var size = drive.TotalSize;
                 if (size <= 0) continue;
                 var letter = drive.Name[..1].ToUpperInvariant();
@@ -46,7 +47,7 @@ internal sealed class SystemMetrics
         var result = Message("system_metrics", ("generation", generation), ("cpuUsagePercent", cpu),
             ("memoryUsagePercent", Percent(memory.Total - Math.Min(memory.Total, memory.Available), memory.Total)),
             ("storageUsagePercent", boot.UsagePercent),
-            ("storageDevices", drives.OrderByDescending(d => d.System).Take(16).Select(d =>
+            ("storageDevices", drives.OrderByDescending(d => d.System).ThenBy(d => d.Id, StringComparer.Ordinal).Take(16).Select(d =>
                 new { id = d.Id, label = d.Label, usagePercent = d.UsagePercent }).ToArray()));
         if (GetSystemPowerStatus(out var power) && (power.Flags & 128) == 0 && power.Percent <= 100)
             result["batteryPercent"] = power.Percent;
@@ -54,33 +55,49 @@ internal sealed class SystemMetrics
         try
         {
             var interfaces = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not
-                    (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
-                .Select(n => (Nic: n, Ip: n.GetIPProperties())).ToArray();
-            var primary = interfaces.FirstOrDefault(n => n.Ip.GatewayAddresses.Any(g =>
-                !g.Address.Equals(IPAddress.Any) && !g.Address.Equals(IPAddress.IPv6Any))).Nic;
-            if (primary != null)
-            {
-                var stats = primary.GetIPStatistics();
-                var bytes = stats.BytesSent + stats.BytesReceived;
-                var now = Stopwatch.GetTimestamp();
-                if (previousNetwork is { } p && p.Id == primary.Id && bytes >= p.Bytes && now > p.Time)
-                    result["networkThroughputKBps"] = Math.Clamp((bytes - p.Bytes) / Stopwatch.GetElapsedTime(p.Time, now).TotalSeconds / 1024, 0, 1e9);
-                previousNetwork = (primary.Id, bytes, now);
-            }
+                .Where(n => n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+                .OrderBy(n => n.Id, StringComparer.Ordinal)
+                .Select(n => (Nic: n, Ip: n.OperationalStatus == OperationalStatus.Up ? n.GetIPProperties() : null))
+                .ToArray();
+            var primary = interfaces.FirstOrDefault(n => n.Ip?.GatewayAddresses.Any(g =>
+                g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)) == true).Nic
+                ?? interfaces.FirstOrDefault(n => n.Ip?.GatewayAddresses.Any(g =>
+                    g.Address.AddressFamily == AddressFamily.InterNetworkV6 && !g.Address.Equals(IPAddress.IPv6Any)) == true).Nic;
             result["networkInterfaces"] = interfaces.OrderByDescending(n => n.Nic == primary)
                 .Select(n => new
                 {
                     id = "net-" + Hash(n.Nic.Id)[..24],
                     label = Bound(n.Nic.Name, 128),
-                    address = n.Ip.UnicastAddresses.Select(a => a.Address)
+                    address = n.Ip?.UnicastAddresses.Select(a => a.Address)
                         .OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : a.IsIPv6LinkLocal ? 2 : 1)
                         .FirstOrDefault()?.ToString().Split('%')[0] ?? ""
                 })
                 .Where(n => n.label.Length > 0 && n.address.Length <= 45).Take(32).ToArray();
+
+            if (ReadThroughput(primary) is { } throughput)
+                result["networkThroughputKBps"] = throughput;
         }
         catch (NetworkInformationException) { previousNetwork = null; }
         return result;
+    }
+
+    private double? ReadThroughput(NetworkInterface? primary)
+    {
+        var previous = previousNetwork;
+        previousNetwork = null;
+        if (primary is null) return null;
+
+        var stats = primary.GetIPStatistics();
+        var received = stats.BytesReceived;
+        var sent = stats.BytesSent;
+        var now = Stopwatch.GetTimestamp();
+        previousNetwork = (primary.Id, received, sent, now);
+
+        if (previous is not { } p || p.Id != primary.Id || received < p.Received || sent < p.Sent || now <= p.Time)
+            return 0;
+
+        var bytes = (double)(received - p.Received) + (sent - p.Sent);
+        return Math.Clamp(bytes / Stopwatch.GetElapsedTime(p.Time, now).TotalSeconds / 1024, 0, 1e9);
     }
 
     private static double Percent(double used, double total) => Math.Clamp(100 * used / total, 0, 100);

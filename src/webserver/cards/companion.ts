@@ -1220,7 +1220,7 @@ export function registerCompanionCardTypes(
                             if (network.id === selectedId) select.options[1]!.textContent = network.label;
                             else select.add(new Option(network.label, network.id));
                         }
-                        status.textContent = networks.length ? "Shows the selected device’s IPv4 address." :
+                        status.textContent = networks.length ? "Shows the selected network interface’s IP address." :
                             "No network devices reported by the paired computer.";
                     }).catch(() => { status.textContent = "Network devices unavailable. Check the Companion connection."; });
                     return;
