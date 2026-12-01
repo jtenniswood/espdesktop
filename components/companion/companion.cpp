@@ -1349,9 +1349,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       // message cannot restore the lock after the former computer loses trust.
       std::lock_guard<std::mutex> lock(this->pairing_mutex_);
       if (this->credentials_.count == 0 || this->session_.credential_index(socket_fd) < 0) return false;
-      if (computer_id != companion_primary_computer()) return true;
-      this->defer_session_(socket_fd, [locked = payload->locked, awake = payload->displayAwake]() {
-        screen_lock_set_mac_locked(locked, awake);
+      this->defer_session_(socket_fd, [computer_id, locked = payload->locked, awake = payload->displayAwake]() {
+        screen_lock_set_computer_locked(computer_id, locked, awake);
       });
       return true;
     }
@@ -1609,6 +1608,7 @@ void CompanionService::set_computer_connected_(const std::string &computer_id, b
     this->defer([this, id, any_remaining, epoch] {
       if (!this->computer_epoch_current_(id, epoch)) return;
       if (!id.empty()) {
+        screen_lock_disconnect_computer(id);
         companion_reset_computer_runtime(id);
         companion_set_computer_connected(id, false);
       } else {
@@ -1616,7 +1616,7 @@ void CompanionService::set_computer_connected_(const std::string &computer_id, b
       }
       // Discard a stale awake state, but keep a sleeping panel dark until a
       // computer reconnects and reports that its display woke or unlocked.
-      if (!any_remaining && screen_lock_mac_display_awake() == true) screen_lock_mac_display_awake().reset();
+      if (!any_remaining) screen_lock_discard_stale_display_awake();
       if (!any_remaining) companion_set_timezone_id("");
     });
     return;
@@ -1897,7 +1897,6 @@ bool CompanionService::sync_legacy_identity_locked_(size_t index) {
 bool CompanionService::revoke_credential_locked_(size_t index) {
   if (index >= this->credentials_.count) return false;
   const std::string revoked_id = this->computer_id_for_credential_locked_(index);
-  const bool removes_primary = index == 0;
   // The close callback clears this socket's per-session state on the HTTP
   // task, so the web task never touches the catalogue assembly vectors.
   const int revoked_socket = this->session_.authenticated_socket(index);
@@ -1920,13 +1919,13 @@ bool CompanionService::revoke_credential_locked_(size_t index) {
   const bool removes_active = revoked_socket >= 0 &&
       (companion_active_computer() == revoked_id ||
        (revoked_id.empty() && companion_active_computer().empty()));
-  this->defer([this, revoked_id, removes_active, removes_primary] {
+  this->defer([this, revoked_id, removes_active] {
     if (!revoked_id.empty()) {
       companion_reset_computer_runtime(revoked_id);
       companion_set_computer_connected(revoked_id, false);
       companion_release_computer_runtime(revoked_id);
       this->forget_computer_epoch_(revoked_id);
-      if (removes_primary) screen_lock_set_mac_locked(false);
+      screen_lock_clear_computer(revoked_id);
     }
     if (removes_active && !revoked_id.empty())
       companion_set_active_computer(companion_first_connected_computer());
@@ -1982,6 +1981,7 @@ bool CompanionService::revoke_pairing_locked_(const PairingCode *code, bool show
       companion_set_computer_connected(id, false);
       companion_release_computer_runtime(id);
       this->forget_computer_epoch_(id);
+      screen_lock_clear_computer(id);
     }
     screen_lock_set_mac_locked(false);
     companion_set_timezone_id("");

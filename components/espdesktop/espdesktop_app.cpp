@@ -925,6 +925,7 @@ void EspDesktopApp::loop() {
   const bool focus_pending = companion_runtime_service().focus_refresh_pending();
 #endif
   companion_refresh_cards_if_requested();
+  companion_refresh_card_lock_badges();
 #ifdef USE_COMPANION
   if (scene_ready) network_status_sync_mac_update_notice();
 #endif
