@@ -129,6 +129,14 @@ target_compile_options(companion_session_state_test PRIVATE -Wall -Wextra -Werro
 target_include_directories(companion_session_state_test PRIVATE ../../components/companion)
 add_test(NAME companion_session_state_test COMMAND companion_session_state_test)
 
+foreach(test companion_credential_store_test companion_client_identity_test)
+  add_executable(${test} ${test}.cpp)
+  target_compile_features(${test} PRIVATE cxx_std_17)
+  target_compile_options(${test} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  target_include_directories(${test} PRIVATE ../../components/companion)
+  add_test(NAME ${test} COMMAND ${test})
+endforeach()
+
 # Use the same JSON parser as ESPHome; the source archive is checksum pinned.
 if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)

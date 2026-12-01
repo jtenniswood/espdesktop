@@ -114,10 +114,10 @@ internal sealed class SettingsWindow : Window
         this.smoke = smoke;
         this.discover = discover ?? Discovery.Find;
         this.requestPairingPrompt = requestPairingPrompt ?? DisplayPairingPrompt.Request;
+        this.store = store ?? new LocalStore();
         this.pairDisplay = pairDisplay ?? ((address, code, token, saved) =>
             DisplaySession.PairAsync(address, code, token, saved,
                 Environment.MachineName + " (Windows)", this.store.ClientId()));
-        this.store = store ?? new LocalStore();
         desktop = new(this.store.Settings, obs);
         obs.CatalogueChanged += desktop.ObsChanged;
         obs.RestoreBreakSettings(this.store.Settings.ObsBreakChoices, this.store.Settings.ObsBreakNeedsReview);
@@ -583,9 +583,9 @@ internal sealed class SettingsWindow : Window
         {
             if (display != null)
             {
-                if (display.Session is { } session) await session.ShowPairingBeforeDisconnecting();
+                var forgotten = display.Session is { } session && await session.ShowPairingBeforeDisconnecting();
                 await StopConnection(display);
-                await DisplaySession.ForgetAsync(display.Pairing, lifetime.Token);
+                if (!forgotten) await DisplaySession.ForgetAsync(display.Pairing, lifetime.Token);
                 store.ForgetPairing(display.Pairing.Fingerprint);
                 display.EditorWindow?.Close();
                 displays.Remove(display);
