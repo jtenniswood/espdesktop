@@ -8,7 +8,7 @@ description:
 
 If something is not working and you need help, USB logs are often the most useful information you can share. They show what the display is doing while it starts, connects to WiFi, connects to the Mac app, or loads the web interface.
 
-You do not need to install developer tools. You can collect the logs from the same browser-based installer used to flash EspDesktop.
+You can collect logs from the same browser-based installer used to flash EspDesktop. On the 4-inch Guition 4848S040 with USB pairing firmware, the USB port carries the Companion connection during normal operation. To collect runtime logs on that display, use the ESPHome native API over the network if it is enabled and configured.
 
 ## What You Need
 

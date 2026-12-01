@@ -5,7 +5,7 @@ description: Connect a display to the EspDesktop Mac app over USB or your local 
 
 # Display connections (USB & IP)
 
-Use your local network for Mac controls with the standard EspDesktop release. With compatible development builds of both the Mac app and display firmware, you can also run Mac controls and edit the layout over a USB data cable with Wi-Fi off. USB control testing covers the 4-inch Guition 4848S040 and the 7-inch Guition JC1060P470 V3.
+Use your local network for Mac controls on any supported display. The 4-inch Guition 4848S040 firmware also supports Mac controls and layout editing over a USB data cable. If you are running firmware 1.6.2 or earlier, update the display before pairing over USB. USB control on the 7-inch Guition JC1060P470 V3 requires a compatible development build.
 
 ## Connect over your local network
 
@@ -26,7 +26,7 @@ To find the display’s IP address, tap the network status icon on the touchscre
 
 Use a USB data cable to connect the display directly to your Mac. For the first firmware installation, follow the [USB installer guide](/screens/4848s040#install). The steps below are for using Mac controls after installing USB-capable firmware.
 
-- **Pair a new display.** In the Mac app, choose **Add device**, select **Connect by USB** for the display’s port, and choose **Continue**. On the touchscreen, tap **Pair** on the Setup screen or **Unpaired** in Settings to show the four-letter code. Enter it in the Mac app and choose **Connect**.
+- **Pair a new display.** In the Mac app, choose **Add device**, select **Connect by USB** for the display’s port, and choose **Continue**. Enter the four letters shown on the touchscreen. If the display is already paired, confirm **Reset pairing** on the touchscreen to get a fresh code. Use **Show pairing on display** to request the prompt again. With older USB-capable firmware, tap **Pair** on the display’s Setup screen or open pairing in Settings.
 - **Switch a paired display to USB.** In **Settings → Displays**, open the display’s **Network** menu and choose **Use USB**. EspDesktop looks for the display and keeps its existing pairing. If you need to select another port once in USB mode, open **USB → Change port**.
 - **Open the layout editor.** Choose **Device** in **Settings → Displays**. If the display reports a Wi-Fi address, the editor opens in your browser. Otherwise it opens inside the Mac app over USB. To open it over USB while the display is on Wi-Fi, right-click **Device** and choose **Open USB Editor**.
 
