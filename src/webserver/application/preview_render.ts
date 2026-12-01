@@ -54,7 +54,7 @@ export interface PreviewRenderDependencies {
     readonly codec: ConfigCodecFeature;
     readonly runtime: UiRuntimeState;
     readonly screenRotation: ScreenRotationFeature;
-    readonly shell: Pick<ControlsShellFeature, "isPreviewReadOnly">;
+    readonly shell: Pick<ControlsShellFeature, "isPreviewReadOnly"> & Partial<Pick<ControlsShellFeature, "renderScreenTabs">>;
     readonly grid: Pick<GridFeature, "ctx" | "resolveIcon" | "sizeClass">;
     readonly selection: Pick<ButtonSettingsSelectionFeature, "renderSelectionBar" | "updatePreviewHint">;
     readonly homeAssistantSupported: () => boolean;
@@ -484,6 +484,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         cell.remove();
     }
     function renderPreview(this: any) {
+        dependencies.shell.renderScreenTabs?.();
         const previewColors = PREVIEW_THEME_COLORS[previewEffectiveTheme(state)];
         dependencies.updateClockBarItemUi();
         const main = els.previewMain as HTMLElement;
