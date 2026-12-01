@@ -51,6 +51,16 @@ Right-click a card to open its menu.
 
 Select **+** in an empty spot. See [Adding a card](/features/adding-a-card) for choosing a card type and setting its name, icon, and colours.
 
+## Add more home screens
+
+The Layout tab shows **Home** plus a **+** button. Select **+** to add another screen and build it like Home. Screens are optional, so a display with one screen behaves exactly as before. Select a screen tab to edit it, or select the **×** on its tab to remove the screen and its cards.
+
+Fling left or right anywhere on the display — including when the swipe starts on a card — to move between Home and the extra screens. Sliders and card drags keep working when the swipe starts on them.
+
+## Swipe back from a subpage
+
+On a subpage, swipe left or right anywhere to return to the previous screen. The left swipe pages forward on Home or an extra screen, so the direction always means "go forward" until you are inside a subpage.
+
 ## Create a custom subpage
 
 See the [Subpages guide](/features/subpages) to create a subpage and group related cards.
