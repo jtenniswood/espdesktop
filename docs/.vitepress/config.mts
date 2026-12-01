@@ -386,6 +386,7 @@ export default defineConfig({
         items: [
           { text: 'FAQ', link: '/reference/faq' },
           { text: 'Compatibility', link: '/reference/companion-compatibility' },
+          { text: 'Linux support', link: '/reference/linux-support' },
           { text: 'Support', link: '/reference/support' },
           { text: 'Privacy', link: '/reference/privacy' },
         ],
