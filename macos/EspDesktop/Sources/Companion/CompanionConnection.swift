@@ -734,7 +734,10 @@ final class CompanionConnection: NSObject {
         finishPairingResetRequest()
         print("[EspDesktop] Companion connection lost: \(reason)")
         if !hasTerminalConnectionError, case .pair = mode {
-            updateConnectionStatus("Pairing failed — try again", state: .failed)
+            let recovery = usbBridge != nil && pendingCertificateFingerprint == nil
+                ? "Check the USB cable and make sure the display firmware supports USB pairing. You can also connect over Wi-Fi."
+                : ""
+            updateConnectionStatus("Pairing failed — try again", state: .failed, recovery: recovery)
         }
         connectionGeneration &+= 1
         sessionAuthenticated = false

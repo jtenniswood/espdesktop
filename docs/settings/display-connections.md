@@ -5,7 +5,7 @@ description: Connect a display to the EspDesktop Mac app over USB or your local 
 
 # Display connections (USB & IP)
 
-Use your local network for Mac controls with the standard EspDesktop release. With compatible development builds of both the Mac app and display firmware, you can also run Mac controls and edit the layout over a USB data cable with Wi-Fi off. USB control testing covers the 4-inch Guition 4848S040 and the 7-inch Guition JC1060P470 V3.
+Use your local network for Mac controls on any supported display. The 4-inch Guition 4848S040 firmware also supports Mac controls and layout editing over a USB data cable. If you are running firmware 1.6.2 or earlier, update the display before pairing over USB. USB control on the 7-inch Guition JC1060P470 V3 requires a compatible development build.
 
 ## Connect over your local network
 

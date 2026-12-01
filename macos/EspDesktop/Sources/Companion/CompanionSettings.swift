@@ -753,7 +753,7 @@ struct CompanionSettings: View {
         .task(id: pairingStep) {
             guard pairingStep == .requestingCode else { return }
             if CompanionUSBPort.path(from: store.panelHost) != nil {
-                pairingPrompt = .unavailable
+                pairingPrompt = .code(CompanionPairingInput.shortLength)
                 pairingStep = .code
                 return
             }
@@ -914,7 +914,7 @@ struct CompanionSettings: View {
             return "Looking for your display on the local network."
         case .code:
             if CompanionUSBPort.path(from: store.panelHost) != nil {
-                return "On the display, open Settings → Paired and enter the code shown there."
+                return "Tap Pair on the display’s Setup screen, or open its pairing menu in Settings. Enter the four letters shown."
             }
             switch pairingPrompt {
             case .code:
