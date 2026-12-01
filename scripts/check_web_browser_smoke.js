@@ -9939,8 +9939,8 @@ async function assertAllImageCardText(browser, testCase) {
   const cases = Object.entries(inventory.types).flatMap(([type, spec]) => spec.modes.map(mode =>
     ({ name: `${type || 'toggle'}/${mode.name}`, config: { type, ...mode.config } })))
     .concat([
-      { name: 'companion/app', config: { type: 'companion', entity: 'app.com.apple.finder', label: 'Finder' } },
-      { name: 'companion/window', config: { type: 'companion', entity: 'window.left', label: 'Left half' } },
+      { name: 'companion/app', config: { type: 'companion', entity: 'com.apple.finder', label: 'Finder' } },
+      { name: 'companion/windows-app', config: { type: 'companion', entity: 'windows.abc123', label: 'Notepad' } },
       { name: 'companion/statistics', config: { type: 'companion', entity: 'stat.cpu', label: 'CPU', unit: '%' } },
       { name: 'companion/shortcut', config: { type: 'companion', entity: 'shortcut.test', label: 'Shortcut' } },
     ])
@@ -9971,12 +9971,13 @@ async function assertAllImageCardText(browser, testCase) {
       for (const [index, item] of batch.entries()) {
         for (const image of [true, false]) {
           const card = page.locator(`.sp-main [data-slot="${index * 2 + (image ? 1 : 2)}"]`);
+          assert.strictEqual(await card.count(), 1, item.name + ' renders a card');
           assert.strictEqual(await card.evaluate(el => el.classList.contains('sp-btn-has-bg')), image, item.name);
           const styles = await card.locator('.sp-btn-icon,.sp-btn-label,.sp-sensor-badge,.sp-subpage-badge,.sp-sensor-preview,.sp-sensor-value,.sp-sensor-unit,.sp-weather-day>span,.sp-weather-wind-speed,.sp-rainfall-value,.sp-media-now-title,.sp-media-now-artist').evaluateAll(nodes =>
             nodes.filter(el => el.getClientRects().length).map(el => {
               const css = getComputedStyle(el);
               return { className: el.className, color: css.color, opacity: css.opacity, shadow: css.textShadow };
-            }));
+            }).filter(style => style.opacity !== '0'));
           for (const style of styles) {
             if (image) {
               assert.strictEqual(style.color, 'rgb(255, 255, 255)', item.name + ' ' + style.className);
