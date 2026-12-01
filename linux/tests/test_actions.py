@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -69,6 +71,16 @@ class AppSwitchTests(unittest.TestCase):
         self.assertEqual(self.invoke(activator, reuse=False)[0], "opened")
         self.assertEqual(activator.calls, [])
         self.assertEqual(self.launched, [self.app.id])
+
+    @patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"})
+    @patch("espdesktop_companion.actions.KWinActivator")
+    def test_gnome_launch_does_not_use_kwin(self, activator) -> None:
+        self.config.reuse_existing_apps = True
+        service = ActionService(self.config, self.catalogue)
+        self.assertFalse(service.can_switch_windows())
+        self.assertEqual(service.invoke({"kind": "action", "actionId": self.app.id}, locked=False)[0], "opened")
+        self.assertEqual(self.launched, [self.app.id])
+        activator.assert_not_called()
 
     def test_reuse_defaults_to_enabled(self) -> None:
         loaded = Config.load(self.config.path)

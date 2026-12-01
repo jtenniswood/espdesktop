@@ -1,7 +1,6 @@
-"""KDE settings window and tray indicator for the Linux companion."""
+"""Settings window and tray indicator for the Linux companion."""
 from __future__ import annotations
 
-import shlex
 import sys
 from pathlib import Path
 
@@ -57,6 +56,14 @@ def autostart_path() -> Path:
     return config_home() / "autostart" / "espdesktop-companion.desktop"
 
 
+def _desktop_exec_arg(value: str) -> str:
+    # Desktop entries unescape strings before parsing quoted Exec arguments.
+    value = value.replace("\\", "\\\\")
+    for char in ('"', '$', '`'):
+        value = value.replace(char, "\\" + char)
+    return '"' + value.replace("\\", "\\\\").replace("%", "%%") + '"'
+
+
 def set_autostart(enabled: bool) -> None:
     path = autostart_path()
     if not enabled:
@@ -66,12 +73,10 @@ def set_autostart(enabled: bool) -> None:
             pass
         return
     launcher = Path(__file__).resolve().parents[1] / "run.py"
-    if getattr(sys, "frozen", False):
-        # PyInstaller one-file builds are their own launcher; the extraction
-        # directory disappears after exit.
-        command = f"{shlex.quote(sys.executable)} --background"
-    else:
-        command = f"{shlex.quote(sys.executable)} {shlex.quote(str(launcher))} --background"
+    args = [sys.executable]
+    if not getattr(sys, "frozen", False):
+        args.append(str(launcher))
+    command = " ".join([*map(_desktop_exec_arg, args), "--background"])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "[Desktop Entry]\n"
@@ -79,9 +84,7 @@ def set_autostart(enabled: bool) -> None:
         "Name=EspDesktop Companion\n"
         "Comment=Control this Linux desktop from an EspDesktop display\n"
         f"Exec={command}\n"
-        "Terminal=false\n"
-        "X-KDE-autostart-after=panel\n"
-        "OnlyShowIn=KDE;\n",
+        "Terminal=false\n",
         encoding="utf-8",
     )
     path.chmod(0o644)
@@ -105,7 +108,7 @@ class SettingsWindow(QMainWindow):
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(14)
 
-        heading = QLabel("Control this KDE desktop from your EspDesktop display")
+        heading = QLabel("Control this desktop from your EspDesktop display")
         heading.setStyleSheet("font-size: 20px; font-weight: 600;")
         layout.addWidget(heading)
 
@@ -122,8 +125,10 @@ class SettingsWindow(QMainWindow):
         layout.addWidget(self._build_folders_group())
         layout.addWidget(self._build_options_group())
 
-        self.close_button = QPushButton("Close to tray")
-        self.close_button.clicked.connect(self.hide)
+        self.close_button = QPushButton(
+            "Close to tray" if QSystemTrayIcon.isSystemTrayAvailable() else "Close"
+        )
+        self.close_button.clicked.connect(self.close)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         buttons.addWidget(self.close_button)
@@ -285,12 +290,13 @@ class SettingsWindow(QMainWindow):
         self.start_at_login = QCheckBox("Start EspDesktop Companion when I sign in")
         self.start_at_login.toggled.connect(self._start_at_login_changed)
         layout.addWidget(self.start_at_login)
-        self.reuse_existing = QCheckBox(
-            "Switch to an open app instead of launching a new copy"
-        )
-        self.reuse_existing.setChecked(self.config.reuse_existing_apps)
-        self.reuse_existing.toggled.connect(self._reuse_existing_changed)
-        layout.addWidget(self.reuse_existing)
+        if self.client.actions.can_switch_windows():
+            self.reuse_existing = QCheckBox(
+                "Switch to an open app instead of launching a new copy"
+            )
+            self.reuse_existing.setChecked(self.config.reuse_existing_apps)
+            self.reuse_existing.toggled.connect(self._reuse_existing_changed)
+            layout.addWidget(self.reuse_existing)
         shortcuts = QLabel(
             "Keyboard shortcut cards are not enabled in this first Linux version. "
             "Applications, folders, websites and the lock card work now."
@@ -590,8 +596,11 @@ class SettingsWindow(QMainWindow):
             self._tray_notice_shown = True
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        event.ignore()
-        self.hide()
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            event.ignore()
+            self.hide()
+        else:
+            super().closeEvent(event)
 
 
 class CompanionTray(QSystemTrayIcon):

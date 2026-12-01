@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .config import Config
 from .protocol import bound, clean_label, utf8_length
+from .session import current_desktops
 
 _FIELD_CODE = re.compile(r"%[fFuUdDnNickvm]")
 _DESKTOP_ID_LIMIT = 96
@@ -123,11 +124,16 @@ def _parse_desktop_file(path: Path, desktop_id: str, used_ids: set[str]) -> Desk
     command = value("Exec")
     if not name or not command:
         return None
-    only_show_in = [item for item in value("OnlyShowIn").split(";") if item]
-    if only_show_in and "KDE" not in only_show_in:
-        return None
-    if "KDE" in value("NotShowIn").split(";"):
-        return None
+    only_show_in = set(filter(None, value("OnlyShowIn").split(";")))
+    not_show_in = set(filter(None, value("NotShowIn").split(";")))
+    for desktop in current_desktops():
+        if desktop in only_show_in:
+            break
+        if desktop in not_show_in:
+            return None
+    else:
+        if only_show_in:
+            return None
     try_exec = value("TryExec")
     if try_exec and shutil.which(try_exec) is None and not Path(try_exec).is_file():
         return None
@@ -215,6 +221,21 @@ class Catalogue:
         return next((entity for entity in self.config.ha_entities if entity.action_id == action_id), None)
 
     def launch(self, app: DesktopApp) -> bool:
+        if "GNOME" in current_desktops():
+            # Launch the approved desktop entry through GIO so GNOME apps can
+            # use D-Bus activation and the desktop's configured terminal.
+            try:
+                result = subprocess.run(
+                    ["gio", "launch", str(app.path)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+                return result.returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                return False
+
         argv = app.launch_argv()
         if argv is None:
             return False

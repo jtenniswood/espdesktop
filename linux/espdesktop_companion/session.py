@@ -1,4 +1,4 @@
-"""KDE session state helpers used by the display protocol."""
+"""Linux desktop session helpers used by the display protocol."""
 from __future__ import annotations
 
 import os
@@ -13,6 +13,18 @@ def _run(argv: list[str], timeout: float = 2.0) -> subprocess.CompletedProcess[s
         return None
 
 
+def current_desktops() -> tuple[str, ...]:
+    return tuple(name for name in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if name)
+
+
+def _gnome_screensaver(method: str) -> subprocess.CompletedProcess[str] | None:
+    return _run([
+        "gdbus", "call", "--session", "--dest", "org.gnome.Shell.ScreenShield",
+        "--object-path", "/org/gnome/ScreenSaver",
+        "--method", f"org.gnome.ScreenSaver.{method}",
+    ])
+
+
 def session_identifier() -> str | None:
     value = os.environ.get("XDG_SESSION_ID", "").strip()
     return value or None
@@ -23,26 +35,39 @@ def is_locked() -> bool:
     if session:
         result = _run(["loginctl", "show-session", session, "-p", "LockedHint", "--value"])
         if result is not None and result.returncode == 0:
-            return result.stdout.strip().lower() == "yes"
+            hint = result.stdout.strip().lower()
+            if hint in ("yes", "no"):
+                return hint == "yes"
+    if "GNOME" in current_desktops():
+        result = _gnome_screensaver("GetActive")
+        if result is not None and result.returncode == 0:
+            active = result.stdout.strip()
+            if active in ("(true,)", "(false,)"):
+                return active == "(true,)"
     result = _run(
         [
             "gdbus",
             "call",
-            "--session",
+            "--system",
             "--dest",
             "org.freedesktop.login1",
             "--object-path",
-            "/org/freedesktop/login1/session/self",
+            "/org/freedesktop/login1/session/auto",
             "--method",
             "org.freedesktop.DBus.Properties.Get",
             "org.freedesktop.login1.Session",
             "LockedHint",
         ]
     )
-    return result is not None and result.returncode == 0 and "true" in result.stdout
+    # Block display actions until the desktop confirms that it is unlocked.
+    return result is None or result.returncode != 0 or result.stdout.strip() != "(<false>,)"
 
 
 def lock_session() -> bool:
+    if "GNOME" in current_desktops():
+        result = _gnome_screensaver("Lock")
+        if result is not None and result.returncode == 0:
+            return True
     session = session_identifier()
     argv = ["loginctl", "lock-session"] + ([session] if session else [])
     result = _run(argv)

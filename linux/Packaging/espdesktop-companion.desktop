@@ -6,5 +6,5 @@ Exec=espdesktop-companion
 Icon=espdesktop-companion
 Terminal=false
 Categories=Utility;
-Keywords=EspDesktop;display;companion;KDE;
+Keywords=EspDesktop;display;companion;
 StartupNotify=true

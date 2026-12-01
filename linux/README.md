@@ -1,10 +1,8 @@
 # EspDesktop Linux companion
 
-A Linux/KDE companion for the 4-inch Guition 4848S040 EspDesktop display. It
-speaks the same Companion protocol v4 as the macOS app, so the display treats it
-as its paired desktop.
-
-Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
+A Linux companion for the 4-inch Guition 4848S040 EspDesktop display, with
+support for Ubuntu Desktop (GNOME) and KDE Plasma 6. It speaks the same Companion
+protocol v4 as the macOS app, so the display treats it as its paired desktop.
 
 ## What works
 
@@ -14,7 +12,7 @@ Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
 - Switching to an already-open application window through KWin scripting, with
   an option to always launch a new copy instead
 - Opening approved folders and `http(s)` websites
-- Locking the KDE session from the display's Lock card
+- Locking the desktop session from the display's Lock card
 - Application icons sent in the display's `rgb565a8` format
 - Automatic reconnect and session-lock tracking
 - Home Assistant actions as display cards: scripts, scenes, lights, switches,
@@ -34,11 +32,16 @@ Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
 
 ## Requirements
 
-- KDE Plasma 6 (Plasma 5 may work; it is not tested)
-- PyQt6 with QtNetwork (`python3-pyqt6` on Ubuntu/Debian)
-- KWin scripting, built into KDE Plasma 6, for switching to an existing window
-- `loginctl` for session lock state and locking
-- `timedatectl` for the timezone sent to the display
+- Ubuntu Desktop 24.04 LTS or newer with GNOME, or KDE Plasma 6
+- Python 3.10+, PyQt6 with QtNetwork and the Qt 6 Wayland plugin for Wayland sessions
+- GIO and GDBus (`libglib2.0-bin` on Ubuntu/Debian) for GNOME app launching and session locking
+- `loginctl` and `timedatectl` for system session and timezone information
+
+Install the checkout dependencies on Ubuntu:
+
+```sh
+sudo apt install python3-pyqt6 qt6-wayland libglib2.0-bin
+```
 
 QtWebSockets is not required; the companion includes a small RFC 6455 client.
 
@@ -57,15 +60,16 @@ The first window lets you:
    the code from the touchscreen.
 3. Select **Pair**.
 4. Tick the applications the display may launch. Folders are added separately.
-   **Switch to an open app instead of launching a new copy** is enabled by
-   default; disable it if every app card should start another instance. The
-   switch uses KWin scripting to focus the matching existing window, and falls
-   back to launching the app when no window is found.
+   Ubuntu launches each approved app through GNOME's normal desktop launcher.
+   KDE Plasma offers **Switch to an open app instead of launching a new copy**
+   when KWin scripting is available. If KWin finds no matching window, the
+   companion launches the app.
 
 The tray icon keeps the companion running when the settings window is closed.
-Enable **Start EspDesktop Companion when I sign in** to add a KDE autostart
-entry. The entry points at the checkout that enabled it, so move or reinstall
-the checkout before relying on it.
+If the desktop has no tray, minimize the window to keep the connection running.
+Enable **Start EspDesktop Companion when I sign in** to start at login. A paired
+companion starts minimized when the tray is unavailable. If you move a checkout,
+open it from its new location to update the autostart entry.
 
 Running `python3 linux/run.py` again shows the existing settings window instead
 of starting a second process. After updating the checkout, restart the running
@@ -87,8 +91,7 @@ python3 -I linux/Packaging/build_linux_release.py --version 1.6.0
 ```
 
 The `.deb` is architecture-independent and installs a launcher, desktop entry,
-icon and the Python package. It depends on the distribution's `python3-pyqt6`;
-install it with:
+icon and the Python package. Install it on Ubuntu or Debian with:
 
 ```sh
 sudo apt install ./dist/linux/espdesktop-companion_1.6.0_all.deb
@@ -192,7 +195,7 @@ linux/
     kwin.py                      KWin scripting window activation
     icons.py                     rgb565a8 icon rendering
     config.py                    Pairing and approval storage
-    session.py                   KDE lock and timezone helpers
+    session.py                   Desktop lock and timezone helpers
     ui.py                        Settings window and tray icon
   tests/
     test_protocol.py             Contract fixture and endpoint tests
