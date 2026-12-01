@@ -10,8 +10,8 @@
 // =============================================================================
 
 constexpr int CARD_CONTRACT_VERSION = 1;
-inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage"; }
-inline bool card_contract_type_retired(const std::string &type) { return type == "companion_window" || type == "sensor" || type == "local_sensor" || type == "text_sensor" || type == "internal" || type == "wifi_qr" || type == "wifi_qr_card" || type == "screen_lock" || type == "screensaver" || type == "action" || type == "local" || type == "option_select" || type == "calendar" || type == "clock" || type == "timezone" || type == "webhook" || type == "companion_webapp" || type == "companion_audio" || type == "S" || type == "LS" || type == "I" || type == "SL" || type == "SS" || type == "A" || type == "U" || type == "WH"; }
+inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage" || type == "webhook"; }
+inline bool card_contract_type_retired(const std::string &type) { return type == "companion_window" || type == "sensor" || type == "local_sensor" || type == "text_sensor" || type == "internal" || type == "wifi_qr" || type == "wifi_qr_card" || type == "screen_lock" || type == "screensaver" || type == "action" || type == "local" || type == "option_select" || type == "calendar" || type == "clock" || type == "timezone" || type == "companion_webapp" || type == "companion_audio" || type == "S" || type == "LS" || type == "I" || type == "SL" || type == "SS" || type == "A" || type == "U"; }
 namespace espdesktop::card_runtime {
 
 enum class CardTypeId : uint8_t {
@@ -56,6 +56,7 @@ enum class CardTypeId : uint8_t {
   WEATHER,
   IMAGE,
   WEATHER_FORECAST,
+  WEBHOOK,
   UNKNOWN,
 };
 
@@ -95,6 +96,7 @@ enum class CardDriverId : uint8_t {
   WEATHER,
   IMAGE,
   TIMER,
+  WEBHOOK,
   UNKNOWN,
 };
 
@@ -161,6 +163,7 @@ inline CardTypeId card_type_id(const std::string &type) {
   if (type == "weather") return CardTypeId::WEATHER;
   if (type == "image") return CardTypeId::IMAGE;
   if (type == "weather_forecast") return CardTypeId::WEATHER_FORECAST;
+  if (type == "webhook") return CardTypeId::WEBHOOK;
   return CardTypeId::UNKNOWN;
 }
 
@@ -207,6 +210,7 @@ inline CardRuntimeSpec card_runtime_spec(CardTypeId type) {
     case CardTypeId::WEATHER: return {type, CardDriverId::WEATHER, static_cast<uint16_t>(CAPABILITY_INFORMATION_ONLY | CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_MODAL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::IMAGE: return {type, CardDriverId::IMAGE, static_cast<uint16_t>(CAPABILITY_INFORMATION_ONLY | CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_MODAL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::WEATHER_FORECAST: return {type, CardDriverId::WEATHER, static_cast<uint16_t>(CAPABILITY_INFORMATION_ONLY | CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_MODAL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
+    case CardTypeId::WEBHOOK: return {type, CardDriverId::WEBHOOK, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
     default: return {};
   }
 }
@@ -353,6 +357,7 @@ constexpr const char *CARD_CONTRACT_OPTION_NAME_URL_OPEN_BEHAVIOR = "url_open_be
 constexpr const char *CARD_CONTRACT_OPTION_NAME_VACUUM_MODE = "vacuum_mode";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_VOLUME_MAX = "volume_max";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_WEATHER_MODE = "weather_mode";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WEBHOOK_HEADERS = "webhook_headers";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_WIND_SOURCE = "wind_source";
 constexpr const char *CARD_CONTRACT_GARAGE_LABEL_DISPLAY_DEFAULT = "label";
 constexpr const char *CARD_CONTRACT_GATE_LABEL_DISPLAY_DEFAULT = "label";
@@ -592,6 +597,7 @@ inline const char *card_contract_card_label(const std::string &type) {
   if (type == "weather") return "Weather";
   if (type == "image") return "Camera Card";
   if (type == "weather_forecast") return "Weather Forecast";
+  if (type == "webhook") return "Webhook";
   return type.empty() ? "Switch" : type.c_str();
 }
 
@@ -637,6 +643,7 @@ inline bool card_contract_allow_in_subpage(const std::string &type) {
   if (type == "weather") return true;
   if (type == "image") return true;
   if (type == "weather_forecast") return true;
+  if (type == "webhook") return true;
   return false;
 }
 
@@ -682,6 +689,7 @@ inline const char *card_contract_default_icon_name(const std::string &type) {
   if (type == "weather") return "Auto";
   if (type == "image") return "Auto";
   if (type == "weather_forecast") return "Auto";
+  if (type == "webhook") return "Auto";
   return "Auto";
 }
 
@@ -727,6 +735,7 @@ inline const char *card_contract_default_icon_on_name(const std::string &type) {
   if (type == "weather") return "Auto";
   if (type == "image") return "Auto";
   if (type == "weather_forecast") return "Auto";
+  if (type == "webhook") return "Auto";
   return "Auto";
 }
 
@@ -804,6 +813,7 @@ inline std::string_view card_contract_subpage_code_view(std::string_view type) {
   if (type == "companion_cough") return "CC";
   if (type == "companion_obs_cough") return "OC";
   if (type == "subpage") return "G";
+  if (type == "webhook") return "WH";
   return type;
 }
 
@@ -850,6 +860,7 @@ inline const char *card_contract_subpage_type_code(const std::string &type) {
   if (type == "companion_cough") return "CC";
   if (type == "companion_obs_cough") return "OC";
   if (type == "subpage") return "G";
+  if (type == "webhook") return "WH";
   return type.c_str();
 }
 
@@ -896,6 +907,7 @@ inline std::string_view card_contract_subpage_type_view(const std::string_view &
   if (code == "CC") return "companion_cough";
   if (code == "OC") return "companion_obs_cough";
   if (code == "G") return "subpage";
+  if (code == "WH") return "webhook";
   return code;
 }
 
@@ -942,5 +954,6 @@ inline std::string card_contract_subpage_type_from_code(const std::string &code)
   if (code == "CC") return "companion_cough";
   if (code == "OC") return "companion_obs_cough";
   if (code == "G") return "subpage";
+  if (code == "WH") return "webhook";
   return code;
 }

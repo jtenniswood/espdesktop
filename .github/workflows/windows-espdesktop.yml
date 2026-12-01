@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'windows/**'
+      - 'src/webserver/cards/webhook.ts'
+      - 'components/espdesktop/panel_config_capabilities.h'
+      - 'scripts/check_web_browser_smoke.js'
       - 'product/v2/app_shortcuts/platforms/windows/**'
       - 'product/v2/companion_capabilities.json'
       - 'compatibility/fixtures/companion_protocol_v4.json'
@@ -68,6 +71,14 @@ jobs:
           architecture: x64
       - name: Restore editor dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Verify Webhook settings in the Windows USB editor
+        if: matrix.arch == 'x64'
+        env:
+          ESPDESKTOP_WEBHOOK_ONLY: '1'
+          ESPDESKTOP_BROWSER_ENGINE: msedge
+          PYTHONUTF8: '1'
+        run: node scripts/check_web_browser_smoke.js
 
       - name: Build the per-user installer
         shell: pwsh

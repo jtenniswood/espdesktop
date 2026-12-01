@@ -53,6 +53,8 @@ Right-click a card to open its menu.
 
 Select **+** in an empty spot. See [Adding a card](/features/adding-a-card) for choosing a card type and setting its name, icon, and colours.
 
+Use a [Webhook card](/card-types/webhooks) to trigger a service such as Node-RED directly from the touchscreen.
+
 ## Create a custom subpage
 
 See the [Subpages guide](/features/subpages) to create a subpage and group related cards.
