@@ -24,11 +24,9 @@ You will find it in **Screen > Sleep & Schedule > Night Schedule** on the [Scree
 
 ## How the Schedule Affects Sleep
 
-When the schedule is disabled, the panel uses the normal [Screen Saver](/features/screensaver) and [backlight](/features/backlight) rules.
+Night Schedule takes priority during its configured hours. Once that period ends, the panel uses the current lock or connection state and any elapsed **Screen Saver** delays. If the elapsed time has already reached the screen-off delay, the screen can stay dark until you wake it. [Screen Saver](/settings/screen#screen-saver)
 
-To see at a glance when the night period is active, turn on **Show Night Mode Icon** in [Clock Bar](/features/clock-bar). A moon appears beside the connectivity icon for as long as the night schedule is running.
-
-Time-based Night Schedule has priority over Screen Saver while night time is active. Touch the screen to wake it temporarily.
+To see at a glance when the night period is active, turn on **Show Night Mode Icon** in Clock Bar. A moon appears beside the connectivity icon while the schedule is running. [Clock Bar](/features/clock-bar)
 
 ## How the Times Work
 
@@ -40,7 +38,7 @@ If the on and off times are the same, the schedule is treated as always on.
 
 ## Manual Wake and Sleep
 
-Touching the screen while it is asleep or waking it while the schedule clock is showing does not change the saved schedule. In **Screen Off** and **Clock** modes, a temporary wake outside the scheduled hours uses the saved wake brightness, stays awake for the saved wake idle time, then returns to the selected night mode.
+Touching the screen while it is asleep or waking it while the schedule clock is showing does not change the saved schedule. In **Screen Off** and **Clock** modes, a temporary wake during the night period uses the saved wake brightness, stays awake for the saved wake idle time, then returns to the selected night mode.
 
 Pressing and holding a button on the touchscreen for 3 seconds puts the screen to sleep manually. This is stronger than the schedule, so it will not immediately wake again just because the current time is inside the scheduled-on window. Tap the screen to wake it.
 

@@ -25,12 +25,21 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 
 ## Sleep & Schedule
 
-- **Screen Saver** dims the display after **30 seconds** and turns it off after **1 minute** when your paired computer locks or disconnects. Choose a delay or **Never** for each action. Both delays start at the same time.
-- **Night Schedule** sets a daily period to dim the screen, turn it off or show a clock with an optional date. It takes priority over Screen Saver. It is off on new displays. If you enable it with the preset hours and brightness, the screen dims to **15%** from **7:00 PM to 7:00 AM** in the display’s local time.
+### Screen Saver
 
-When the night schedule uses **Screen Off**, set **When Woken, Idle Time to Screen Off** and **When Woken, Screen Brightness** to control how long and how brightly the screen wakes after a tap. The defaults are one minute and 10%.
+When your paired computer locks or the panel detects that the companion app has disconnected, both delays start together.
 
-When the display is asleep, tap once to wake it, then tap a card to use it.
+- **Dim screen after** defaults to **30 seconds**.
+- **Turn screen off after** defaults to **1 minute**.
+- **Dimmed Screen Brightness** defaults to **10%** and applies at any time of day.
+
+Choose **Never** in either dropdown to skip that action. Unlock the computer or reconnect the app while the computer is unlocked to wake the panel. A tap also wakes it and restarts both delays while the computer is still locked or disconnected.
+
+### Night Schedule
+
+Night Schedule takes priority over Screen Saver during its configured hours. It can dim the screen, turn it off, or show a clock with an optional date. It is off on new displays. If you enable it with the preset hours and brightness, the screen dims to **15%** from **7:00 PM to 7:00 AM** in the display’s local time.
+
+When Night Schedule uses **Screen Off**, set **When Woken, Idle Time to Screen Off** and **When Woken, Screen Brightness** to control how long and how brightly the screen wakes after a tap. The defaults are one minute and 10%.
 
 ### Computer screen lock {#mac-screen-lock}
 

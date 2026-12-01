@@ -46,7 +46,7 @@ For example, select **Fixed times**, then set Dawn to `07:00` and Dusk to `22:00
 
 ## Screen Saver
 
-When [Screen Saver](/features/screensaver) dims the panel, it uses the same saved dimmed level at any time of day. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
+When [Screen Saver](/settings/screen#screen-saver) dims the panel, it uses the same saved dimmed level at any time of day. When the panel turns off, the backlight goes completely dark. On wake, it restores the brightness for the current mode and time.
 
 ## Screen Schedule
 
