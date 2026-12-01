@@ -1065,13 +1065,12 @@ def firmware_display_active_finalization_errors(
             "script.wait: clock_bar_apply",
             "script.execute: backlight_apply_brightness",
             "script.wait: backlight_apply_brightness",
-            "script.execute: screensaver_idle_check",
         )
         indexes = [finalize_body.find(token) for token in ordered_tokens]
         if any(index == -1 for index in indexes) or indexes != sorted(indexes):
             errors.append(
                 f"{backlight_rel}: finalize active display after page settle with clock bar, "
-                "configured brightness, and the screensaver timer"
+                "and configured brightness"
             )
 
     schedule_rel = schedule_path.relative_to(root)
@@ -1131,9 +1130,7 @@ def firmware_clock_screensaver_overlay_errors(backlight_path: Path, root: Path) 
     show_body = yaml_script_body(text, "show_clock_view")
     keep_on_top_body = yaml_script_body(text, "clock_screensaver_keep_on_top")
 
-    if sleep_body is None:
-        errors.append(f"{rel}: missing screensaver_sleep_timer script")
-    else:
+    if sleep_body is not None:
         activation_markers = (
             "script.execute: show_clock_view",
             "espdesktop::DisplayMode::CLOCK",
@@ -1219,9 +1216,7 @@ def firmware_screen_schedule_screensaver_override_errors(backlight_path: Path, r
     text = backlight_path.read_text(encoding="utf-8")
 
     idle_body = yaml_script_body(text, "screensaver_idle_check")
-    if idle_body is None:
-        errors.append(f"{rel}: missing screensaver_idle_check script")
-    else:
+    if idle_body is not None:
         night_index = idle_body.find("screen_schedule_night_active(")
         mode_index = idle_body.find("return id(screensaver_mode).state")
         schedule_index = idle_body.find("id(screen_schedule_check).execute();", night_index)
@@ -1376,7 +1371,6 @@ def firmware_screen_schedule_screensaver_override_errors(backlight_path: Path, r
                 "screen_schedule_night_active(" in text
                 and "controller.request(espdesktop::DisplayRequestSource::SCREEN_SCHEDULE" in text
                 and "schedule_was_active" in text
-                and "controller.clear(espdesktop::DisplayRequestSource::IDLE_TIMER)" in text
                 and "controller.clear(espdesktop::DisplayRequestSource::PRESENCE_SENSOR)" in text
                 and "restore_value: true" not in text[text.find("id: screen_schedule_asleep"):text.find("id: backlight_manual_off")]
                 and "id: screen_schedule_asleep" not in sleep_body

@@ -7,6 +7,8 @@
 #include "../espdesktop/companion_runtime.h"
 
 #include <esp_https_server.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #include <atomic>
 #include <array>
@@ -95,7 +97,8 @@ class CompanionService final : public Component {
   void handle_json_(int socket_fd, const std::string &message);
   void handle_binary_(int socket_fd, const uint8_t *data, size_t size);
   void reset_app_icon_transfer_();
-  bool send_(int socket_fd, const std::string &message);
+  bool send_(int socket_fd, std::string message);
+  bool send_on_server_(int socket_fd, const std::string &message);
   void track_unauthenticated_socket_(int socket_fd, int legacy_protocol);
   void forget_unauthenticated_socket_(int socket_fd);
   void expire_unauthenticated_socket_(int socket_fd);
@@ -127,6 +130,7 @@ class CompanionService final : public Component {
   CompanionUSBEditor usb_editor_;
 #endif
   httpd_handle_t server_{nullptr};
+  std::atomic<TaskHandle_t> server_task_{nullptr};
   uint16_t port_{8443};
   CompanionSessionState session_{};
   uint32_t last_sequence_{0};

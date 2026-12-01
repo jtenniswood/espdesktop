@@ -1,6 +1,7 @@
 #include "usb_editor.h"
 
 #ifdef USE_COMPANION_USB
+#include "usb_bridge.h"
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -32,25 +33,6 @@ ESPPreferenceObject &wifi_preference() {
   return preference;
 }
 #endif
-
-bool is_usb_socket(int fd) {
-  sockaddr_storage peer{};
-  socklen_t length = sizeof(peer);
-  if (getpeername(fd, reinterpret_cast<sockaddr *>(&peer), &length) != 0) return false;
-  if (peer.ss_family == AF_INET && length >= sizeof(sockaddr_in)) {
-    const auto &ipv4 = reinterpret_cast<const sockaddr_in &>(peer);
-    return ntohl(ipv4.sin_addr.s_addr) == INADDR_LOOPBACK;
-  }
-#ifdef CONFIG_LWIP_IPV6
-  if (peer.ss_family == AF_INET6 && length >= sizeof(sockaddr_in6)) {
-    // ESP-IDF can accept the serial bridge's IPv4 connection on a dual-stack listener.
-    constexpr uint8_t mapped_loopback[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 127, 0, 0, 1};
-    const auto &ipv6 = reinterpret_cast<const sockaddr_in6 &>(peer);
-    return std::memcmp(&ipv6.sin6_addr, mapped_loopback, sizeof(mapped_loopback)) == 0;
-  }
-#endif
-  return false;
-}
 
 bool would_block() {
   return errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOTCONN || errno == EINPROGRESS;

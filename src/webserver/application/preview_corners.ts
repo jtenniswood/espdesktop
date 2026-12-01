@@ -34,7 +34,7 @@ export function syncPreviewCorners(screen: HTMLElement, radius: number, emptyRad
     let corners = previews.get(screen);
     if (!corners) {
         let cards = new Set<HTMLElement>();
-        const cache = new Map<string, { clip: string; edge: string }>();
+        const cache = new Map<string, { clip: string; edge: string; handleOffset: number }>();
         const edges = new WeakMap<SVGSVGElement, string>();
         const refresh = () => {
             const next = new Set(screen.querySelectorAll<HTMLElement>(".sp-btn,.sp-empty-cell"));
@@ -55,10 +55,21 @@ export function syncPreviewCorners(screen: HTMLElement, radius: number, emptyRad
                 let shape = cache.get(key);
                 if (shape === undefined) {
                     const path = settings.enabled ? continuousCornerPath(width, height, nominal) : "";
+                    const cornerRadius = Math.min(nominal, width / 2, height / 2);
+                    const diagonalCut = path ? 2 * cornerRadius * (1 - 2 ** -.25) : cornerRadius * (1 - Math.SQRT1_2);
+                    // The mark reaches 11.25px from the corner on the diagonal.
+                    // Leave clearance for the 5px stroke on especially rounded cards.
+                    const handleOffset = Math.max(2, Math.ceil(diagonalCut + 2.5 * Math.SQRT1_2 - 11.25));
                     const edge = path ? `<path d="${path}"/>` : `<rect width="${width}" height="${height}" rx="${nominal}"/>`;
-                    shape = { clip: path ? `path("${path}")` : "", edge };
+                    shape = { clip: path ? `path("${path}")` : "", edge, handleOffset };
                     if (cache.size >= 64) cache.clear();
                     cache.set(key, shape);
+                }
+                if (!empty) {
+                    const offset = `${shape.handleOffset}px`;
+                    if (card.style.getPropertyValue("--resize-handle-offset") !== offset) {
+                        card.style.setProperty("--resize-handle-offset", offset);
+                    }
                 }
                 if (card.style.clipPath !== shape.clip) card.style.clipPath = shape.clip;
                 // A circular overflow clip would cut across the continuous curve.

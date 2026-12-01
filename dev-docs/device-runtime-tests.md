@@ -219,10 +219,10 @@ checkpoint. Use the same shortcut and return path for each visit.
 
 ## Test USB and network together on the 4848S040
 
-Use the S3's [USB development profile](../devices/guition-esp32-s3-4848s040/usb-dev.yaml)
-and the Mac app from the same branch. The profile gives USB to Companion and
+Use the standard S3 firmware or its [development profile](../devices/guition-esp32-s3-4848s040/dev.yaml)
+and the Mac app from the same branch. The firmware gives USB to Companion and
 keeps the normal Wi-Fi setup. ESPHome logs are available over the network
-instead of the USB cable.
+when the native API is enabled.
 
 1. Before changing the connection, save the panel's network address and keep a
    second display connected over the network.

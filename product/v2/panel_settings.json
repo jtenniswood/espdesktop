@@ -15,6 +15,8 @@
     "screen_saver_action": { "default": "Display Off", "choices": ["Display Off", "Screen Dimmed", "Clock"] },
     "screen_saver_show_date": { "default": "0", "type": "switch" },
     "screensaver_timeout": { "default": 1800, "min": 10, "max": 3600 },
+    "companion_screen_dim_delay": { "default": "30", "choices": ["0", "10", "30", "60", "120", "300", "600", "900", "1200", "1800", "2700", "3600"] },
+    "companion_screen_off_delay": { "default": "60", "choices": ["0", "10", "30", "60", "120", "300", "600", "900", "1200", "1800", "2700", "3600"] },
     "screen_saver_dimmed_brightness": { "default": 10, "min": 1, "max": 100 },
     "screen_saver_daytime_dimmed_brightness": { "default": 10, "min": 1, "max": 100 },
     "screen_saver_nighttime_dimmed_brightness": { "default": 10, "min": 1, "max": 100 },

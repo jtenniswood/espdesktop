@@ -26,7 +26,7 @@ EspDesktop’s computer controls work independently of Home Assistant. With the 
 
 ### Can I use EspDesktop over USB without Wi-Fi?
 
-Yes, with compatible development builds of the Mac app and display firmware. You can use Mac controls and edit the display’s layout over a USB data cable with Wi-Fi off. [Connect over USB](/settings/display-connections#connect-over-usb).
+Yes, on the 4-inch Guition 4848S040 with USB-capable firmware. Once paired over USB, you can use Mac controls and edit the display’s layout with Wi-Fi off. [Connect over USB](/settings/display-connections#connect-over-usb).
 
 ### Can I use several EspDesktop displays with one Mac?
 
