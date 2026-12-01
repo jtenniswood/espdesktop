@@ -11,9 +11,11 @@ Export a backup before a firmware update or factory reset, or when you want to m
 
 ## Export a backup
 
-1. Open the display’s web editor using **Customize Display** from the EspDesktop menu bar icon or the display’s local address.
+1. Open the display’s editor in the desktop app or enter the display’s local address in a browser. You can also export from a supported USB connection on [Windows](/windows#edit-card-images-over-usb) or [macOS](/macos#edit-card-images-over-usb).
 2. In the **System** tab, find the **System** heading and open **Backup**.
-3. Click **Export**. Your browser downloads a dated `.zip` file. A full backup includes uploaded background pictures and their card assignments when image storage is available. Keep the file somewhere you can find it later.
+3. Choose **Export** and keep the dated `.zip` file somewhere you can find it later. When image storage is available, the ZIP includes the Image Library and the cards’ image assignments. Keep the ZIP intact for restore.
+
+If the editor cannot read the image library, retry once the display is connected. Choose a configuration-only backup if you want to save the layout immediately. Keep copies of your original pictures if you’ll need to re-upload them.
 
 Keep the file private if your cards contain personal web addresses or other sensitive settings.
 
@@ -22,7 +24,7 @@ Keep the file private if your cards contain personal web addresses or other sens
 1. Open the web editor for the display you want to restore. If it already has a setup you want to keep, export that setup first. Import replaces the display’s current layout with the saved one.
 2. In the **System** tab, open **Backup** and click **Import**. Select the backup file.
 3. If **Restore backup** appears, leave **Also restore panel name** unchecked to keep the display’s current name and address. Check the box to reuse the saved name. Click **Restore** to continue. If the name changes, reopen the editor at the address shown in the dialog after the display restarts.
-4. Wait for the import to finish. Review any messages in the editor, then open **Layout** and check that your cards and subpages are where you expect them.
+4. Wait for the import to finish. Review any messages in the editor, then open **Layout** and check the card backgrounds on Home and your subpages. Open **Screen → Appearance → Image Library** to check the pictures and names.
 
 On a replacement display or after a complete reset, [connect the display to Wi-Fi](/screens/4848s040#connect-the-display-to-wifi) before importing. Pair the [Windows app](/windows#pair-your-display) or [Mac app](/macos#pair-your-display) separately. Wi-Fi credentials, desktop app settings and pairings stay separate from the display backup.
 

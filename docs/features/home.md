@@ -51,11 +51,13 @@ Right-click a card to open its menu.
 
 ### Use a photo as a card background
 
-Open **Edit Card**, choose **Background → Image**, and upload a picture or select one from the library. Choose **Save** to apply it. In **Screen → Appearance → Image Library**, you can upload, rename or delete pictures. Deleting a picture used by a card clears that card’s image background.
+1. On Home or a subpage, right-click a card and choose **Edit Card**.
+2. Open **Background → Image**. Choose **Upload** to add a picture from your computer, or select a picture already in the library. The editor crops the centre of the picture to fit, so pick a photo with the subject near the middle.
+3. Choose **Save** to apply the background. To return to a solid colour, choose **Background → Colour** and save again.
 
-The same background controls work on cards that launch Windows or Mac apps and shortcuts.
+These controls also work on Windows and Mac app and shortcut cards. If you see a storage message, follow [Enable image storage](/features/image-storage).
 
-If the image option shows a storage message, follow [Enable image storage](/features/image-storage).
+To reuse an image on other cards, select it from the library in each card’s settings. Manage shared images in [Screen → Appearance → Image Library](/settings/screen#image-library).
 
 ## Add a card
 
