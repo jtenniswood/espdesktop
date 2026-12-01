@@ -340,6 +340,10 @@ inline const char *espdesktop_i18n_cs(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(text, "Check OBS") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stav Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Připojování";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Je nutné přihlášení nebo schválení";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stav není dostupný";
   return text;
 }
 
@@ -657,6 +661,10 @@ inline const char *espdesktop_i18n_da(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Skifter";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Tjek OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale-status";
+  if (std::strcmp(text, "Connecting") == 0) return "Opretter forbindelse";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Login eller godkendelse påkrævet";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status ikke tilgængelig";
   return text;
 }
 
@@ -980,6 +988,10 @@ inline const char *espdesktop_i18n_de(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS prüfen";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale-Status";
+  if (std::strcmp(text, "Connecting") == 0) return "Verbindung wird hergestellt";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Anmeldung oder Freigabe erforderlich";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status nicht verfügbar";
   return text;
 }
 
@@ -1316,6 +1328,10 @@ inline const char *espdesktop_i18n_es(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transición en curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(text, "Check OBS") == 0) return "Comprueba OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Estado de Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Conectando";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Se requiere iniciar sesión o aprobación";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Estado no disponible";
   return text;
 }
 
@@ -1654,6 +1670,10 @@ inline const char *espdesktop_i18n_fi(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(text, "Check OBS") == 0) return "Tarkista OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscalen tila";
+  if (std::strcmp(text, "Connecting") == 0) return "Yhdistetään";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Kirjautuminen tai hyväksyntä vaaditaan";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Tila ei ole saatavilla";
   return text;
 }
 
@@ -1983,6 +2003,10 @@ inline const char *espdesktop_i18n_fr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transition en cours";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(text, "Check OBS") == 0) return "Vérifier OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "État de Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Connexion en cours";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Connexion ou approbation requise";
+  if (std::strcmp(text, "Status unavailable") == 0) return "État indisponible";
   return text;
 }
 
@@ -2328,6 +2352,10 @@ inline const char *espdesktop_i18n_he(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(text, "Check OBS") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "מצב Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "מתחבר";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "נדרשים כניסה או אישור";
+  if (std::strcmp(text, "Status unavailable") == 0) return "המצב אינו זמין";
   return text;
 }
 
@@ -2664,6 +2692,10 @@ inline const char *espdesktop_i18n_hu(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(text, "Check OBS") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale állapota";
+  if (std::strcmp(text, "Connecting") == 0) return "Csatlakozás";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Bejelentkezés vagy jóváhagyás szükséges";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Az állapot nem érhető el";
   return text;
 }
 
@@ -2999,6 +3031,10 @@ inline const char *espdesktop_i18n_it(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(text, "Check OBS") == 0) return "Controlla OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stato di Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Connessione in corso";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Accesso o approvazione richiesti";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stato non disponibile";
   return text;
 }
 
@@ -3324,6 +3360,10 @@ inline const char *espdesktop_i18n_nb(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Sjekk OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale-status";
+  if (std::strcmp(text, "Connecting") == 0) return "Kobler til";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Pålogging eller godkjenning kreves";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status ikke tilgjengelig";
   return text;
 }
 
@@ -3648,6 +3688,10 @@ inline const char *espdesktop_i18n_nl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(text, "Check OBS") == 0) return "Controleer OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale-status";
+  if (std::strcmp(text, "Connecting") == 0) return "Verbinden";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Aanmelding of goedkeuring vereist";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status niet beschikbaar";
   return text;
 }
 
@@ -3973,6 +4017,10 @@ inline const char *espdesktop_i18n_pl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(text, "Check OBS") == 0) return "Sprawdź OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stan Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Łączenie";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Wymagane logowanie lub zatwierdzenie";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stan niedostępny";
   return text;
 }
 
@@ -4301,6 +4349,10 @@ inline const char *espdesktop_i18n_pt_br(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Status do Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Conectando";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "É necessário fazer login ou obter aprovação";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status indisponível";
   return text;
 }
 
@@ -4636,6 +4688,10 @@ inline const char *espdesktop_i18n_pt(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Estado do Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "A ligar";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "É necessário iniciar sessão ou obter aprovação";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Estado indisponível";
   return text;
 }
 
@@ -4972,6 +5028,10 @@ inline const char *espdesktop_i18n_ro(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifică OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stare Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Se conectează";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Este necesară autentificarea sau aprobarea";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stare indisponibilă";
   return text;
 }
 
@@ -5317,6 +5377,10 @@ inline const char *espdesktop_i18n_ru(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Идёт переход";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(text, "Check OBS") == 0) return "Проверьте OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Статус Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Подключение";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Требуется вход или одобрение";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Статус недоступен";
   return text;
 }
 
@@ -5646,6 +5710,10 @@ inline const char *espdesktop_i18n_sk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(text, "Check OBS") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stav Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Pripájanie";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Vyžaduje sa prihlásenie alebo schválenie";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stav nie je dostupný";
   return text;
 }
 
@@ -5979,6 +6047,10 @@ inline const char *espdesktop_i18n_sl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(text, "Check OBS") == 0) return "Preveri OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Stanje Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Povezovanje";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Potrebna je prijava ali odobritev";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Stanje ni na voljo";
   return text;
 }
 
@@ -6301,6 +6373,10 @@ inline const char *espdesktop_i18n_sv(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(text, "Check OBS") == 0) return "Kontrollera OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale-status";
+  if (std::strcmp(text, "Connecting") == 0) return "Ansluter";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Inloggning eller godkännande krävs";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Status ej tillgänglig";
   return text;
 }
 
@@ -6638,6 +6714,10 @@ inline const char *espdesktop_i18n_tr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Tailscale durumu";
+  if (std::strcmp(text, "Connecting") == 0) return "Bağlanıyor";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Oturum açma veya onay gerekiyor";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Durum kullanılamıyor";
   return text;
 }
 
@@ -6978,6 +7058,10 @@ inline const char *espdesktop_i18n_uk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Триває перехід";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(text, "Check OBS") == 0) return "Перевірте OBS";
+  if (std::strcmp(text, "Tailscale Status") == 0) return "Стан Tailscale";
+  if (std::strcmp(text, "Connecting") == 0) return "Підключення";
+  if (std::strcmp(text, "Sign-in or approval required") == 0) return "Потрібен вхід або схвалення";
+  if (std::strcmp(text, "Status unavailable") == 0) return "Стан недоступний";
   return text;
 }
 
@@ -7364,6 +7448,10 @@ inline const char *espdesktop_i18n_key_en(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transitioning";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay not confirmed";
   if (std::strcmp(key, "obs_check") == 0) return "Check OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale Status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Connecting";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Sign-in or approval required";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status unavailable";
   return key;
 }
 
@@ -7713,6 +7801,10 @@ inline const char *espdesktop_i18n_key_cs(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(key, "obs_check") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stav Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Připojování";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Je nutné přihlášení nebo schválení";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stav není dostupný";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8048,6 +8140,10 @@ inline const char *espdesktop_i18n_key_da(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Skifter";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(key, "obs_check") == 0) return "Tjek OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale-status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Opretter forbindelse";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Login eller godkendelse påkrævet";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status ikke tilgængelig";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8390,6 +8486,10 @@ inline const char *espdesktop_i18n_key_de(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(key, "obs_check") == 0) return "OBS prüfen";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale-Status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Verbindung wird hergestellt";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Anmeldung oder Freigabe erforderlich";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status nicht verfügbar";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8746,6 +8846,10 @@ inline const char *espdesktop_i18n_key_es(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transición en curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(key, "obs_check") == 0) return "Comprueba OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Estado de Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Conectando";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Se requiere iniciar sesión o aprobación";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Estado no disponible";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9105,6 +9209,10 @@ inline const char *espdesktop_i18n_key_fi(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(key, "obs_check") == 0) return "Tarkista OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscalen tila";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Yhdistetään";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Kirjautuminen tai hyväksyntä vaaditaan";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Tila ei ole saatavilla";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9453,6 +9561,10 @@ inline const char *espdesktop_i18n_key_fr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transition en cours";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(key, "obs_check") == 0) return "Vérifier OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "État de Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Connexion en cours";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Connexion ou approbation requise";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "État indisponible";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9819,6 +9931,10 @@ inline const char *espdesktop_i18n_key_he(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(key, "obs_check") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "מצב Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "מתחבר";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "נדרשים כניסה או אישור";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "המצב אינו זמין";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10176,6 +10292,10 @@ inline const char *espdesktop_i18n_key_hu(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(key, "obs_check") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale állapota";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Csatlakozás";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Bejelentkezés vagy jóváhagyás szükséges";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Az állapot nem érhető el";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10531,6 +10651,10 @@ inline const char *espdesktop_i18n_key_it(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(key, "obs_check") == 0) return "Controlla OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stato di Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Connessione in corso";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Accesso o approvazione richiesti";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stato non disponibile";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10875,6 +10999,10 @@ inline const char *espdesktop_i18n_key_nb(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(key, "obs_check") == 0) return "Sjekk OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale-status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Kobler til";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Pålogging eller godkjenning kreves";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status ikke tilgjengelig";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11216,6 +11344,10 @@ inline const char *espdesktop_i18n_key_nl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(key, "obs_check") == 0) return "Controleer OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale-status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Verbinden";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Aanmelding of goedkeuring vereist";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status niet beschikbaar";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11562,6 +11694,10 @@ inline const char *espdesktop_i18n_key_pl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(key, "obs_check") == 0) return "Sprawdź OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stan Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Łączenie";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Wymagane logowanie lub zatwierdzenie";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stan niedostępny";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11910,6 +12046,10 @@ inline const char *espdesktop_i18n_key_pt_br(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Status do Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Conectando";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "É necessário fazer login ou obter aprovação";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status indisponível";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12265,6 +12405,10 @@ inline const char *espdesktop_i18n_key_pt(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Estado do Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "A ligar";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "É necessário iniciar sessão ou obter aprovação";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Estado indisponível";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12622,6 +12766,10 @@ inline const char *espdesktop_i18n_key_ro(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(key, "obs_check") == 0) return "Verifică OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stare Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Se conectează";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Este necesară autentificarea sau aprobarea";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stare indisponibilă";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12988,6 +13136,10 @@ inline const char *espdesktop_i18n_key_ru(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Идёт переход";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(key, "obs_check") == 0) return "Проверьте OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Статус Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Подключение";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Требуется вход или одобрение";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Статус недоступен";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13338,6 +13490,10 @@ inline const char *espdesktop_i18n_key_sk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(key, "obs_check") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stav Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Pripájanie";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Vyžaduje sa prihlásenie alebo schválenie";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stav nie je dostupný";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13692,6 +13848,10 @@ inline const char *espdesktop_i18n_key_sl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(key, "obs_check") == 0) return "Preveri OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Stanje Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Povezovanje";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Potrebna je prijava ali odobritev";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Stanje ni na voljo";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14033,6 +14193,10 @@ inline const char *espdesktop_i18n_key_sv(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(key, "obs_check") == 0) return "Kontrollera OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale-status";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Ansluter";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Inloggning eller godkännande krävs";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Status ej tillgänglig";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14391,6 +14555,10 @@ inline const char *espdesktop_i18n_key_tr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(key, "obs_check") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Tailscale durumu";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Bağlanıyor";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Oturum açma veya onay gerekiyor";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Durum kullanılamıyor";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14752,6 +14920,10 @@ inline const char *espdesktop_i18n_key_uk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Триває перехід";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(key, "obs_check") == 0) return "Перевірте OBS";
+  if (std::strcmp(key, "tailscale_status") == 0) return "Стан Tailscale";
+  if (std::strcmp(key, "tailscale_connecting") == 0) return "Підключення";
+  if (std::strcmp(key, "tailscale_action_required") == 0) return "Потрібен вхід або схвалення";
+  if (std::strcmp(key, "tailscale_status_unavailable") == 0) return "Стан недоступний";
   return espdesktop_i18n_key_en(key);
 }
 

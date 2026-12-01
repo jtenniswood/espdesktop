@@ -1512,7 +1512,7 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
     p.icon_on = "Auto";
     if (companion_system_metric_config(p)) {
       p.sensor.clear();
-      if (p.entity.rfind("stat.ip_address", 0) == 0) p.unit.clear();
+      if (p.entity.rfind("stat.ip_address", 0) == 0 || p.entity == "stat.tailscale") p.unit.clear();
       else if (p.unit.empty()) {
         if (p.entity == "stat.network_throughput") p.unit = "MB/s";
         else p.unit = "%";

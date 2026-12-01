@@ -390,3 +390,9 @@ obs_already_on_program=Že v programu
 obs_transitioning=Prehod poteka
 obs_replay_not_confirmed=Ponovitev ni potrjena
 obs_check=Preveri OBS
+
+# Tailscale
+tailscale_status=Stanje Tailscale
+tailscale_connecting=Povezovanje
+tailscale_action_required=Potrebna je prijava ali odobritev
+tailscale_status_unavailable=Stanje ni na voljo

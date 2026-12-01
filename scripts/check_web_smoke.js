@@ -1470,6 +1470,13 @@ for (const [entity, icon, suffix] of [
   assert(!preview.iconHtml.includes("sp-sensor-value"), `${entity} no longer displays a large number`);
 }
 
+const tailscaleCard = hooks.parseButtonConfig("stat.tailscale;;VPN;Auto;;%;companion;;");
+assert.strictEqual(tailscaleCard.entity, "stat.tailscale");
+assert.strictEqual(tailscaleCard.unit, "");
+const tailscalePreview = hooks.buttonTypePreviewFor("companion", tailscaleCard);
+assert(tailscalePreview.iconHtml.includes("mdi-shield-key-outline"));
+assert(tailscalePreview.labelHtml.includes("Tailscale: Status unavailable"));
+
 for (const type of ["internal", "wifi_qr", "wifi_qr_card", "screen_lock", "screensaver"]) {
   assert.strictEqual(hooks.cardContractCardKeys().includes(type), false);
   const removed = hooks.parseButtonConfig(`sensor.old;Old;Gauge;Auto;sensor.old;C;${type};1;secret=value`);
