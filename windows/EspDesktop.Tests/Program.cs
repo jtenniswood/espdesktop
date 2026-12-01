@@ -1035,8 +1035,10 @@ async Task VerifyNativeDesktop(WebSocket socket, NativeWindowsDesktop fixture)
     var appCount = fixture.AppActions is null ? 1 : 3;
     var audioInputs = entries.Keys.Where(id => id.StartsWith(InputLevelPrefix, StringComparison.Ordinal)).ToArray();
     Check(audioInputs.Length <= 16, "limit the input device picker to the panel capacity");
-    Check(entries.Count - audioInputs.Length == folderCount + appCount && entries.ContainsKey(WindowsDesktop.ExplorerId) &&
-          !entries.ContainsKey(fixture.UnapprovedAppId), "publish only approved folders and apps");
+    Check(entries.Keys.Take(2).SequenceEqual([BrightnessUp, BrightnessDown]),
+        "brightness buttons precede approved items so they stay within the panel catalogue limit");
+    Check(entries.Count == 2 + folderCount + appCount + audioInputs.Length && entries.ContainsKey(WindowsDesktop.ExplorerId) &&
+          !entries.ContainsKey(fixture.UnapprovedAppId), "publish brightness controls, audio inputs, and only approved folders and apps");
     if (fixture.AppActions is { } approvedApp)
         Check(entries.TryGetValue(approvedApp.Entry.Id, out var app) && Text(app, "label") == approvedApp.Entry.Name,
             "publish the approved Windows Start menu app");
