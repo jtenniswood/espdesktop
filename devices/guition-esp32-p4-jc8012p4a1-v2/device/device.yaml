@@ -182,12 +182,16 @@ esphome:
       then:
         - lambda: |-
             ESP_LOGI("jc8012p4a1_v2", "Bootfix marker 2026-05-26 active");
-    - priority: -100
+    # LVGL initializes at PROCESSOR (400). Set its angle before it loads the
+    # first page, including when an OTA completion screen lights the backlight.
+    - priority: 401
       then:
         - lambda: |-
-            id(screen_rotation_select).publish_state(id(espdesktop_app).boot_screen_rotation());
-            id(screen_rotation_ready) = true;
+            id(screen_rotation_select).publish_state(id(espdesktop_app).restore_boot_screen_rotation());
         - script.execute: apply_screen_rotation
+    - priority: -100
+      then:
+        - lambda: 'id(screen_rotation_ready) = true;'
 
 # ---------------------------------------------------------------------------
 # ESP32-C6 co-processor (provides WiFi/BLE via SDIO)

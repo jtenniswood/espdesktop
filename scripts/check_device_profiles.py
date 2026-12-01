@@ -592,6 +592,22 @@ def test_square_s3_reapplies_clock_bar_after_screen_changes() -> None:
     ) in device, "S3 rotation changes must reapply the fixed clock bar"
 
 
+def test_ten_inch_restores_rotation_before_lvgl_setup() -> None:
+    for suffix in ("", "-v2", "-v3"):
+        slug = f"guition-esp32-p4-jc8012p4a1{suffix}"
+        device = (ROOT / "devices" / slug / "device/device.yaml").read_text(encoding="utf-8")
+        boot = device.split("  on_boot:", 1)[1].split("\n# ", 1)[0]
+        rotation = next(block for block in boot.split("    - priority: ")
+                        if "restore_boot_screen_rotation()" in block)
+        assert int(rotation.splitlines()[0]) > 400, (
+            f"{slug}: restore rotation before ESPHome initializes LVGL at priority 400"
+        )
+        assert rotation.index("restore_boot_screen_rotation()") < rotation.index("script.execute: apply_screen_rotation")
+        assert "restore_mode: ALWAYS_OFF" in device, (
+            f"{slug}: leave the backlight off until an oriented screen is ready"
+        )
+
+
 def test_rotation_refresh_rebuilds_subpages() -> None:
     slugs = (
         "guition-esp32-p4-jc1060p470",
@@ -898,6 +914,7 @@ def main() -> int:
     test_upgrades_do_not_reset_saved_panel_config()
     test_p4_crash_restart_preserves_safe_mode_counter()
     test_square_s3_reapplies_clock_bar_after_screen_changes()
+    test_ten_inch_restores_rotation_before_lvgl_setup()
     test_rotation_refresh_rebuilds_subpages()
     test_local_display_header_has_no_ha_bindings()
     test_seven_inch_width_compensation_rotates_with_screen()

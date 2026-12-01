@@ -56,7 +56,7 @@ class EspDesktopApp : public esphome::Component {
   using ScalarSetting = panel_settings::ScalarSetting;
   using ScalarPublisher = void (*)(std::string_view);
   void bind_panel_scalar(ScalarSetting setting, ScalarPublisher publish);
-  std::string boot_screen_rotation() const;
+  const std::string &restore_boot_screen_rotation();
   void edit_panel_scalar(ScalarSetting setting, std::string_view value);
   void edit_panel_number(ScalarSetting setting, float value);
   using BrightnessPublisher = void (*)(const DisplayBrightnessPreferences &);
@@ -184,6 +184,7 @@ class EspDesktopApp : public esphome::Component {
   void save_display_theme_preferences(const ThemeSettings &settings);
   void save_screen_schedule_preferences(const ScreenSchedulePreferences &settings);
   bool save_panel_setting(std::string_view key, std::string_view value);
+  std::string read_boot_screen_rotation() const;
   std::string_view panel_scalar_value(ScalarSetting setting) const;
   void retry_configuration_compatibility();
   bool native_configuration_requested() const;
@@ -213,6 +214,7 @@ class EspDesktopApp : public esphome::Component {
   EspDesktopAppCore core_{};
   ApplicationSceneRuntime* application_scene_{nullptr};
   std::array<ScalarPublisher, panel_settings::SCALAR_RULES.size()> scalar_publishers_{};
+  std::optional<std::string> boot_screen_rotation_;
   DisplayBrightnessPreferences display_brightness_;
   BrightnessPublisher apply_display_brightness_{nullptr};
   std::optional<ScreenSchedulePreferences> screen_schedule_;

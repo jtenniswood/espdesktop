@@ -525,7 +525,13 @@ void EspDesktopApp::save_screen_schedule_preferences(const ScreenSchedulePrefere
     ESP_LOGW(TAG, "Could not save a night schedule edit");
 }
 
-std::string EspDesktopApp::boot_screen_rotation() const {
+const std::string &EspDesktopApp::restore_boot_screen_rotation() {
+  boot_screen_rotation_ = read_boot_screen_rotation();
+  ESP_LOGI(TAG, "Screen rotation before display setup: %s", boot_screen_rotation_->c_str());
+  return *boot_screen_rotation_;
+}
+
+std::string EspDesktopApp::read_boot_screen_rotation() const {
   using namespace configuration;
   constexpr auto setting = ScalarSetting::SCREEN_ROTATION;
   constexpr auto &rule = panel_settings::SCALAR_RULES[size_t(setting)];
@@ -582,7 +588,14 @@ std::string_view EspDesktopApp::panel_scalar_value(ScalarSetting setting) const 
 
 void EspDesktopApp::bind_panel_scalar(ScalarSetting setting, ScalarPublisher publish) {
   scalar_publishers_[size_t(setting)] = publish;
-  if (publish) publish(panel_scalar_value(setting));
+  if (!publish) return;
+  if (setting == ScalarSetting::SCREEN_ROTATION && boot_screen_rotation_) {
+    // Keep the angle already in use by LVGL while the full layout restores.
+    publish(*boot_screen_rotation_);
+    boot_screen_rotation_.reset();
+    return;
+  }
+  publish(panel_scalar_value(setting));
 }
 
 void EspDesktopApp::edit_panel_scalar(ScalarSetting setting, std::string_view value) {
