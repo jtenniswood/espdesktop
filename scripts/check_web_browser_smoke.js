@@ -171,7 +171,7 @@ async function assertSubpageBackCard(page, label, nativeState) {
 
 function htmlFor(slug, embeddedFallback = false, usbEditor = false) {
   const scripts = usbEditor
-    ? [`<script src="/webserver/embedded/www.js?device=${slug}"></script>`]
+    ? ['<script src="/0.js"></script>']
     : embeddedFallback
     ? [
         `<script src="/webserver/embedded/www.js?device=${slug}"></script>`,
@@ -253,6 +253,19 @@ async function installRoutes(context, slug, options = {}) {
 
   await context.route("**/*", async (route) => {
     const requestUrl = new URL(route.request().url());
+    if (options.usbEditor && requestUrl.hostname === "espdesktop.test") {
+      if (requestUrl.pathname === "/espdesktop/version.json") {
+        await route.fulfill({ json: { device_slug: slug } });
+        return;
+      }
+      if (requestUrl.pathname === "/0.js") {
+        await route.fulfill({
+          contentType: "application/javascript",
+          path: path.join(freshWebOutputDir({ testHooks: false }), "embedded", "www.js"),
+        });
+        return;
+      }
+    }
     if (requestUrl.hostname === "espdesktop.test" && requestUrl.pathname === "/api/v1/reset") {
       const reset = options.resetState;
       if (!reset) { await route.abort("connectionclosed"); throw new Error("Legacy firmware must never receive a reset status request"); }
@@ -2975,18 +2988,25 @@ async function assertWindowsWebhookEditor(browser, testCase) {
     fixture.document.subpages = {};
     fixture.document.settings.button_order = ",2";
     const context = await browser.newContext({ viewport: testCase.viewport });
-    await installRoutes(context, testCase.slug, { nativeState: fixture, connectorsStatus, usbEditor: true, webhookSupport });
+    await installRoutes(context, testCase.slug, {
+      nativeState: fixture, connectorsStatus, nativeV2: true, usbEditor: true, webhookSupport,
+      resetState: { epoch: 1, pending: false, requests: [] },
+    });
     const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
     await installFakeEventSource(page);
     try {
-      await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
-      await seedNativeDocument(page, fixture);
+      await page.goto(`https://espdesktop.test/${testCase.slug}?events=1`);
+      await page.waitForSelector('.sp-main [data-slot="2"]');
+      await page.waitForFunction(() => document.querySelector(".sp-main")?.getAttribute("aria-disabled") === "false");
       await page.getByRole("tab", { name: "Layout" }).click();
       await page.locator(".sp-empty-cell:not(.sp-info-only-hidden)").first().click();
       await page.waitForSelector("#sp-card-type-picker");
       const webhook = page.getByRole("button", { name: "Webhook card type", exact: true });
       if (!webhookSupport) {
         assert.equal(await webhook.count(), 0, "firmware without Webhook support must not offer the card over USB");
+        assert.deepEqual(errors, []);
         continue;
       }
       await chooseCardType(page, "Webhook");
@@ -3008,6 +3028,10 @@ async function assertWindowsWebhookEditor(browser, testCase) {
       assert.equal(saved.sensor, "POST");
       assert.equal(saved.unit, body);
       assert.equal(saved.options, setConfigOptionValue("", "webhook_headers", headers));
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      const message = await page.locator(".sp-settings-modal, .sp-banner").allTextContents();
+      throw new Error(`${error.message} ${message.join(" ")} ${errors.join(" ")}`, { cause: error });
     } finally { await context.close(); }
   }
   console.log("Windows USB editor saved a Webhook and hid the picker option on older firmware.");
@@ -9729,9 +9753,9 @@ async function assertFirstRunSetup(browser, testCase) {
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
     const webhookProfile = ACTIVE_CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
-    if (webhookProfile) await assertWindowsWebhookEditor(browser, webhookProfile);
     if (process.env.ESPDESKTOP_WEBHOOK_ONLY === "1") {
       assert(webhookProfile, "The Windows USB Webhook check requires the 4-inch S3 browser profile");
+      await assertWindowsWebhookEditor(browser, webhookProfile);
       return;
     }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
@@ -9795,7 +9819,8 @@ async function assertFirstRunSetup(browser, testCase) {
       return;
     }
     if (process.env.ESPDESKTOP_OBS_ONLY === "1") {
-      await assertOBSAppCard(browser);
+      if (webhookProfile) await assertWindowsWebhookEditor(browser, webhookProfile);
+    await assertOBSAppCard(browser);
       await assertOBSSceneCard(browser);
       return;
     }
