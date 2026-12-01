@@ -81,6 +81,7 @@ void CompanionUSBBridge::close_(bool notify_peer) {
   if (this->socket_ >= 0) ::close(this->socket_);
   this->socket_ = -1;
   this->write_size_ = this->write_offset_ = 0;
+  this->acknowledge_data_ = this->acknowledge_pending_ = false;
   if (!notify_peer) this->output_size_ = this->output_offset_ = 0;
   else this->queue_frame_(CLOSE);
 }
@@ -103,7 +104,7 @@ void CompanionUSBBridge::queue_frame_(Frame kind, const uint8_t *data, size_t le
 
 void CompanionUSBBridge::receive_frame_(uint16_t port, uint32_t now) {
   const auto kind = this->input_[0];
-  if (kind == OPEN && this->input_size_ == 1) {
+  if ((kind == OPEN || kind == OPEN_WITH_ACK) && this->input_size_ == 1) {
     this->close_(false);
     this->socket_ = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (this->socket_ < 0 || fcntl(this->socket_, F_SETFL, O_NONBLOCK) < 0) {
@@ -120,7 +121,8 @@ void CompanionUSBBridge::receive_frame_(uint16_t port, uint32_t now) {
       return;
     }
     this->last_input_ = now;
-    this->queue_frame_(OPEN);
+    this->acknowledge_data_ = kind == OPEN_WITH_ACK;
+    this->queue_frame_(this->acknowledge_data_ ? OPEN_WITH_ACK : OPEN);
   } else if (kind == DATA && this->socket_ >= 0 && this->input_size_ > 1) {
     this->last_input_ = now;
     this->write_offset_ = 0;
@@ -176,13 +178,19 @@ void CompanionUSBBridge::loop(uint16_t port, uint32_t now) {
                                 this->write_size_ - this->write_offset_, 0);
     if (written > 0) {
       this->write_offset_ += written;
-      if (this->write_offset_ == this->write_size_) this->write_offset_ = this->write_size_ = 0;
+      if (this->write_offset_ == this->write_size_) {
+        this->write_offset_ = this->write_size_ = 0;
+        this->acknowledge_pending_ = this->acknowledge_data_;
+      }
     } else if (written == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOTCONN && errno != EINPROGRESS)) {
       this->close_(true);
     }
   }
 
-  if (this->socket_ >= 0 && this->output_size_ == 0) {
+  if (this->acknowledge_pending_ && this->output_size_ == 0) {
+    this->acknowledge_pending_ = false;
+    this->queue_frame_(DATA_ACK);
+  } else if (this->socket_ >= 0 && this->output_size_ == 0) {
     const auto size = ::recv(this->socket_, this->socket_input_.data(), this->socket_input_.size(), 0);
     if (size > 0) this->queue_frame_(DATA, this->socket_input_.data(), size);
     else if (size == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOTCONN && errno != EINPROGRESS))

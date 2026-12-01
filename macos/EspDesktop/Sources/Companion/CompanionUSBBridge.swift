@@ -64,6 +64,7 @@ enum CompanionUSBPort {
 final class CompanionUSBBridge: @unchecked Sendable {
     enum Frame: UInt8 {
         case open = 1, data = 2, close = 3
+        case openWithAck = 4, dataAck = 5
 
         func encode(_ payload: ArraySlice<UInt8> = []) -> [UInt8] {
             var bytes: [UInt8] = [0xc0, rawValue]
@@ -206,10 +207,14 @@ final class CompanionUSBBridge: @unchecked Sendable {
     }
 
     private func forward(client: Int32, serial: Int32, nativeUSB: Bool) {
-        guard writeAll(Frame.open.encode(), to: serial) else { return }
+        guard writeAll(Frame.openWithAck.encode(), to: serial) else { return }
         defer { _ = writeAll(Frame.close.encode(), to: serial) }
         var decoder = Decoder()
         var panelReady = false
+        var sentLegacyOpen = false
+        var acknowledgesData = false
+        var ackDeadline: UInt64?
+        let legacyOpenTime = DispatchTime.now().uptimeNanoseconds + 500_000_000
         // Give the panel time to drain its receive buffer when the display or
         // storage is busy. The Mac's UART driver can queue data faster than
         // the serial link and its receiver can consume it.
@@ -222,9 +227,15 @@ final class CompanionUSBBridge: @unchecked Sendable {
         ]
         while !stopped.withLock({ cancelled }) {
             let now = DispatchTime.now().uptimeNanoseconds
+            // Older firmware ignores OPEN_WITH_ACK and still supports the original relay.
+            if !panelReady && !sentLegacyOpen && now >= legacyOpenTime {
+                guard writeAll(Frame.open.encode(), to: serial) else { return }
+                sentLegacyOpen = true
+            }
+            if let ackDeadline, now >= ackDeadline { return }
             let delay = panelReady && nextClientRead > now ? nextClientRead - now : 0
             // Keep draining the panel's replies while pacing writes to it.
-            watched[1].events = panelReady && delay == 0 ? Int16(POLLIN) : 0
+            watched[1].events = panelReady && ackDeadline == nil && delay == 0 ? Int16(POLLIN) : 0
             let pollTimeout = delay == 0 ? 200 : Int32((delay + 999_999) / 1_000_000)
             let ready = poll(&watched, nfds_t(watched.count), pollTimeout)
             if ready < 0 && errno == EINTR { continue }
@@ -237,12 +248,19 @@ final class CompanionUSBBridge: @unchecked Sendable {
                 if descriptor.fd == client {
                     let frame = Frame.data.encode(buffer.prefix(count))
                     guard writeAll(frame, to: serial) else { return }
-                    nextClientRead = DispatchTime.now().uptimeNanoseconds +
+                    let sentAt = DispatchTime.now().uptimeNanoseconds
+                    if acknowledgesData { ackDeadline = sentAt + 3_000_000_000 }
+                    nextClientRead = sentAt +
                         UInt64(frame.count) * 1_000_000_000 / serialBytesPerSecond
                 } else {
                     for byte in buffer.prefix(count) {
                         guard let (kind, payload) = decoder.append(byte) else { continue }
-                        if kind == .open && payload.isEmpty { panelReady = true }
+                        if kind == .openWithAck && !sentLegacyOpen && payload.isEmpty {
+                            panelReady = true
+                            acknowledgesData = true
+                        }
+                        if kind == .open && sentLegacyOpen && payload.isEmpty { panelReady = true }
+                        if kind == .dataAck && payload.isEmpty { ackDeadline = nil }
                         if kind == .close && panelReady { return }
                         if kind == .data && panelReady && !writeAll(Array(payload), to: client) { return }
                     }
