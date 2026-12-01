@@ -237,6 +237,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         private readonly Dictionary<string, Uri> focusTargets = new(StringComparer.Ordinal);
         private readonly Dictionary<string, AudioValue> values = new(StringComparer.Ordinal);
         private readonly HashSet<string> dirtyAudioValues = new(StringComparer.Ordinal);
+        private readonly Stopwatch slowTick = Stopwatch.StartNew();
         private readonly TaskCompletionSource<bool> pairingReset = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task<bool> ShowPairingBeforeDisconnecting()
@@ -259,9 +260,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             // Keep one pending receive. Link dispatches USB replies while waiting for JSON.
             using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
             var read = link.Read("connected", lifetime.Token);
-            // Desktop events push immediately; the timer is only a heartbeat and
-            // drives the slower system metrics.
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            // Events push immediately. Polling still covers devices and apps without notifications.
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
             var tick = timer.WaitForNextTickAsync(lifetime.Token).AsTask();
             var notifier = desktop as IDesktopNotifications;
             TaskCompletionSource? changed = notifier is null
@@ -291,7 +291,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     if (tick.IsCompleted)
                     {
                         await tick;
-                        await Publish(fastOnly: false);
+                        var slow = slowTick.Elapsed >= TimeSpan.FromSeconds(2);
+                        await Publish(fastOnly: !slow);
+                        if (slow) slowTick.Restart();
                         tick = timer.WaitForNextTickAsync(lifetime.Token).AsTask();
                     }
                 }
@@ -381,8 +383,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 await link.Send(message, "connected", token);
                 sessionState = currentState;
             }
-            var targets = new Dictionary<string, Uri>(focusTargets);
-            var current = currentState.Locked ? [] : await Sta.Run(() => desktop.Focused(targets));
+            // Explorer window automation and actions use the session’s desktop thread.
+            var current = currentState.Locked ? [] : desktop.Focused(focusTargets);
             if (focused is null || !current.SequenceEqual(focused))
             {
                 focused = current;
@@ -457,7 +459,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                         break;
                     }
                     var actionStatus = desktop.SessionState.Locked ? "not_allowed"
-                        : await await Sta.Run(() => desktop.Invoke(m, token));
+                        : await desktop.Invoke(m, token);
                     await Send("action.result", ("requestId", Text(m, "requestId")),
                         ("status", actionStatus));
                     // Push focus and values immediately instead of waiting for
