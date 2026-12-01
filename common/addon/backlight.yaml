@@ -878,6 +878,11 @@ script:
                       static_cast<uint32_t>(generation), espdesktop::DisplayMode::DIMMED)) {
                   id(show_dimmed_view).stop();
                 }
+            - if:
+                condition:
+                  lambda: 'return lv_scr_act() == id(screen_off_page)->obj;'
+                then:
+                  - lvgl.page.show: main_page
             - script.execute: hide_clock_view
             - lambda: 'refresh_screensaver_fullscreen(id(clock_screensaver), id(dim_screensaver_touch_guard));'
             - lvgl.widget.show: dim_screensaver_touch_guard

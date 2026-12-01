@@ -164,6 +164,17 @@ void assert_backlight_on_policy() {
   controller.clear(DisplayRequestSource::REMOTE_DISPLAY_POWER);
   assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::WAKE);
 
+  // Extending the off delay can relight the panel directly in DIMMED.
+  // Only the in-flight display effect should suppress an ordinary wake.
+  controller.request(DisplayRequestSource::IDLE_TIMER, DisplayMode::DIMMED);
+  const auto dim = controller.resolve();
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::WAKE);
+  assert(controller.start_transition(dim, 3));
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::KEEP_ON);
+  assert(controller.complete_transition(dim, 4));
+  assert(lifecycle.backlight_on_response(false) == BacklightOnResponse::KEEP_ON);
+  controller.clear(DisplayRequestSource::IDLE_TIMER);
+
   // With Night Schedule enabled, WiFi setup must still light the screen
   // before network time is available.
   const bool waiting_for_time = screen_schedule_waiting_for_time(
