@@ -761,12 +761,16 @@ bool EspDesktopApp::clear_card_asset_references(void *context, const std::string
     if (!panel_config_asset_reference(loaded.document_version, document, loaded.document_size,
         id, referenced, allocate_configuration_slot, release_configuration_slot)) return false;
     if (!referenced) return true;
-    if (loaded.document_version != configuration::PANEL_CONFIG_DOCUMENT_VERSION_2) return false;
     configuration::ConfigurationBuffer output(allocate_configuration_slot, release_configuration_slot);
-    auto *updated = output.allocate(capacity);
-    size_t size = 0;
-    if (!updated || !clear_panel_config_v2_asset_references(document, loaded.document_size,
-        updated, capacity, &size, id, allocate_configuration_slot, release_configuration_slot)) return false;
+    auto *updated = document;
+    size_t size = loaded.document_size;
+    if (loaded.document_version == configuration::PANEL_CONFIG_DOCUMENT_VERSION) {
+      if (!clear_panel_config_asset_references(document, size, id)) return false;
+    } else {
+      updated = output.allocate(capacity);
+      if (!updated || !clear_panel_config_v2_asset_references(document, loaded.document_size,
+          updated, capacity, &size, id, allocate_configuration_slot, release_configuration_slot)) return false;
+    }
     const auto saved = main_task
         ? service.save_if_generation(loaded.generation, loaded.document_version, updated, size)
         : http.transactions->save_if_generation(loaded.generation, loaded.document_version, updated, size).result;

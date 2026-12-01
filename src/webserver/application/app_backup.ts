@@ -181,9 +181,6 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
     function backupExportScreenSizeSlug(this: any, value?: any) {
         return backupExportController.screenSizeSlug(value);
     }
-    function backupExportFileDate(this: any, value?: any) {
-        return backupExportController.fileDate(value);
-    }
     function backupExportFileName(this: any, value?: any) {
         return backupExportController.fileName(controllers.layout.config.screenSize, value, controllers.identity?.backup());
     }
@@ -197,10 +194,6 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
     var backupRestoreController: BackupRestoreController<any, any> = controllers.backupRestore;
     var backupFileController: BackupFileController = controllers.backupFile;
     var cardImageBackupAssetProvider = controllers.cardImages.backupAssetProvider;
-    function downloadBackupConfig(this: any, data: any, identity?: PanelIdentityBackup) {
-        if (identity) data.identity = identity;
-        backupFileController.download(data, backupExportController.fileName(controllers.layout.config.screenSize, undefined, identity));
-    }
     function addNativeConfigToBackup(this: any, data: any, nativeDocumentBytes?: Uint8Array) {
         return backupExportController.addNativeConfig(data, {
             "deviceProfile": controllers.layout.deviceId,

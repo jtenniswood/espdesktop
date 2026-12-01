@@ -423,7 +423,7 @@ struct NativeReferences {
     expect(writer.append_device_profile(reinterpret_cast<const uint8_t *>(profile.data()), profile.size()) == PanelConfigStatus::OK,
            "native fixture profile");
     const std::string button = "light.a;A;;;;;light;;bg_image=" + main_id;
-    const std::string subpage = "1|light.b;B;;;;;light;;bg_image=" + subpage_id;
+    const std::string subpage = "1|light.b:B:::::light::bg_image=" + subpage_id;
     expect(writer.append_button(1, reinterpret_cast<const uint8_t *>(button.data()), button.size()) == PanelConfigStatus::OK,
            "native main reference");
     expect(writer.append_subpage(1, reinterpret_cast<const uint8_t *>(subpage.data()), subpage.size()) == PanelConfigStatus::OK,
@@ -472,6 +472,71 @@ void test_persistent_recovery_uses_native_document_after_startup() {
   expect(!rebooted.find(orphan.id, found), "only unreferenced staged image is reclaimed");
   expect(!rebooted.begin_restore_session().empty(), "recovery clears session for next restore");
   rebooted.stop();
+}
+
+void test_native_formats_clear_special_page_images() {
+  using namespace espdesktop::configuration;
+  constexpr char key[] = "special_page";
+  constexpr char asset[] = "asset-123";
+  const std::string page = "1|light.b:B:::::light::bg_image=asset-123,card_off_color=ABCDEF";
+  const auto bytes = [](const char *text) { return reinterpret_cast<const uint8_t *>(text); };
+  size_t size = 0;
+  bool referenced = false;
+  std::vector<uint8_t> v1(2048);
+  PanelConfigWriter flat(v1.data(), v1.size());
+  expect(flat.begin() == PanelConfigStatus::OK &&
+         flat.append_device_profile(bytes("test-panel"), 10) == PanelConfigStatus::OK &&
+         flat.append_setting(bytes(key), sizeof(key) - 1, bytes(page.data()), page.size()) == PanelConfigStatus::OK &&
+         flat.finish(&size) == PanelConfigStatus::OK, "build flat swipe-up page");
+  expect(espdesktop::panel_config_references_asset(v1.data(), size, asset, referenced) && referenced,
+         "flat swipe-up page references the image");
+  expect(espdesktop::clear_panel_config_asset_references(v1.data(), size, asset) &&
+         espdesktop::panel_config_references_asset(v1.data(), size, asset, referenced) && !referenced,
+         "flat swipe-up page clears the image");
+
+  using Kind = PanelConfigV2Kind;
+  std::vector<uint8_t> v2(2048), updated(2048);
+  PanelConfigV2Writer graph(v2.data(), v2.size());
+  PanelConfigV2Record profile{Kind::DEVICE_PROFILE};
+  profile.text = "test-panel";
+  PanelConfigV2Record root{Kind::PAGE};
+  root.first = root.second = PANEL_CONFIG_V2_NO_ID;
+  PanelConfigV2Record key_row{Kind::STRING, 1};
+  key_row.text = key;
+  PanelConfigV2Record page_row{Kind::STRING, 2};
+  page_row.text = page;
+  PanelConfigV2Record setting{Kind::SETTING, 1};
+  setting.first = page_row.id;
+  expect(graph.begin() == PanelConfigStatus::OK, "begin graph swipe-up page");
+  for (const auto &record : {profile, root, key_row, page_row, setting})
+    expect(graph.append(record) == PanelConfigStatus::OK, "append graph swipe-up page record");
+  std::vector<uint64_t> workspace((graph.workspace_bytes() + 7) / 8);
+  expect(graph.finish(workspace.data(), workspace.size() * 8, &size) == PanelConfigStatus::OK,
+         "build graph swipe-up page");
+  const auto allocate = +[](size_t capacity) { return static_cast<uint8_t *>(std::malloc(capacity)); };
+  const auto release = +[](uint8_t *buffer) { std::free(buffer); };
+  expect(espdesktop::panel_config_asset_reference(PANEL_CONFIG_DOCUMENT_VERSION_2, v2.data(), size,
+         asset, referenced, allocate, release) && referenced, "graph swipe-up page references the image");
+  size_t updated_size = 0;
+  expect(espdesktop::clear_panel_config_v2_asset_references(v2.data(), size, updated.data(), updated.size(),
+         &updated_size, asset, allocate, release), "clear graph swipe-up page image");
+  expect(espdesktop::panel_config_asset_reference(PANEL_CONFIG_DOCUMENT_VERSION_2, updated.data(), updated_size,
+         asset, referenced, allocate, release) && !referenced, "graph swipe-up page no longer references the image");
+  PanelConfigV2Reader read(updated.data(), updated_size);
+  size_t scratch_bytes = 0;
+  expect(read.workspace_bytes(&scratch_bytes) == PanelConfigStatus::OK, "size graph reader workspace");
+  workspace.resize((scratch_bytes + 7) / 8);
+  expect(read.validate(workspace.data(), workspace.size() * 8) == PanelConfigStatus::OK,
+         "updated graph validates");
+  for (size_t i = 0; i < read.record_count(); ++i) {
+    PanelConfigV2Record row;
+    expect(read.record(i, &row), "read updated graph record");
+    if (row.kind != Kind::SETTING) continue;
+    expect(read.string(row.id) == key && read.string(row.first) == "1|light.b:B:::::light::card_off_color=ABCDEF",
+           "graph preserves the other swipe-up page options");
+    return;
+  }
+  expect(false, "graph preserves the swipe-up page setting");
 }
 
 void test_persistent_commit_interruption_boundaries() {
@@ -1196,6 +1261,7 @@ int main() {
   test_deleted_record_does_not_return_after_failed_erase();
   test_failed_delete_invalidation_retains_record();
   test_persistent_recovery_uses_native_document_after_startup();
+  test_native_formats_clear_special_page_images();
   test_persistent_commit_interruption_boundaries();
   test_persistent_recovery_finishes_committed_cleanup();
   test_persistence_failures_before_publication();

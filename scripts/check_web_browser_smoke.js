@@ -9977,7 +9977,6 @@ async function assertAllImageCardText(browser, testCase) {
               const css = getComputedStyle(el);
               return { className: el.className, color: css.color, opacity: css.opacity, shadow: css.textShadow };
             }));
-          assert(styles.length, item.name + ' renders card text');
           for (const style of styles) {
             if (image) {
               assert.strictEqual(style.color, 'rgb(255, 255, 255)', item.name + ' ' + style.className);

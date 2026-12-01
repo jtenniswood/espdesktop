@@ -70,25 +70,13 @@ inline bool clear_panel_config_asset_references(uint8_t *document, size_t &size,
 }
 
 
-inline bool card_image_remove_option(std::string &options, const std::string &id) {
-  const auto key = std::string("bg_image=") + id;
-  const auto first = options.find(key);
-  if (first == std::string::npos || (first != 0 && options[first - 1] != ','))
-    return false;
-  const auto end = first + key.size();
-  if (end != options.size() && options[end] != ',') return false;
-  if (end < options.size()) options.erase(first, key.size() + 1);
-  else if (first) options.erase(first - 1);
-  else options.clear();
-  return true;
-}
-
 inline bool panel_config_asset_reference(uint16_t version, const uint8_t *document, size_t size,
     const std::string &id, bool &referenced, configuration::ConfigurationBuffer::Allocate allocate,
     configuration::ConfigurationBuffer::Release release) {
   using namespace configuration;
   if (version == PANEL_CONFIG_DOCUMENT_VERSION)
     return panel_config_references_asset(document, size, id, referenced);
+  if (version != PANEL_CONFIG_DOCUMENT_VERSION_2) return false;
   PanelConfigV2Reader reader(document, size);
   size_t bytes = 0;
   if (reader.workspace_bytes(&bytes) != PanelConfigStatus::OK) return false;
@@ -98,12 +86,13 @@ inline bool panel_config_asset_reference(uint16_t version, const uint8_t *docume
   for (size_t i = 0; i < reader.record_count(); ++i) {
     PanelConfigV2Record row;
     if (!reader.record(i, &row)) return false;
-    if (row.kind != PanelConfigV2Kind::CARD) continue;
-    auto options = std::string(reader.string(row.fields[size_t(PanelConfigV2Field::OPTIONS)]));
-    if (card_image_remove_option(options, id)) {
-      referenced = true;
-      break;
+    if (row.kind == PanelConfigV2Kind::CARD) {
+      auto options = std::string(reader.string(row.fields[size_t(PanelConfigV2Field::OPTIONS)]));
+      referenced = clear_card_background_options(options, id);
+    } else if (row.kind == PanelConfigV2Kind::SETTING && reader.string(row.id) == "special_page") {
+      referenced = subpage_config_references_asset(std::string(reader.string(row.first)), id);
     }
+    if (referenced) break;
   }
   return true;
 }
@@ -130,31 +119,39 @@ inline bool clear_panel_config_v2_asset_references(const uint8_t *input, size_t 
   PanelConfigV2Writer writer(output, capacity);
   if (writer.begin() != PanelConfigStatus::OK) return false;
   std::map<std::string, uint16_t> replacements;
+  const auto replace_string = [&](const std::string &value, uint16_t &field) {
+    if (value.empty()) {
+      field = 0;
+      return true;
+    }
+    auto replacement = replacements.find(value);
+    if (replacement == replacements.end()) {
+      if (next_string >= PANEL_CONFIG_V2_NO_ID) return false;
+      PanelConfigV2Record text;
+      text.kind = Kind::STRING;
+      text.id = uint16_t(next_string++);
+      text.text = value;
+      if (writer.append(text) != PanelConfigStatus::OK) return false;
+      replacement = replacements.emplace(value, text.id).first;
+    }
+    field = replacement->second;
+    return true;
+  };
   for (size_t i = 0; i < reader.record_count(); ++i) {
     PanelConfigV2Record row;
     if (!reader.record(i, &row)) return false;
     if (row.kind == Kind::CARD) {
-      auto options = std::string(reader.string(row.fields[options_field]));
-      if (card_image_remove_option(options, id)) {
+      auto &field = row.fields[options_field];
+      auto options = std::string(reader.string(field));
+      if (clear_card_background_options(options, id)) {
         row.flags &= ~PANEL_CONFIG_V2_RAW_SOURCE;
         row.raw_source = 0;
-        if (options.empty()) {
-          row.fields[options_field] = 0;
-          row.field_mask &= ~(uint16_t{1} << options_field);
-        } else {
-          auto replacement = replacements.find(options);
-          if (replacement == replacements.end()) {
-            if (next_string >= PANEL_CONFIG_V2_NO_ID) return false;
-            PanelConfigV2Record text;
-            text.kind = Kind::STRING;
-            text.id = uint16_t(next_string++);
-            text.text = options;
-            if (writer.append(text) != PanelConfigStatus::OK) return false;
-            replacement = replacements.emplace(options, text.id).first;
-          }
-          row.fields[options_field] = replacement->second;
-        }
+        if (!replace_string(options, field)) return false;
+        if (!field) row.field_mask &= ~(uint16_t{1} << options_field);
       }
+    } else if (row.kind == Kind::SETTING && reader.string(row.id) == "special_page") {
+      auto page = std::string(reader.string(row.first));
+      if (clear_subpage_background_references(page, id) && !replace_string(page, row.first)) return false;
     }
     if (writer.append(row) != PanelConfigStatus::OK) return false;
   }

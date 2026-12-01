@@ -11,6 +11,8 @@ from pathlib import Path
 from product_schema import slot_devices
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
 PACKAGE_HEADER = """# =============================================================================
 # PACKAGES - ESPHome include manifest
 # =============================================================================
@@ -27,11 +29,6 @@ def package_data(device: dict) -> dict:
     if not package:
         raise ValueError(f"Missing firmware.package data for {device['slug']}")
     return package
-
-
-def partition_filename(device: dict) -> str:
-    flash_mb = int(device["flash_bytes"]) // (1024 * 1024)
-    return f"partitions_{flash_mb}mb_card_images.csv"
 
 
 def card_asset_capabilities_text(device: dict) -> str:
