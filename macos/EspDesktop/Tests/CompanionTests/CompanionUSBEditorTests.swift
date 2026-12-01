@@ -3,6 +3,22 @@ import XCTest
 @testable import Companion
 
 final class CompanionUSBEditorTests: XCTestCase {
+    func testCardImageWritesOverUSB() {
+        let root = "/api/card-images"
+        let token = "0123456789abcdef"
+        let jpeg = Data([0xff, 0xd8, 0xff, 0xd9])
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root, body: jpeg))
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root + "?restore=" + token, body: jpeg))
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root + "/asset-123/rename", body: Data("name=Photo".utf8)))
+        XCTAssertNotNil(USBEditorRequest(method: "DELETE", path: root + "/asset-123"))
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root + "/restore/begin"))
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root + "/restore/" + token + "/commit"))
+        XCTAssertNotNil(USBEditorRequest(method: "POST", path: root + "/restore/" + token + "/rollback"))
+        XCTAssertNil(USBEditorRequest(method: "DELETE", path: "/api/v1/config"))
+        XCTAssertNil(USBEditorRequest(method: "DELETE", path: root + "/asset-123?extra=1"))
+        XCTAssertNil(USBEditorRequest(method: "POST", path: root + "/restore/" + token + "/reset"))
+    }
+
     func testOnlyEditorWritesAndAllowedHeadersCrossTheBridge() throws {
         XCTAssertNil(USBEditorRequest(method: "POST", path: "/api/v1/reset"))
         XCTAssertNil(USBEditorRequest(method: "POST", path: "/update"))

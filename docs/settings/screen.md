@@ -18,6 +18,14 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 - **Theme** offers Dark, Light or Automatic. Automatic follows sunrise and sunset or times you set.
 - **Clock Bar** shows or hides the status bar on the home screen.
 
+### Image Library
+
+Open **Image Library** under **Appearance** to see the pictures stored on this display and how many cards use each one. Choose **Upload** to add a picture for later use. Rename a picture with the pencil button and its existing assignments stay in place.
+
+Deleting a picture from the library clears its background from every card that uses it, including cards on the swipe-up page. The editor asks you to confirm before deleting it. To remove the picture from just one card and keep it in the library, open that card’s **Background** settings, choose **Colour**, and save.
+
+[Back up the display and its images](/settings/backup).
+
 ## Display
 
 - **Backlight** controls brightness. Choose **Manual** for a fixed level, **Automatic** to follow sunrise and sunset, or **Timed** to set your own dawn and dusk times. Automatic and Timed let you set separate day and night levels.
