@@ -10,7 +10,8 @@ using static EspDesktop.Core.Protocol;
 
 namespace EspDesktop.Core;
 
-internal sealed record Pairing(string Address, string Fingerprint, byte[] Key, uint Sequence = 0, string? DisplayName = null);
+internal sealed record Pairing(string Address, string Fingerprint, byte[] Key, uint Sequence = 0, string? DisplayName = null,
+    string? ComputerId = null);
 internal sealed record CatalogueItem(string Id, string Label, string? ObsState = null, string? ObsDetail = null, bool? ObsAvailable = null);
 
 internal readonly record struct AudioValue(string Id, int? Value, bool NoInputDevice = false);
@@ -46,7 +47,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         active?.ShowPairingBeforeDisconnecting() ?? Task.FromResult(false);
 
     public static async Task<Pairing> PairAsync(string address, string code, CancellationToken token,
-        IReadOnlySet<string>? savedFingerprints = null)
+        IReadOnlySet<string>? savedFingerprints = null, string? name = null, string? clientId = null)
     {
         if (code.Length is < 1 or > 16 || !code.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             throw new ArgumentException("Enter the pairing code shown on the display.");
@@ -58,11 +59,49 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         await client.Connect(deadline.Token);
         if (fingerprint is { } identity && savedFingerprints?.Contains(identity) == true)
             throw new SessionException("This display is already saved on this PC.");
-        await client.Send(Message("pair.request", ("code", code)), "pairing", deadline.Token);
+        var fields = new List<(string Name, object? Value)> { ("code", code) };
+        if (!string.IsNullOrWhiteSpace(name)) fields.Add(("name", Bound(name, 96)));
+        if (!string.IsNullOrWhiteSpace(clientId)) fields.Add(("clientId", Bound(clientId, 64)));
+        await client.Send(Message("pair.request", fields.ToArray()), "pairing", deadline.Token);
         var reply = await client.Reply("pairing", deadline.Token);
         if (Text(reply, "type") != "pair.accepted" || fingerprint is null)
             throw new SessionException(Error(reply, "Pairing was refused. Check the code and pairing window."));
-        return new Pairing(address, fingerprint, Convert.FromHexString(Text(reply, "credential")));
+        var computerId = Text(reply, "computerId");
+        if (computerId.Length != 16 || !computerId.All(Uri.IsHexDigit)) computerId = null;
+        return new Pairing(address, fingerprint, Convert.FromHexString(Text(reply, "credential")),
+            ComputerId: computerId?.ToLowerInvariant());
+    }
+
+    // Best effort: tell the display to remove only this computer's credential
+    // before the local pairing is forgotten. Failure here must not block the
+    // local removal (the display may be offline or already reset).
+    public static async Task ForgetAsync(Pairing pairing, CancellationToken token)
+    {
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(8));
+            using var client = new Link(pairing.Fingerprint, _ => { });
+            await client.Connect(DisplayEndpoint.Parse(pairing.Address).Socket, deadline.Token);
+            var sequence = pairing.Sequence == uint.MaxValue ? 1u : pairing.Sequence + 1;
+            var nonce = Guid.NewGuid().ToString();
+            var fields = new List<(string Name, object? Value)>
+            {
+                ("sequence", sequence),
+                ("nonce", nonce),
+                ("signature", Sign(pairing.Key, sequence, nonce)),
+            };
+            if (pairing.ComputerId is not null) fields.Add(("computerId", pairing.ComputerId));
+            await client.Send(Message("auth.request", fields.ToArray()), "authenticating", deadline.Token);
+            var reply = await client.Reply("authenticating", deadline.Token);
+            if (Text(reply, "type") != "auth.accepted") return;
+            await client.Send(Message("pair.reset"), "connected", deadline.Token);
+            await Task.Delay(250, deadline.Token);
+        }
+        catch (Exception e) when (e is OperationCanceledException or WebSocketException or
+            HttpRequestException or IOException or ArgumentException or SessionException)
+        {
+        }
     }
 
     public async Task RunAsync(Pairing pairing, CancellationToken token, string? newAddress = null,
@@ -110,8 +149,14 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 pairing = pairing with { Sequence = pairing.Sequence + 1 };
                 SavePairing(pairing);
                 var nonce = Guid.NewGuid().ToString();
-                await client.Send(Message("auth.request", ("sequence", pairing.Sequence), ("nonce", nonce),
-                    ("signature", Sign(pairing.Key, pairing.Sequence, nonce))), "authenticating", timeout.Token);
+                var authFields = new List<(string Name, object? Value)>
+                {
+                    ("sequence", pairing.Sequence),
+                    ("nonce", nonce),
+                    ("signature", Sign(pairing.Key, pairing.Sequence, nonce)),
+                };
+                if (pairing.ComputerId is not null) authFields.Add(("computerId", pairing.ComputerId));
+                await client.Send(Message("auth.request", authFields.ToArray()), "authenticating", timeout.Token);
                 var reply = await client.Reply("authenticating", timeout.Token);
                 if (Text(reply, "type") != "auth.accepted")
                 {
@@ -121,7 +166,21 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                         SavePairing(pairing);
                         continue;
                     }
+                    // Another computer currently holds both live sessions, or
+                    // the panel could not persist the sequence yet. These clear
+                    // on their own; keep retrying instead of asking the user to
+                    // reset a perfectly good pairing.
+                    if (Text(reply, "code") is "session_limit" or "authentication_storage_failed")
+                        throw new TransientSessionException(
+                            "The display is busy with another computer. Reconnecting automatically…");
                     throw new SessionException(Error(reply, "The display refused the saved pairing. Pair again after resetting it."));
+                }
+                var assignedComputerId = Text(reply, "computerId");
+                if (assignedComputerId.Length == 16 && assignedComputerId.All(Uri.IsHexDigit) &&
+                    !string.Equals(assignedComputerId, pairing.ComputerId, StringComparison.OrdinalIgnoreCase))
+                {
+                    pairing = pairing with { ComputerId = assignedComputerId.ToLowerInvariant() };
+                    SavePairing(pairing);
                 }
                 repairs = 0;
                 failures = 0;
@@ -163,6 +222,14 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (TransientSessionException e)
+            {
+                if (token.IsCancellationRequested) return;
+                status(e.Message);
+                var delay = TimeSpan.FromSeconds(Math.Min(30, 1 << Math.Min(++failures, 5)));
+                try { await Task.Delay(delay, token); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            }
             catch (SessionException e) { status(e.Message); return; }
             catch (Exception e) when (e is WebSocketException or HttpRequestException or IOException or OperationCanceledException)
             {
@@ -606,3 +673,4 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 }
 
 internal sealed class SessionException(string message) : Exception(message);
+internal sealed class TransientSessionException(string message) : Exception(message);
