@@ -20,6 +20,37 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 #endif
 
+static void VerifyAllowanceParsers()
+{
+    static JsonElement Json(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
+    }
+
+    var now = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
+    Check(TokenUsage.ParseCodex(Json("""
+        {"id":2,"result":{"rateLimitsByLimitId":{"codex":{"limitId":"codex","primary":{"usedPercent":5,"windowDurationMins":300},
+        "secondary":{"usedPercent":29.5,"windowDurationMins":10080,"resetsAt":1798804800}}}}}
+        """), now) is { RemainingPercent: 71 }, "read the weekly Codex bucket");
+    Check(TokenUsage.ParseClaude(Json("""
+        {"is_error":false,"num_turns":0,"local_command":"usage","result":"Current week (all models): 25% used · resets Jan 1 at 5pm (America/New_York)"}
+        """), now) is { RemainingPercent: 75, ResetsAt: 1798840800 }, "roll Claude’s weekly reset into the new year");
+    Check(TokenUsage.ParseOpenCode(Json("""
+        {"usage":{"weekly":{"percent":"unknown"},"monthly":{"percent":37,"resetsAt":"2027-01-02T00:00:00Z"}}}
+        """), now) is [{ Service: "opencode-go-monthly", RemainingPercent: 63 }], "read each OpenCode Go window independently");
+    var monthly = Json("""
+        {"billingCycleEnd":"2027-01-02T00:00:00Z","individualUsage":{"plan":{"used":1,"limit":4}}}
+        """);
+    Check(TokenUsage.ParseCursor(monthly, default, now) is { RemainingPercent: 75 }, "read Cursor’s personal monthly allowance");
+    Check(TokenUsage.ParseCursor(monthly, Json("""{"isUnified":true,"includedLimitZero":true}"""), now) is null,
+        "use the confirmed Cursor shared pool without falling back to the monthly allowance");
+    Check(TokenUsage.ParseAntigravity(Json("""
+        {"status":"SUCCESS","num_turns":0,"command":{"name":"usage","data":{"groups":[{"buckets":[
+        {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.42}]}]}}}
+        """), now) is { RemainingPercent: 42, ResetsAt: 0 }, "keep Antigravity’s percentage when its reset is unknown");
+}
+
 static void Check(bool condition, string label)
 {
     if (!condition) throw new InvalidOperationException("Failed: " + label);
@@ -104,6 +135,7 @@ using (var fixtures = JsonDocument.Parse(stream))
 }
 
 CoughChecks.Run(Check);
+VerifyAllowanceParsers();
 
 Check(DisplayEndpoint.Parse("192.168.1.2").Socket.AbsoluteUri == "wss://192.168.1.2:8443/companion/v4", "default display port");
 var panelEndpoint = DisplayEndpoint.Parse("https://panel.local:9443/path?tab=device#fragment");
@@ -303,7 +335,7 @@ server.Map(SocketPath, async context =>
             return;
         }
         Check(seq == 8, "repair stale authentication sequence");
-        await Send(socket, "auth.accepted", ("capabilityVersion", 24));
+        await Send(socket, "auth.accepted", ("capabilityVersion", 26));
 #if WINDOWS
         if (windowsBackend is not null)
         {
@@ -318,6 +350,8 @@ server.Map(SocketPath, async context =>
         var supported = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString()).ToArray();
         Check(supported.Contains("obs_output_controls") && supported.Contains("obs_brb"),
             "advertise Windows OBS output and Break capabilities");
+        Check(supported.Contains("token_usage_demand"), "advertise Windows allowance demand support");
+        Check(desktop.AllowanceRequests.IsEmpty, "leave providers idle before a display requests them");
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
         Check(catalogue.GetProperty("items").EnumerateArray().Any(item => Text(item, "id") == FakeDesktop.ObsFader),
             "publish OBS controls alongside existing apps on connect");
@@ -366,6 +400,19 @@ server.Map(SocketPath, async context =>
             !m.GetProperty("available").GetBoolean());
         desktop.AppPlaying = true;
         await FindMessage(socket, "value.state", m => Text(m, "controlId") == FakeDesktop.AppVolume && UInt(m, "value") == 35);
+
+        await Send(socket, "token_usage.demand", ("providers", new[] { "codex", "opencode-go" }));
+        await desktop.StalledAllowanceStarted.Task.WaitAsync(lifetime.Token);
+        var usage = await FindMessage(socket, "token_usage", m => m.GetProperty("readings").GetArrayLength() > 0);
+        var readings = usage.GetProperty("readings");
+        Check(Valid(usage, "mac_to_panel", "connected") && readings.GetArrayLength() == 2 &&
+            readings.EnumerateArray().Any(value => Text(value, "service") == "opencode-go-monthly" &&
+                UInt(value, "remainingPercent") == 63), "publish both OpenCode Go windows while Codex is stalled");
+        await Send(socket, "token_usage.demand", ("providers", Array.Empty<string>()));
+        await FindMessage(socket, "token_usage", m => m.GetProperty("readings").GetArrayLength() == 0);
+        await desktop.StalledAllowanceCancelled.Task.WaitAsync(lifetime.Token);
+        Check(desktop.AllowanceRequests.Order().SequenceEqual(new[] { "codex", "opencode-go" }),
+            "refresh only requested providers and cancel removed work");
 
         await Send(socket, "shortcut.catalogue.request", ("requestId", 10), ("appId", "index"), ("page", 0));
         var shortcutIndex = await FindMessage(socket, "shortcut.catalogue.page", m => UInt(m, "requestId") == 10);
@@ -1405,6 +1452,25 @@ sealed class FakeDesktop : IDesktop
         ObsCatalogueRevision++;
         return Task.FromResult(true);
     }
+    public System.Collections.Concurrent.ConcurrentQueue<string> AllowanceRequests { get; } = new();
+    public TaskCompletionSource StalledAllowanceStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource StalledAllowanceCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task<AllowanceReading[]?> ReadAllowance(string provider, CancellationToken token)
+    {
+        AllowanceRequests.Enqueue(provider);
+        if (provider == "codex")
+        {
+            StalledAllowanceStarted.TrySetResult();
+            try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+            finally { StalledAllowanceCancelled.TrySetResult(); }
+        }
+        return [
+            new("opencode-go", 80, 1800000100, 1800000000),
+            new("opencode-go-monthly", 63, 1800000200, 1800000000),
+        ];
+    }
+
     public IEnumerable<string> Definitions() => [];
     public (string?, bool) ShortcutPage(string appId, uint page) => appId == "index" && page == 0
         ? ("""{"shortcutPlatform":"windows","applications":[]}""", true)
