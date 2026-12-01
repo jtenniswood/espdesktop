@@ -210,6 +210,10 @@ final class CompanionUSBBridge: @unchecked Sendable {
         defer { _ = writeAll(Frame.close.encode(), to: serial) }
         var decoder = Decoder()
         var panelReady = false
+        // Give the panel time to drain its receive buffer when the display or
+        // storage is busy. The Mac's UART driver can queue data faster than
+        // the serial link and its receiver can consume it.
+        let serialBytesPerSecond = nativeUSB ? 32_000.0 : 24_000.0
         var buffer = [UInt8](repeating: 0, count: 1024)
         var watched = [
             pollfd(fd: serial, events: Int16(POLLIN), revents: 0),
@@ -227,10 +231,7 @@ final class CompanionUSBBridge: @unchecked Sendable {
                 if descriptor.fd == client {
                     let frame = Frame.data.encode(buffer.prefix(count))
                     guard writeAll(frame, to: serial) else { return }
-                    // Native USB can fill the panel's receive ring faster than
-                    // its main loop drains it. Keep bursts within the serial
-                    // rate that the bridge can forward while the screen is busy.
-                    if nativeUSB { Thread.sleep(forTimeInterval: Double(frame.count) / 32_000) }
+                    Thread.sleep(forTimeInterval: Double(frame.count) / serialBytesPerSecond)
                 } else {
                     for byte in buffer.prefix(count) {
                         guard let (kind, payload) = decoder.append(byte) else { continue }
