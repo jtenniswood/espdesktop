@@ -5,6 +5,8 @@ namespace EspDesktop;
 
 internal static class WindowsWindowActions
 {
+    public const string Maximize = "window.windows.maximize";
+
     private static readonly Dictionary<string, ushort[][]> Actions = new(StringComparer.Ordinal)
     {
         ["window.left"] = [[0x5b, 0x25]],
@@ -17,13 +19,12 @@ internal static class WindowsWindowActions
         ["window.bottom-right"] = [[0x5b, 0x27], [0x5b, 0x28]],
         ["window.restore"] = [[0x5b, 0x10, 0x28]],
         ["window.windows.snap-layouts"] = [[0x5b, 0x5a]],
-        ["window.windows.maximize"] = [[0x5b, 0x26]],
         ["window.windows.monitor-left"] = [[0x5b, 0x10, 0x25]],
         ["window.windows.monitor-right"] = [[0x5b, 0x10, 0x27]],
         ["window.windows.browser-fullscreen"] = [[0x7a]],
     };
 
     public static bool Supported => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
-    public static IEnumerable<string> Identifiers => Actions.Keys;
+    public static IEnumerable<string> Identifiers => Actions.Keys.Append(Maximize);
     public static ushort[][]? Strokes(string identifier) => Actions.GetValueOrDefault(identifier);
 }

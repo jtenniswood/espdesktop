@@ -166,9 +166,10 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             return obs != null && await obs.Select(id, () => SessionState.Locked, token) ? "performed" : "not_allowed";
         if (id.StartsWith("window.", StringComparison.Ordinal))
         {
-            if (!ShortcutsEnabled || !WindowsWindowActions.Supported || WindowsWindowActions.Strokes(id) is not { } windowStrokes)
-                return "not_allowed";
-            return await ReplayWindowAction(id, windowStrokes, token);
+            if (!ShortcutsEnabled || !WindowsWindowActions.Supported) return "not_allowed";
+            if (id == WindowsWindowActions.Maximize || WindowsWindowActions.Strokes(id) is not null)
+                return await PerformWindowAction(id, token);
+            return "not_allowed";
         }
         if (id == "shortcut.command+control+q")
             return ShortcutsEnabled && LockWorkStation() ? "performed" : "not_allowed";
@@ -206,13 +207,21 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         return await ActivateApplication(selected, token);
     }
 
-    private async Task<string> ReplayWindowAction(string id, ushort[][] strokes, CancellationToken token)
+    private const int ShowMaximized = 3;
+
+    private async Task<string> PerformWindowAction(string id, CancellationToken token)
     {
         await shortcutReplay.WaitAsync(token);
         try
         {
             var window = InputSession.GetForegroundWindow();
-            if (window == 0 || !InputSession.IsDefaultInputDesktop()) return "not_allowed";
+            if (SessionState.Locked || !ShortcutsEnabled || window == 0 || !InputSession.IsDefaultInputDesktop())
+                return "not_allowed";
+            // Win+Up can move a previously snapped window into a corner.
+            if (id == WindowsWindowActions.Maximize)
+                return InputSession.GetForegroundWindow() == window && ShowWindowAsync(window, ShowMaximized)
+                    ? "performed" : "failed";
+            if (WindowsWindowActions.Strokes(id) is not { } strokes) return "not_allowed";
             if (id == "window.windows.browser-fullscreen" &&
                 Path.GetFileName(ReadWindow(window).Executable)?.ToLowerInvariant() is not ("msedge.exe" or "chrome.exe" or "firefox.exe" or "brave.exe"))
                 return "not_allowed";

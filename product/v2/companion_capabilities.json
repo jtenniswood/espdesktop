@@ -1838,12 +1838,7 @@
       "id": "window.windows.maximize",
       "label": "Maximise",
       "group": "Window",
-      "windowsKeys": [
-        [
-          "win",
-          "up"
-        ]
-      ]
+      "windowsCommand": "maximize"
     },
     {
       "id": "window.windows.monitor-left",
