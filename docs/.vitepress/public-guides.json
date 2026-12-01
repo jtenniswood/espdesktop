@@ -35,7 +35,6 @@
   ],
   "Settings and permissions": [
     "settings/screen.md",
-    "features/screensaver.md",
     "settings/system.md",
     "getting-started/home-assistant-actions.md",
     "settings/mac-app.md",

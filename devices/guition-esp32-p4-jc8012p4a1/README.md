@@ -18,7 +18,7 @@ After the initial install, everything is configured through the built-in web pag
 - **Custom labels** - name buttons however you like
 - **Indoor and outdoor temperature** in the top bar
 - **Live clock** synced from NTP, with Home Assistant as a fallback
-- [**Screen Saver**](../../docs/features/screensaver.md) with adjustable dim and screen-off delays after a paired computer locks or disconnects
+- [**Screen Saver**](../../docs/settings/screen.md#screen-saver) with adjustable dim and screen-off delays after a paired computer locks or disconnects
 - **Optional battery support** - for units with the community-reported IP5306 battery variant; off by default, enable in Settings
 - **Day/night brightness** - adjusts automatically based on sunrise and sunset
 - **Over-the-air updates** - automatic or manual

@@ -24,7 +24,7 @@ You will find it in **Screen > Sleep & Schedule > Night Schedule** on the [Scree
 
 ## How the Schedule Affects Sleep
 
-Night Schedule takes priority during its configured hours. Once that period ends, the panel uses the current lock or connection state and any elapsed **Screen Saver** delays. If the elapsed time has already reached the screen-off delay, the screen can stay dark until you wake it. [Screen Saver](/features/screensaver)
+Night Schedule takes priority during its configured hours. Once that period ends, the panel uses the current lock or connection state and any elapsed **Screen Saver** delays. If the elapsed time has already reached the screen-off delay, the screen can stay dark until you wake it. [Screen Saver](/settings/screen#screen-saver)
 
 To see at a glance when the night period is active, turn on **Show Night Mode Icon** in Clock Bar. A moon appears beside the connectivity icon while the schedule is running. [Clock Bar](/features/clock-bar)
 

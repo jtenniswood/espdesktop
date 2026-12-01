@@ -28,7 +28,7 @@ to recover.
 - **Custom labels** — name buttons however you like
 - **Indoor and outdoor temperature** in the top bar
 - **Live clock** synced from NTP, with Home Assistant as a fallback
-- [**Screen Saver**](../../docs/features/screensaver.md) with adjustable dim and screen-off delays after a paired computer locks or disconnects
+- [**Screen Saver**](../../docs/settings/screen.md#screen-saver) with adjustable dim and screen-off delays after a paired computer locks or disconnects
 - **Day/night brightness** — adjusts automatically based on sunrise and sunset
 - **Over-the-air updates** — automatic or manual
 - **WiFi setup** — on-screen guide if the network is unavailable
