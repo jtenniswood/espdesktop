@@ -86,6 +86,8 @@ espdesktop:
 # ESPHome core (device name from substitutions)
 # ---------------------------------------------------------------------------
 esphome:
+  # Earlier ESPHome releases require the obsolete esp32_hosted active_high option.
+  min_version: 2026.11.0
   name: ${name}
   friendly_name: ${friendly_name}
   build_flags:
@@ -138,7 +140,6 @@ esphome:
 # ESP32-C6 co-processor (provides WiFi/BLE via SDIO)
 # ---------------------------------------------------------------------------
 esp32_hosted:
-  active_high: true
   variant: ESP32C6
   reset_pin: GPIO54
   cmd_pin: GPIO19

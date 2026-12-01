@@ -12,7 +12,7 @@ The normal [browser install](/screens/4848s040#set-up-espdesktop) is the easiest
 ## What You Need
 
 - A supported ESP32 panel.
-- ESPHome 2026.11.0, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer.
+- ESPHome 2026.11.1, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer. ESP32-P4 WiFi packages require at least ESPHome 2026.11.0.
 - A USB-C data cable for the first install.
 - Your WiFi name and password, unless you are using an advanced wired Ethernet option.
 
@@ -22,7 +22,7 @@ Use USB for a blank screen or a screen that is not already running EspDesktop. O
 
 ## Choose the Correct Package File
 
-Each screen uses a different ESPHome package file. For the JC8012P4A1, confirm ESP32-P4 silicon first: V3 production silicon takes precedence over the case date. Pick the one that matches your panel:
+Each screen uses a different ESPHome package file. For the JC8012P4A1 and JC4880P443, check the ESP32-P4 revision first. Use the V3 package for v3.x production silicon. Pick the one that matches your panel:
 
 | Panel | Package file |
 | --- | --- |
@@ -31,9 +31,12 @@ Each screen uses a different ESPHome package file. For the JC8012P4A1, confirm E
 | 10.1-inch JC8012P4A1 V3, ESP32-P4 v3.x production silicon | `devices/guition-esp32-p4-jc8012p4a1-v3/packages.yaml` |
 | 7-inch JC1060P470 V1 / original panel, no version marking on case or board date code before `2622` | `devices/guition-esp32-p4-jc1060p470/packages.yaml` |
 | 7-inch JC1060P470 V2 / new panel, case marked `V2` or board date code `2622` or higher | `devices/guition-esp32-p4-jc1060p470-v2/packages.yaml` |
-| 4.3-inch JC4880P443 | `devices/guition-esp32-p4-jc4880p443/packages.yaml` |
+| 4.3-inch JC4880P443 original, ESP32-P4 revision below v3.0 | `devices/guition-esp32-p4-jc4880p443/packages.yaml` |
+| 4.3-inch JC4880P443 V3, ESP32-P4 v3.x production silicon | `devices/guition-esp32-p4-jc4880p443-v3/packages.yaml` |
 | 4-inch ESP32-P4 86 Panel | `devices/esp32-p4-86/packages.yaml` |
 | 4-inch 4848S040 | `devices/guition-esp32-s3-4848s040/packages.yaml` |
+
+ESPHome validates the package settings without detecting which panel is connected. If you're unsure which 4.3-inch revision you have, follow the [chip revision check](/screens/jc4880p443-v3) before flashing.
 
 ## ESPHome Device Builder
 
@@ -171,6 +174,12 @@ Use this for the first install.
 4. Wait for compiling and flashing to finish before unplugging the display.
 
 If ESPHome cannot access the USB port directly, choose **Manual download** instead. For a blank screen, select the factory firmware option if ESPHome asks which format to use. Then open [ESPHome Web Tools](https://web.esphome.io/) in Chrome or Edge, connect to the display, and flash the downloaded file.
+
+## Messages You May See During Install
+
+- **4848S040 GPIO19/GPIO20 USB-Serial-JTAG warnings.** The display and touchscreen use these pins. Flash using the board's USB-C serial port and check the screen for startup after ESPHome finishes writing. The firmware reserves that port for Companion, so ESPHome serial logs are quiet after boot.
+- **WiFi is AP only.** If you build without WiFi credentials, the display starts a setup hotspot. Use its WiFi setup form to join your network, then open the main editor. The setup form is stored on the display and works without internet.
+- **`transparency_key` redaction.** ESPHome may report that it hid this display colour value in its validation output. Validation can still succeed.
 
 ## After the Display Boots
 

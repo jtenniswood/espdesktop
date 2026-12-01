@@ -5,6 +5,10 @@
 # WiFi/BLE over SDIO. This is only needed by the normal WiFi firmware.
 # =============================================================================
 
+esphome:
+  # Earlier ESPHome releases require the obsolete esp32_hosted active_high option.
+  min_version: 2026.11.0
+
 esp32_hosted:
   variant: esp32c6
   # Keep the preallocated transport receive buffers for reliable inbound
@@ -17,5 +21,4 @@ esp32_hosted:
   d1_pin: GPIO15
   d2_pin: GPIO16
   d3_pin: GPIO17
-  active_high: true
   sdio_frequency: 20MHz

@@ -128,6 +128,8 @@ espdesktop:
 # ESPHome core (device name from substitutions)
 # ---------------------------------------------------------------------------
 esphome:
+  # Earlier ESPHome releases require the obsolete esp32_hosted active_high option.
+  min_version: 2026.11.0
   name: ${name}
   friendly_name: ${friendly_name}
   build_flags:
@@ -202,7 +204,6 @@ esp32_hosted:
   d1_pin: GPIO15
   d2_pin: GPIO16
   d3_pin: GPIO17
-  active_high: true
   # Camera snapshots benefit from the ESP-Hosted default high-speed link.
   sdio_frequency: 40MHz
 
