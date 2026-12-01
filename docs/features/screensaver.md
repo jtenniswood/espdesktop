@@ -23,7 +23,7 @@ Unlock the computer or reconnect the companion app while the computer is unlocke
 
 ## If the panel dims or wakes at an unexpected time
 
-Check that the panel is paired and that the companion app is connected before testing with a computer lock. If the app loses its network connection, the delays start once the panel detects the disconnect. During scheduled hours, Night Schedule controls the display. Its own **Dimmed Screen Brightness** setting applies when you select **Screen Dimmed** there. [Night Schedule](/features/screen-schedule)
+Check that the panel is paired and that the companion app is connected before testing with a computer lock. If the app loses its network connection, the delays start once the panel detects the disconnect. During scheduled hours, Night Schedule controls the display. Its own **Dimmed Screen Brightness** setting applies when you select **Screen Dimmed** there.
 
 ## Updating from an older screensaver
 
