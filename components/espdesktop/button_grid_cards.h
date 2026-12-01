@@ -35,6 +35,7 @@ struct CompanionAppIconImageData {
   std::array<uint8_t, 32> loaded_hash{};
   bool loaded_hash_valid = false;
   bool rendered_online = false;
+  bool rendered_centered = false;
   bool refresh_pending = false;
 
   bool prepare_pixels(const std::string &id) {
@@ -148,6 +149,12 @@ inline void companion_update_app_icon_card_palette(
 
 inline void companion_refresh_app_icon_connection_state(bool online);
 
+inline bool companion_center_app_icon_vertically(const std::string &application_id) {
+  // File Explorer shares the existing Finder card ID for saved layouts.
+  return application_id.rfind("windows.", 0) == 0 ||
+      (application_id == "com.apple.finder" && companion_runtime_service().windows_shortcuts());
+}
+
 inline void companion_layout_card_app_icon(CompanionAppIconImageData &source, lv_obj_t *image) {
   if (!image || !source.app_icon_mode || !source.image_loaded || (!source.pixels && !source.display_pixels) || source.layout_updating) return;
   lv_obj_t *button = lv_obj_get_parent(image);
@@ -202,7 +209,8 @@ inline void companion_layout_card_app_icon(CompanionAppIconImageData &source, lv
   const int corrected_side = (side * compensation + 128) / 256;
   const int vertical_side = vertical ? corrected_side : side;
   int top = -(insets.top * vertical_side + canvas / 2) / canvas;
-  if (source.application_id.compare(0, 8, "windows.") == 0) {
+  source.rendered_centered = companion_center_app_icon_vertically(source.application_id);
+  if (source.rendered_centered) {
     const int free_height = height - label_height - (label_height > 0 ? gap : 0);
     const int artwork_height = ((canvas - insets.top - insets.bottom) * vertical_side + canvas / 2) / canvas;
     top += std::max(0, free_height - artwork_height) / 2;

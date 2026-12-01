@@ -58,6 +58,7 @@ export interface PreviewRenderDependencies {
     readonly grid: Pick<GridFeature, "ctx" | "resolveIcon" | "sizeClass">;
     readonly selection: Pick<ButtonSettingsSelectionFeature, "renderSelectionBar" | "updatePreviewHint">;
     readonly homeAssistantSupported: () => boolean;
+    readonly windowsCompanionConnected: () => boolean;
     readonly liveGeneratedActions: () => readonly CompanionAction[];
 }
 export interface PreviewRenderFeature {
@@ -348,7 +349,9 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             appIcon.alt = "";
             appIcon.setAttribute("aria-hidden", "true");
             appIcon.src = previewIcon.dataUrl;
-            appIconArtwork.set(appIcon, { preview: previewIcon, centerVertically: applicationId.startsWith("windows.") });
+            const centerVertically = applicationId.startsWith("windows.") ||
+                (applicationId === "com.apple.finder" && dependencies.windowsCompanionConnected());
+            appIconArtwork.set(appIcon, { preview: previewIcon, centerVertically });
             btn.appendChild(appIcon);
             if (fallbackIcon) fallbackIcon.hidden = true;
             resizeCardIcon(btn);

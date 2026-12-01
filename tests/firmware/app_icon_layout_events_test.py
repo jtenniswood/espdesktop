@@ -46,6 +46,7 @@ struct CompanionAppIconImageData {
   espdesktop::app_icon::Insets artwork_insets{};
   bool artwork_insets_ready = false;
   bool compact_icon = false;
+  bool rendered_centered = false;
   std::string application_id;
   struct {
     bool enabled = false;
@@ -97,6 +98,11 @@ void emit(lv_obj_t &o, int code) {
 }
 '''
 source += r'''
+struct {
+  bool windows = false;
+  bool windows_shortcuts() const { return windows; }
+} companion_runtime;
+auto &companion_runtime_service() { return companion_runtime; }
 unsigned reloads = 0;
 bool companion_apply_cached_app_icon(CompanionAppIconImageData &, lv_obj_t *) { ++reloads; return true; }
 '''
@@ -106,7 +112,7 @@ for name in ('normalize_width_compensation_percent', 'width_compensation_scale',
     line, code = definition(layout, name)
     source += f'\n#line {line} "button_grid_layout.h"\n{code}\n'
 header = (ROOT / 'components/espdesktop/button_grid_cards.h').read_text()
-for name in ('companion_layout_card_app_icon', 'companion_app_icon_layout_changed',
+for name in ('companion_center_app_icon_vertically', 'companion_layout_card_app_icon', 'companion_app_icon_layout_changed',
              'companion_track_app_icon_layout'):
     line, code = definition(header, name)
     source += f'\n#line {line} "button_grid_cards.h"\n{code}\n'
@@ -159,6 +165,13 @@ int main() {
   label.hidden = false;
   emit(label, LV_EVENT_SIZE_CHANGED);
   assert(icon.top == 25);
+  data.application_id = "com.apple.finder";
+  emit(button, LV_EVENT_LAYOUT_CHANGED);
+  assert(icon.top == 0 && !data.rendered_centered);
+  companion_runtime.windows = true;
+  emit(button, LV_EVENT_LAYOUT_CHANGED);
+  assert(icon.top == 25 && data.rendered_centered);
+  companion_runtime.windows = false;
   icon_width_compensation_percent() = 95;
   emit(button, LV_EVENT_LAYOUT_CHANGED);
   // If the resized allocation fails, compensate the original image's fit zoom.
