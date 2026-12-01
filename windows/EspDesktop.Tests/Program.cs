@@ -16,6 +16,8 @@ using static EspDesktop.Core.Protocol;
 #if WINDOWS
 using System.Diagnostics;
 using System.Windows.Automation;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 #endif
 
 static void Check(bool condition, string label)
@@ -73,6 +75,7 @@ if (args is ["--installer-profile", var profileMode])
 }
 VerifyLocalStore();
 VerifyAudioLevelPolicy();
+await Sta.Run(() => { VerifyFallbackAppIcons(); return true; });
 var exerciseDesktopActions = args is ["--verify-native-windows", "--exercise-desktop-actions"];
 var verifyWindowsLock = args is ["--verify-windows-lock"];
 if (verifyWindowsLock && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
@@ -813,6 +816,46 @@ static void VerifyInstallerProfile(string mode)
             break;
         default: throw new ArgumentException("Unknown installer profile mode.", nameof(mode));
     }
+}
+
+static void VerifyFallbackAppIcons()
+{
+    foreach (int side in new[] { 144, 240 })
+    {
+        var pixels = new byte[side * side * 4];
+        byte[] Encode() => WindowsDesktop.EncodeAppIcon(
+            BitmapSource.Create(side, side, 96, 96, PixelFormats.Bgra32, null, pixels, side * 4), side);
+        void DrawRed(int x, int y, int width, int height)
+        {
+            for (int row = y; row < y + height; row++)
+                for (int col = x; col < x + width; col++)
+                {
+                    int offset = (row * side + col) * 4;
+                    pixels[offset + 2] = pixels[offset + 3] = 255;
+                }
+        }
+
+        Check(Encode().Skip(side * side * 2).All(alpha => alpha == 0), "empty icons remain transparent");
+        DrawRed(side / 2 - 16, side / 2 - 8, 32, 16);
+        var scaled = Encode();
+        int alphaStart = side * side * 2;
+        int top = side / 4;
+        Check(scaled.Length == side * side * 3 &&
+              scaled.AsSpan(alphaStart + top * side, side * side / 2).ToArray().All(a => a == 255) &&
+              scaled.AsSpan(alphaStart, top * side).ToArray().All(a => a == 0) &&
+              scaled.AsSpan(alphaStart + 3 * top * side).ToArray().All(a => a == 0) &&
+              BinaryPrimitives.ReadUInt16LittleEndian(scaled.AsSpan(2 * top * side)) == 0xf800,
+            "small fallback artwork fills the canvas width at its original aspect ratio");
+
+        Array.Clear(pixels);
+        DrawRed(8, 8, side - 16, side - 16);
+        var large = Encode();
+        Check(large[alphaStart] == 0 && large[alphaStart + 8 * side + 8] == 255 &&
+              large[alphaStart + 8 * side + 7] == 0 &&
+              large.Skip(alphaStart).Count(a => a == 255) == (side - 16) * (side - 16),
+            "large icons retain their original artwork and margins");
+    }
+    Console.WriteLine("Passed Windows fallback icon scaling and native icon preservation checks.");
 }
 
 static void VerifyLocalStore()

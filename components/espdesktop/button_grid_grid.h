@@ -1066,6 +1066,7 @@ inline bool companion_app_icon_pixels_current(const CompanionAppIconImageData &s
   std::array<uint8_t, 32> hash{};
   return source.image_loaded && source.loaded_hash_valid &&
     source.rendered_online == source.companion_online &&
+    source.rendered_centered == companion_center_app_icon_vertically(source.application_id) &&
     esphome::companion::app_icon_store().hash_for(source.application_id, &hash) &&
     hash == source.loaded_hash;
 }

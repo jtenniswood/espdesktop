@@ -625,6 +625,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     grid,
     selection,
     homeAssistantSupported: () => nativePanelConfig.homeAssistantSupportEnabled(),
+    windowsCompanionConnected: () => connectorsPage?.windowsCompanionConnected() ?? false,
     liveGeneratedActions,
   });
   const nativeTransfers = createNativePageTransfersFeature({
@@ -948,7 +949,9 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       windows === pickerWindowsCompanion) return;
     pickerHomeAssistantEnabled = enabled;
     pickerHomeAssistantConfigured = configured;
+    const windowsChanged = windows !== pickerWindowsCompanion;
     pickerWindowsCompanion = windows;
+    if (windowsChanged) preview.render();
     buttonSettings.render();
   });
   settingsPage = createSettingsPageFeature(

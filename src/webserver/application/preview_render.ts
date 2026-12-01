@@ -58,6 +58,7 @@ export interface PreviewRenderDependencies {
     readonly grid: Pick<GridFeature, "ctx" | "resolveIcon" | "sizeClass">;
     readonly selection: Pick<ButtonSettingsSelectionFeature, "renderSelectionBar" | "updatePreviewHint">;
     readonly homeAssistantSupported: () => boolean;
+    readonly windowsCompanionConnected: () => boolean;
     readonly liveGeneratedActions: () => readonly CompanionAction[];
 }
 export interface PreviewRenderFeature {
@@ -298,7 +299,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         }).catch(() => { /* Older firmware and offline previews use the local projection. */ });
         return;
     }
-    const appIconArtwork = new WeakMap<HTMLImageElement, CompanionAppIconPreview>();
+    const appIconArtwork = new WeakMap<HTMLImageElement, { preview: CompanionAppIconPreview; centerVertically: boolean }>();
     // Use a single measured side for square images at every card aspect ratio.
     function resizeCardIcon(button: Element): void {
         const fallback = button.querySelector<HTMLElement>(".sp-app-back-icon");
@@ -314,22 +315,27 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         const icon = button.querySelector<HTMLImageElement>(".sp-companion-app-icon");
         const view = document.defaultView;
         if (!icon || !view) return;
-        const artwork = appIconArtwork.get(icon);
-        if (!artwork) return;
+        const iconLayout = appIconArtwork.get(icon);
+        if (!iconLayout) return;
+        const { preview: artwork, centerVertically } = iconLayout;
         const style = view.getComputedStyle(button);
         const smallSide = parseFloat(view.getComputedStyle(icon).fontSize);
         const label = button.querySelector<HTMLElement>(".sp-btn-label");
         const labelHeight = label ? label.getBoundingClientRect().height : 0;
         const width = button.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         const height = button.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-        const fitted = appIconFitSide(width, height, labelHeight, Math.max(3, smallSide / 4),
+        const gap = Math.max(3, smallSide / 4);
+        const fitted = appIconFitSide(width, height, labelHeight, gap,
             artwork.artworkWidthFraction, artwork.artworkHeightFraction);
         const side = button.getAttribute("data-icon-size") === "small"
             ? Math.min(fitted, smallSide / artwork.artworkWidthFraction) : fitted;
         icon.style.width = side + "px";
         icon.style.height = side + "px";
         icon.style.left = (parseFloat(style.paddingLeft) - side * artwork.insetLeftPercent / 100) + "px";
-        icon.style.top = (parseFloat(style.paddingTop) - side * artwork.insetTopPercent / 100) + "px";
+        const freeHeight = height - labelHeight - (labelHeight > 0 ? gap : 0);
+        const artworkHeight = side * artwork.artworkHeightFraction;
+        const centerOffset = centerVertically ? Math.max(0, freeHeight - artworkHeight) / 2 : 0;
+        icon.style.top = (parseFloat(style.paddingTop) - side * artwork.insetTopPercent / 100 + centerOffset) + "px";
     }
     const appIconResizeObserver = typeof ResizeObserver === "function"
         ? new ResizeObserver(entries => entries.forEach(entry => resizeCardIcon(entry.target.closest(".sp-btn") || entry.target))) : null;
@@ -343,7 +349,9 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             appIcon.alt = "";
             appIcon.setAttribute("aria-hidden", "true");
             appIcon.src = previewIcon.dataUrl;
-            appIconArtwork.set(appIcon, previewIcon);
+            const centerVertically = applicationId.startsWith("windows.") ||
+                (applicationId === "com.apple.finder" && dependencies.windowsCompanionConnected());
+            appIconArtwork.set(appIcon, { preview: previewIcon, centerVertically });
             btn.appendChild(appIcon);
             if (fallbackIcon) fallbackIcon.hidden = true;
             resizeCardIcon(btn);

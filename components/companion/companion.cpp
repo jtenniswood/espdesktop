@@ -702,7 +702,10 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
                             focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion]() {
-        companion_runtime_service().set_windows_shortcuts(windows_shortcuts || windows_companion);
+        auto &runtime = companion_runtime_service();
+        const bool was_windows = runtime.windows_shortcuts();
+        runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
+        if (runtime.windows_shortcuts() != was_windows) companion_app_icon_ready("com.apple.finder");
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
         this->focus_targets_supported_.store(focus_targets_supported);

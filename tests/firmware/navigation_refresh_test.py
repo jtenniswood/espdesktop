@@ -46,6 +46,7 @@ struct lv_event_t {};
 struct CompanionAppIconImageData {
   bool app_icon_mode = true, image_loaded = false, loaded_hash_valid = false;
   bool companion_online = true, rendered_online = true, refresh_pending = false;
+  bool rendered_centered = false;
   std::string application_id;
   std::array<uint8_t, 32> loaded_hash{};
   struct {} accent_palette;
@@ -122,6 +123,12 @@ void refresh_visible_image_cards() {
   assert(last_presented == active && frames_presented == image_refreshes + 1);
   ++image_refreshes;
 }
+struct {
+  bool windows = false;
+  bool windows_shortcuts() const { return windows; }
+} companion_runtime;
+auto &companion_runtime_service() { return companion_runtime; }
+inline bool companion_center_app_icon_vertically(const std::string &application_id);
 unsigned applies = 0, title_refreshes = 0;
 void companion_apply_app_icon_card_palette(CompanionAppIconImageData &, lv_obj_t *) {}
 void companion_apply_cached_app_icon(CompanionAppIconImageData &source, lv_obj_t *image) {
@@ -131,6 +138,7 @@ void companion_apply_cached_app_icon(CompanionAppIconImageData &source, lv_obj_t
   source.image_loaded = image->screen == active && cached;
   source.loaded_hash_valid = cached;
   source.rendered_online = source.companion_online;
+  source.rendered_centered = companion_center_app_icon_vertically(source.application_id);
   source.pixels = source.image_loaded ? reinterpret_cast<uint8_t *>(1) : nullptr;
   if (!source.image_loaded) { source.display_pixels = nullptr; source.display_bytes = 0; }
 }
@@ -155,6 +163,7 @@ code += function("components/espdesktop/button_grid_navigation.h", "inline std::
 code += function("components/espdesktop/button_grid_navigation.h", "inline void navigation_subpage_screen_changed(lv_event_t *) {")
 code += function("components/espdesktop/button_grid_navigation.h", "inline void navigation_consume_touch_press(")
 code += function("components/espdesktop/button_grid_navigation.h", "inline void navigation_present_page_before_image_refresh(uint32_t started) {")
+code += function("components/espdesktop/button_grid_cards.h", "inline bool companion_center_app_icon_vertically(")
 for signature in ("inline bool companion_app_icon_pixels_current(",
                   "inline void companion_refresh_cached_app_icon(",
                   "inline void companion_refresh_app_icon_connection_state(",
@@ -374,6 +383,19 @@ int main() {
   allocations.clear();
   companion_process_pending_app_icon_refresh();
   assert(applies == before && !companion_app_icon_work_pending());
+  // A platform change must update a cached File Explorer icon even if its pixels match.
+  auto &file_manager = cached[2];
+  file_manager.application_id = "com.apple.finder";
+  esphome::companion::app_icon_store().hashes[file_manager.application_id] = file_manager.loaded_hash;
+  active = &subpage;
+  allocations = {{&cached_owners[2], &file_manager, grid_delete_runtime_ptr<CompanionAppIconImageData>}};
+  companion_runtime.windows = true;
+  companion_refresh_cached_app_icon(file_manager.application_id);
+  assert(file_manager.refresh_pending);
+  settle_icon_work();
+  assert(file_manager.rendered_centered && applies == before + 1);
+  companion_refresh_cached_app_icon(file_manager.application_id);
+  assert(!companion_app_icon_work_pending());
   // A larger hidden-page budget must yield to drawing/transfer memory pressure.
   ready_icons[0].image_loaded = true;
   ready_icons[0].pixels = ready_icons[0].display_pixels = reinterpret_cast<uint8_t *>(1);
