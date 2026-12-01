@@ -745,6 +745,9 @@ export function createButtonSettingsFeature(
                 if (codec.canCreateSubpage(homeSlot)) b._modalSettingsOpen = true;
             }
             b.options = preserveCardColorOptions(previousCardOptions, b.options);
+            const previousComputer = configOptionValue(previousCardOptions, "computer");
+            if (previousComputer && !configOptionValue(b.options, "computer"))
+                b.options = setConfigOptionValue(b.options, "computer", previousComputer);
             if (wasNewDraftWithoutType && state.settingsDraft && state.settingsDraft.key === draftKey) {
                 state.settingsDraft.autoSelectedButton = cloneButtonConfig(b);
             }

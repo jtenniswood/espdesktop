@@ -15,7 +15,8 @@ template<typename T>
 inline T *grid_track_runtime_allocation(lv_obj_t *owner, T *ptr);
 
 namespace esphome::companion {
-void request_app_icon(const std::string &application_id);
+void request_app_icon(const std::string &application_id,
+                      const std::string &computer_id);
 }
 
 struct CompanionAppIconImageData {
@@ -48,6 +49,8 @@ struct CompanionAppIconImageData {
   lv_obj_t *card_label = nullptr;
   bool compact_icon = false;
   std::string application_id;
+  // The computer the card is bound to; its companion is the icon source.
+  std::string computer_id;
   espdesktop::cover_art::AccentPalette accent_palette{};
   uint32_t custom_background_rgb = 0;
   std::string custom_background_option;
@@ -273,7 +276,7 @@ inline bool companion_apply_cached_app_icon(CompanionAppIconImageData &source, l
           source.application_id, source.pixels, esphome::companion::APP_ICON_PIXEL_BYTES,
           &source.loaded_hash)) {
     if (image && !source.application_id.empty())
-      esphome::companion::request_app_icon(source.application_id);
+      esphome::companion::request_app_icon(source.application_id, source.computer_id);
     source.release_pixels();
     source.accent_palette = {};
     if (image) lv_obj_add_flag(image, LV_OBJ_FLAG_HIDDEN);
@@ -336,7 +339,8 @@ inline bool companion_apply_cached_app_icon(CompanionAppIconImageData &source, l
 }
 
 inline void companion_set_card_icon_image(BtnSlot &slot, const std::string &application_id,
-                                          bool compact_icon = false) {
+                                          bool compact_icon = false,
+                                          const std::string &computer_id = "") {
   if (!slot.btn || !slot.icon_lbl) return;
   esphome::companion::app_icon_store().begin();
   if (!slot.app_icon_img) slot.app_icon_img = grid_find_companion_app_icon_image(slot.btn);
@@ -361,6 +365,7 @@ inline void companion_set_card_icon_image(BtnSlot &slot, const std::string &appl
   }
   if (!source) return;
   source->application_id = application_id;
+  source->computer_id = computer_id;
   source->fallback_icon = slot.icon_lbl;
   source->card_label = slot.text_lbl;
   source->compact_icon = compact_icon;
@@ -517,7 +522,8 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
     lv_label_set_display_text(s.unit_lbl, "");
     companion_track_metric_card(s.btn, s.text_lbl, nullptr, p.entity, unit,
                                 parse_precision(p.precision), false,
-                                !cfg_option_token_present(p.options, "stat_labels_off"));
+                                !cfg_option_token_present(p.options, "stat_labels_off"),
+                                companion_card_computer(p));
     return;
   }
   const bool obs_status = companion_obs_status_card(p.entity);
@@ -526,7 +532,10 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   const bool direct_transition = companion_obs_transition_target(p.entity);
   const std::string obs_alias = p.entity.rfind("obs.", 0) == 0 ? p.label : "";
   const bool dynamic_label = obs_status || tokenized_card || p.entity == "obs.replay" || p.label.empty() || !obs_alias.empty();
-  const auto obs_snapshot = tokenized_card ? companion_runtime_snapshot() : CompanionRuntimeSnapshot{};
+  // Bound cards read their own computer; cards saved before multi-computer
+  // pairing read the primary computer, matching where their presses go.
+  const std::string card_computer = companion_card_computer(p);
+  const auto obs_snapshot = companion_runtime_for(card_computer).snapshot();
   const bool url_card = !companion_encoded_url(p.sensor).empty();
   const bool available = url_card
     ? companion_url_available(p.entity, p.sensor)
@@ -565,9 +574,11 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   lv_label_set_display_text(s.icon_lbl, icon);
   if (companion_app_icon_enabled(p) || !shortcut_app_icon.empty()) {
 #ifdef USE_COMPANION
-    const std::string &id = shortcut_app_icon.empty() ? p.entity : shortcut_app_icon;
-    companion_set_card_icon_image(s, id, !shortcut_app_icon.empty());
-    esphome::companion::request_app_icon(id);
+    const std::string id = !shortcut_app_icon.empty()
+        ? shortcut_app_icon : (workflow_icon ? APPLE_SHORTCUTS_APP_ID : p.entity);
+    companion_set_card_icon_image(s, id, !shortcut_app_icon.empty() || workflow_icon,
+                                  companion_card_computer(p));
+    esphome::companion::request_app_icon(id, companion_card_computer(p));
 #endif
   } else if (s.app_icon_img) {
     lv_obj_add_flag(s.app_icon_img, LV_OBJ_FLAG_HIDDEN);
@@ -578,7 +589,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   }
   companion_track_card(s.btn, p.entity, p.sensor, s.text_lbl, dynamic_label, true, obs_alias,
     obs_mute ? s.icon_lbl : nullptr, obs_mute ? icon : nullptr,
-    obs_mute ? find_icon("Microphone Off") : nullptr);
+    obs_mute ? find_icon("Microphone Off") : nullptr, companion_card_computer(p));
   if (tokenized_card) companion_remember_rendered_obs(s.btn, obs_snapshot);
   set_card_disabled_state(s.btn, !available);
   if (obs_status) {

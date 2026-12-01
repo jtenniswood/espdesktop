@@ -609,6 +609,8 @@ export function createConfigCodecFeature(
                 options = copyLargeNumbersOption("", options);
                 if (configOptionEnabled(b?.options, "stat_labels_off"))
                     options = options ? options + ",stat_labels_off" : "stat_labels_off";
+                const computer = configOptionValue(b?.options, "computer");
+                if (computer) options = setConfigOptionValue(options, "computer", computer);
             } else options = normalizeCompanionCardOptions({
                     ...(b || {}),
                     type,
@@ -647,7 +649,7 @@ export function createConfigCodecFeature(
         else if (isActionOptionSelect || isFanCardType(type)) {
             options = "";
         }
-        else if (type !== "action" && type !== "alarm_action" && !isClimateCardType(type) && type !== "cover" && type !== "garage" && type !== "gate" && type !== "media" && type !== "presence" && type !== "light_control" && type !== "fan_control" && type !== "weather" && !cardLargeNumbersSupported({ type: type, precision: precision })) {
+        else if (type !== "action" && type !== "alarm_action" && !isClimateCardType(type) && type !== "cover" && type !== "garage" && type !== "gate" && type !== "media" && type !== "presence" && type !== "light_control" && type !== "fan_control" && type !== "weather" && type !== "companion" && !type.startsWith("companion_") && !cardLargeNumbersSupported({ type: type, precision: precision })) {
             options = "";
         }
         if (type === "image") {

@@ -24,6 +24,7 @@ prelude = r'''
 namespace card_runtime { enum class CardDriverId { ACTION, INTERNAL, COMPANION, SCREEN_LOCK, SCREENSAVER, TOGGLE, PUSH, ALARM_ACTION, FAN, SENSOR }; enum class CardTypeId { SENSOR, LOCAL_SENSOR }; }
 struct Context { struct { card_runtime::CardDriverId driver; card_runtime::CardTypeId type = card_runtime::CardTypeId::SENSOR; } runtime; };
 struct ParsedCfg { std::string type, entity, sensor, icon, icon_on, label; };
+std::string companion_card_computer(const ParsedCfg &) { return {}; }
 struct lv_obj_t { void *data = nullptr; std::string text; };
 struct lv_event_t { void *data; };
 struct SliderCtx { lv_obj_t *fill = nullptr; };
@@ -55,12 +56,12 @@ const char *companion_volume_control_label(const std::string &key) { return key 
 void unbind_cough_button(lv_obj_t *) {}
 constexpr char COMPANION_COUGH_ID[] = "media.cough";
 bool companion_obs_cough_control(const std::string &id) { return id.rfind("obs.cough.", 0) == 0; }
-void bind_cough_button(lv_obj_t *, lv_obj_t *, lv_obj_t *, const char *, const char *, const std::string &, bool) {}
+void bind_cough_button(lv_obj_t *, lv_obj_t *, lv_obj_t *, const char *, const char *, const std::string &, bool, const std::string &) {}
 bool companion_forget_mute(lv_obj_t *) { return false; }
 void set_card_checked_state(lv_obj_t *, bool) {}
 void set_card_disabled_state(lv_obj_t *, bool) {}
 const char *find_icon(const char *name) { return name; }
-void companion_track_mute(lv_obj_t *, const std::string &key, lv_obj_t *, const char *, const char *, lv_obj_t *) { assert(companion_mute_control_valid(key)); ++mute_bindings; }
+void companion_track_mute(lv_obj_t *, const std::string &key, lv_obj_t *, const char *, const char *, lv_obj_t *, const std::string &) { assert(companion_mute_control_valid(key)); ++mute_bindings; }
 const char *slider_icon_off(const std::string &, const std::string &, const std::string &) { return "volume"; }
 const char *slider_icon_on(const std::string &, const std::string &, const std::string &, const std::string &) { return "volume-on"; }
 bool companion_obs_level_control(const std::string &) { return false; }
@@ -69,15 +70,18 @@ bool companion_audio_control_id(const std::string &key) {
     return key == "media.output_volume" || key == "media.input_volume" || companion_mute_control_valid(key);
 }
 void companion_track_slider(lv_obj_t *, const std::string &key, lv_obj_t *, bool, const char *, const char *,
-                            lv_obj_t *, const std::string &) { assert(companion_volume_control_valid(key)); ++bindings; }
+                            lv_obj_t *, const std::string &, const std::string &) { assert(companion_volume_control_valid(key)); ++bindings; }
 std::vector<std::pair<std::string,int>> commands;
-bool companion_toggle_mute(const std::string &key) { commands.emplace_back(key,100); return true; }
+bool companion_toggle_mute(const std::string &key, const std::string &) { commands.emplace_back(key,100); return true; }
 unsigned companion_next_request_number() { return 1; }
-bool invoke_companion_value(const std::string &key, int value, const char *) { commands.emplace_back(key,value); return true; }
+bool invoke_companion_value(const std::string &key, int value, const char *, const std::string &) { commands.emplace_back(key,value); return true; }
 std::vector<std::function<void()>> callbacks;
-template<class T> T *grid_delete_with_owner(lv_obj_t *, T *p) { return p; }
-std::vector<void *> allocations;
-void bind_immediate_button_action(lv_obj_t *, void(*cb)(lv_event_t *), std::string *p) { allocations.push_back(p); callbacks.push_back([=] { lv_event_t e{p}; cb(&e); }); }
+std::vector<std::function<void()>> allocations;
+template<class T> T *grid_delete_with_owner(lv_obj_t *, T *p) {
+  allocations.push_back([p] { delete p; });
+  return p;
+}
+void bind_immediate_button_action(lv_obj_t *, void(*cb)(lv_event_t *), void *p) { callbacks.push_back([=] { lv_event_t e{p}; cb(&e); }); }
 namespace espdesktop::cards {
 void sensor_driver_register_local_value(BtnSlot &, const ParsedCfg &) { ++local_bindings; }
 }
@@ -167,7 +171,7 @@ int main() {
   assert(!numeric_selectable_driver_matches(c, config));
  }
  assert(transitions_removed == mute_setups);
- for (auto *p : allocations) delete static_cast<std::string *>(p);
+ for (const auto &release : allocations) release();
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

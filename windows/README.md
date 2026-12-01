@@ -19,7 +19,7 @@ For direct USB control, install USB-enabled Companion firmware. The standard fir
 
 On a saved display, open the **Network** or **USB** dropdown to switch connection methods, update the network address, or change the COM port. The app keeps the existing pairing and saves the new connection once the display is verified.
 
-Choose **Add display** to connect another display to the same PC. Each display can connect to one computer at a time. Use the individual display cards to connect, disconnect, forget, or open the editor for that display. Windows app and folder approvals are shared across all your paired displays.
+Choose **Add display** to connect another display to the same PC. A display can also pair with several computers and keep up to two connected at once; to add this PC, choose **Pair another computer** under **Settings → Companion** on the display’s web page and enter the new code. Use the individual display cards to connect, disconnect, forget, or open the editor for that display. Windows app and folder approvals are shared across all your paired displays.
 
 In the display editor, open **System → Connectors → Companion** to check pairing with your Windows PC. You can add these controls:
 

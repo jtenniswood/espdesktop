@@ -9,12 +9,13 @@
 
 
 // Send a Mac volume percentage or the on-card mute/unmute toggle.
-inline bool send_slider_action(const std::string &entity_id, int value) {
+inline bool send_slider_action(const std::string &entity_id, int value,
+                               const std::string &computer_id = "") {
   if (!companion_volume_control_valid(entity_id)) return false;
   char request_id[24];
   snprintf(request_id, sizeof(request_id), "volume-%08lx",
            static_cast<unsigned long>(companion_next_request_number()));
-  return invoke_companion_value(entity_id, value, request_id);
+  return invoke_companion_value(entity_id, value, request_id, computer_id);
 }
 
 inline bool navigation_handle_button_press(const ParsedCfg &config, int slot_num,
