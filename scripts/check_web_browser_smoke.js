@@ -1525,12 +1525,12 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
     assert.strictEqual(
       await firmwareCard.locator(".sp-fw-overview .sp-fw-btn").innerText(),
       "Installing…",
-      `${label}: install progress should stay in the action button`,
+      `${label}: the action button should indicate installation is in progress`,
     );
     assert.strictEqual(
-      await firmwareCard.locator("#sp-fw-status").innerText(),
-      "",
-      `${label}: install progress should not be duplicated below the action`,
+      await firmwareCard.locator("#sp-fw-updates-panel #sp-fw-status.sp-update-installing").innerText(),
+      "Installing on the display. It may briefly disconnect while restarting.",
+      `${label}: install progress should explain what is happening beside the action`,
     );
   }
   await page.getByRole("tab", { name: "Screen", exact: true }).click();
