@@ -1525,12 +1525,12 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
     assert.strictEqual(
       await firmwareCard.locator(".sp-fw-overview .sp-fw-btn").innerText(),
       "Installing…",
-      `${label}: install progress should stay in the action button`,
+      `${label}: the action button should indicate installation is in progress`,
     );
     assert.strictEqual(
-      await firmwareCard.locator("#sp-fw-status").innerText(),
-      "",
-      `${label}: install progress should not be duplicated below the action`,
+      await firmwareCard.locator("#sp-fw-updates-panel #sp-fw-status.sp-update-installing").innerText(),
+      "Installing on the display. It may briefly disconnect while restarting.",
+      `${label}: install progress should explain what is happening beside the action`,
     );
   }
   await page.getByRole("tab", { name: "Screen", exact: true }).click();
@@ -6477,6 +6477,12 @@ async function assertHostedCompatibility(browser) {
   const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
+  const versions = publicFirmwareVersions(testCase.slug);
+  versions.versions = versions.versions.filter(entry => entry.version !== "v1.12.0");
+  await context.route("https://espdesktop.com/firmware/**/versions.json", route => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" },
+    json: versions,
+  }));
   const firmwareBody = "test firmware download";
   let releaseDownload;
   const downloadReady = new Promise(resolve => { releaseDownload = resolve; });
@@ -6511,7 +6517,9 @@ async function assertHostedCompatibility(browser) {
     await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
     await page.waitForSelector("#sp-app");
     await page.waitForFunction(() => window.__eventSources?.length > 0);
-    await page.evaluate(events => window.__seedEspState(events), seededEvents());
+    await page.evaluate(events => window.__seedEspState([
+      ...events, { id: "text_sensor-firmware__version", state: "v1.13.0" },
+    ]), seededEvents());
     await page.waitForFunction(() => ["manifest.json", "versions.json"].every(name =>
       window.__compatRequests.some(item => item.url.startsWith("https://espdesktop.com/firmware/") && item.url.endsWith(name) && item.status === 200)));
     const requests = await page.evaluate(() => window.__compatRequests);
@@ -6538,10 +6546,11 @@ async function assertHostedCompatibility(browser) {
     assert.equal(download.url, `https://espdesktop.com/firmware/${testCase.slug}/versions/v1.11.0/${testCase.slug}.ota.bin`,
       "rollback downloads the selected version directly from the firmware host");
     await page.evaluate(() => window.__seedEspState([
-      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.12.0", latest_version: "v1.13.0" },
+      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.13.0", latest_version: "v1.13.0" },
     ]));
     assert.equal(await page.locator("#sp-fw-previous-panel .sp-fw-btn").innerText(), "Installing…", "routine status must not cancel a pending download");
     assert(await page.locator("#sp-fw-previous-panel .sp-fw-btn").isDisabled(), "duplicate uploads stay disabled");
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Downloading firmware…", { exact: true }).waitFor();
     releaseDownload();
     await page.waitForFunction(() => window.__compatRequests.some(item => item.url.endsWith("/update") && item.status === 204));
     const upload = await page.evaluate(() => window.__compatRequests.find(item => item.url.endsWith("/update")));
@@ -6551,16 +6560,19 @@ async function assertHostedCompatibility(browser) {
     assert(uploads[0].postData().includes(firmwareBody), "the downloaded firmware reaches the device upload");
     assert(uploads[0].postData().includes(`${testCase.slug}.ota.bin`), "the upload retains the device firmware filename");
     await page.getByText("Firmware uploaded. Waiting for device to restart…", { exact: true }).waitFor();
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Firmware sent. Waiting for the display to restart and reconnect…", { exact: true }).waitFor();
     await page.evaluate(() => window.__seedEspState([
       { id: "text_sensor-firmware__version", state: "v1.11.0" },
     ]));
+    await page.locator("#sp-fw-previous-panel").waitFor({ state: "hidden" });
     await firmwareCard.getByText("Firmware v1.11.0 installed.", { exact: true }).waitFor();
   } finally { await context.close(); }
 }
 
 async function assertFirmwareRetryFeedback(browser) {
-  const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   for (const action of ["check", "install", "check_then_install"]) {
+    const slug = action === "install" ? "guition-esp32-s3-4848s040" : "guition-esp32-p4-jc8012p4a1-v2";
+    const testCase = CASES.find(item => item.slug === slug);
     const context = await browser.newContext({ viewport: testCase.viewport });
     await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
     await context.route("https://espdesktop.com/firmware/**/*.ota.bin", route => route.fulfill({
@@ -6593,6 +6605,16 @@ async function assertFirmwareRetryFeedback(browser) {
       await page.locator("#sp-fw-updates-panel .sp-fw-btn").click();
       assert(!(await status.textContent()).includes("Firmware update failed"), `${action}: new attempt clears previous failure`);
       assert.equal(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText(), action === "check" ? "Checking…" : "Installing…");
+      if (action === "install") {
+        const activeStatus = page.locator("#sp-fw-updates-panel #sp-fw-status");
+        await activeStatus.getByText("Installing on the display. It may briefly disconnect while restarting.", { exact: true }).waitFor();
+        assert(await page.locator("#sp-fw-updates-panel .sp-fw-btn").isDisabled(), "install stays busy until its version is verified");
+        await page.evaluate(() => window.__seedEspState([
+          { id: "update-firmware__update", state: "INSTALLING", current_version: "v1.13.0", latest_version: "v1.13.0" },
+        ]));
+        await activeStatus.getByText("Firmware v1.13.0 installed.", { exact: true }).waitFor();
+        assert(!/Installing/.test(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText()), "confirmed install clears the busy button");
+      }
     } finally { await context.close(); }
   }
 }
@@ -9657,6 +9679,12 @@ async function assertFirstRunSetup(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_FIRMWARE_FEEDBACK_ONLY === "1") {
+      await assertHostedCompatibility(browser);
+      await assertFirmwareRetryFeedback(browser);
+      console.log("Firmware installation feedback checks passed.");
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);

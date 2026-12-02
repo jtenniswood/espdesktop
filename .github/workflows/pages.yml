@@ -263,10 +263,12 @@ jobs:
 
       - name: Set device slugs
         run: |
-          # The website serves only the public installer targets.
+          # Keep the public USB installer targets separate from OTA-only targets.
           DEVICE_SLUGS=$(jq -r '.devices | join(" ")' product/release_devices.json)
           RECOVERY_SLUGS=$(jq -r --slurpfile release product/release_devices.json '[.devices | to_entries[] | select(.key as $slug | $release[0].devices | index($slug)) | select(.value.firmware.build.chip == "ESP32-P4") | .key] | join(" ")' devices/manifest.json)
+          OTA_ONLY_SLUGS=$(jq -r '(.artifactOnlyDevices // []) | join(" ")' product/release_devices.json)
           echo "DEVICE_SLUGS=${DEVICE_SLUGS}" >> "$GITHUB_ENV"
+          echo "OTA_ONLY_SLUGS=${OTA_ONLY_SLUGS}" >> "$GITHUB_ENV"
           echo "RECOVERY_SLUGS=${RECOVERY_SLUGS}" >> "$GITHUB_ENV"
 
       - name: Download firmware from stable releases
@@ -352,7 +354,7 @@ jobs:
               "${MANIFEST_PATH}"
           }
 
-          for SLUG in $DEVICE_SLUGS; do
+          for SLUG in $DEVICE_SLUGS $OTA_ONLY_SLUGS; do
             mkdir -p "firmware/${SLUG}"
             INDEX_ENTRIES=$(mktemp)
             HAVE_CURRENT=false
@@ -387,14 +389,18 @@ jobs:
               fi
 
               if [ "${HAVE_CURRENT}" = false ]; then
-                cp "${MANIFEST_TMP}" "firmware/${SLUG}/manifest.json"
-                download_asset "${RELEASE_JSON}" "${SLUG}.factory.bin" "firmware/${SLUG}/${SLUG}.factory.bin" || true
-                RECOVERY_MANIFEST="firmware/${SLUG}/recovery/manifest.json"
-                if download_asset "${RELEASE_JSON}" "${SLUG}.recovery.manifest.json" "${RECOVERY_MANIFEST}"; then
-                  if ! download_asset "${RELEASE_JSON}" "${SLUG}.recovery.bin" \
-                    "firmware/${SLUG}/recovery/${SLUG}.recovery.bin"; then
-                    echo "::error::${SLUG} recovery manifest exists but its recovery image is missing"
-                    exit 1
+                if [[ " $OTA_ONLY_SLUGS " == *" $SLUG "* ]]; then
+                  jq 'del(.builds[].parts, .new_install_improv_wait_time)' "${MANIFEST_TMP}" > "firmware/${SLUG}/manifest.json"
+                else
+                  cp "${MANIFEST_TMP}" "firmware/${SLUG}/manifest.json"
+                  download_asset "${RELEASE_JSON}" "${SLUG}.factory.bin" "firmware/${SLUG}/${SLUG}.factory.bin" || true
+                  RECOVERY_MANIFEST="firmware/${SLUG}/recovery/manifest.json"
+                  if download_asset "${RELEASE_JSON}" "${SLUG}.recovery.manifest.json" "${RECOVERY_MANIFEST}"; then
+                    if ! download_asset "${RELEASE_JSON}" "${SLUG}.recovery.bin" \
+                      "firmware/${SLUG}/recovery/${SLUG}.recovery.bin"; then
+                      echo "::error::${SLUG} recovery manifest exists but its recovery image is missing"
+                      exit 1
+                    fi
                   fi
                 fi
                 HAVE_CURRENT=true
@@ -504,13 +510,13 @@ jobs:
         if: steps.stable.outputs.has_stable == 'true'
         run: |
           MISSING=false
-          for SLUG in $DEVICE_SLUGS; do
+          for SLUG in $DEVICE_SLUGS $OTA_ONLY_SLUGS; do
             MANIFEST="firmware/${SLUG}/manifest.json"
             if [ ! -f "$MANIFEST" ]; then
               if echo " ${OPTIONAL_STABLE_FIRMWARE_SLUGS} " | grep -q " ${SLUG} "; then
                 echo "::warning::No firmware manifest found for ${SLUG} yet — install button will work after the first release asset is published"
               else
-                echo "::error::No firmware manifest found for ${SLUG} — install page will be non-functional"
+                echo "::error::No firmware manifest found for ${SLUG} — firmware update discovery will be unavailable"
                 MISSING=true
               fi
             fi
