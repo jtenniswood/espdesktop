@@ -114,10 +114,10 @@ internal sealed class SettingsWindow : Window
         this.smoke = smoke;
         this.discover = discover ?? Discovery.Find;
         this.requestPairingPrompt = requestPairingPrompt ?? DisplayPairingPrompt.Request;
+        this.store = store ?? new LocalStore();
         this.pairDisplay = pairDisplay ?? ((address, code, token, saved) =>
             DisplaySession.PairAsync(address, code, token, saved,
                 Environment.MachineName + " (Windows)", this.store.ClientId()));
-        this.store = store ?? new LocalStore();
         desktop = new(this.store.Settings, obs);
         obs.CatalogueChanged += desktop.ObsChanged;
         obs.RestoreBreakSettings(this.store.Settings.ObsBreakChoices, this.store.Settings.ObsBreakNeedsReview);
