@@ -195,8 +195,16 @@ These six fictional quotes are placeholders for real user feedback.
 
 <FaqAccordion>
 
+::: details Can I try EspDesktop before buying a screen?
+Yes. Open the [interactive demo](#a-look-at-the-web-editor) and tap the app tiles to try it in your browser.
+:::
+
 ::: details Which touchscreen do I need?
 Use the **4-inch Guition ESP32-S3 4848S040**. The [display guide](/screens/4848s040#where-to-buy) shows the exact model and where to buy it.
+:::
+
+::: details Is there a desk stand for the display?
+Yes. The [optional 3D-printable case](/screens/4848s040-stand) doubles as a stand for the 4-inch display. You can print it yourself or use a printing service.
 :::
 
 ::: details Is EspDesktop free?
@@ -207,12 +215,28 @@ Yes. The EspDesktop app and display firmware are free. You buy the touchscreen s
 The Mac app requires Apple silicon and macOS 13 or newer. The Windows app supports Intel, AMD, and Arm PCs. See the [macOS](/macos) and [Windows](/windows) setup guides for details.
 :::
 
+::: details What do I need to install the firmware?
+Connect the screen to your computer with a USB-C cable that supports data. Open the [browser installer](/screens/4848s040#install) in desktop Chrome or Edge.
+:::
+
 ::: details Do I need Home Assistant?
 No. For standard setup, put the display on 2.4 GHz Wi-Fi on the same local network as your computer. The EspDesktop app pairs directly with the display.
 :::
 
+::: details Can I use the display without Wi-Fi?
+On a Mac, yes. The 4-inch display can use a USB data cable for Mac controls and layout editing with USB-capable firmware. See [how to connect over USB](/settings/display-connections#connect-over-usb).
+:::
+
+::: details What if EspDesktop can’t find my display?
+Check that your computer and display are on the same local network. If the display still doesn’t appear, choose **Enter address manually** in EspDesktop and enter the IP address shown on the touchscreen. See the [troubleshooting guide](/getting-started/troubleshooting#the-display-does-not-appear-in-espdesktop).
+:::
+
 ::: details Can I make my own layout?
 Yes. Use the display’s [web editor](/features/home) to add and rearrange tiles, choose icons and colours, and organise controls into pages.
+:::
+
+::: details Can I back up my layout?
+Yes. In the display editor, open **System**, then **Backup** and choose **Export**. The file saves your tiles, pages and display settings so you can [restore them later](/settings/backup).
 :::
 
 ::: details Does it work with OBS Studio?
