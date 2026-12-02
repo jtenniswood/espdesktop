@@ -16,7 +16,6 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shell;
 using System.Windows.Threading;
 using EspDesktop.Core;
 using Microsoft.Win32;
@@ -141,12 +140,7 @@ internal sealed class SettingsWindow : Window
         Title = "EspDesktop";
         Icon = new IconBitmapDecoder(App.IconUri, BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
             .Frames.MaxBy(frame => frame.PixelWidth);
-        var captionInset = new Thickness(0, SystemParameters.WindowNonClientFrameThickness.Top, 0, 0);
-        WindowChrome.SetWindowChrome(this, new WindowChrome
-        {
-            GlassFrameThickness = captionInset,
-            NonClientFrameEdges = NonClientFrameEdges.Left | NonClientFrameEdges.Right | NonClientFrameEdges.Bottom
-        });
+        var caption = new SettingsCaption(this);
         Width = 860;
         Height = 690;
         MinWidth = 670;
@@ -160,9 +154,13 @@ internal sealed class SettingsWindow : Window
             DetachNotifications();
         };
         scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) };
-        var root = new Grid { Background = Brushes.Transparent, Margin = captionInset, UseLayoutRounding = true };
+        var root = new Grid { Background = Brushes.Transparent, UseLayoutRounding = true };
+        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new());
         root.ColumnDefinitions.Add(new() { Width = new GridLength(180) });
         root.ColumnDefinitions.Add(new());
+        Grid.SetColumnSpan(caption, 2);
+        root.Children.Add(caption);
         navigation.Margin = new Thickness(12, 12, 4, 8);
         navigation.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
@@ -177,7 +175,9 @@ internal sealed class SettingsWindow : Window
             navigation.Items.Add(listItem);
         }
         navigation.SelectionChanged += (_, _) => { Report(""); scroll.ScrollToTop(); Render(); };
+        Grid.SetRow(navigation, 1);
         root.Children.Add(navigation);
+        Grid.SetRow(scroll, 1);
         Grid.SetColumn(scroll, 1);
         root.Children.Add(scroll);
         Resources.MergedDictionaries.Add(new ResourceDictionary
