@@ -2545,6 +2545,11 @@ export function registerCompanionCardTypes(
     const endCallType = "companion_end_call";
     const endCallDefaults = cardContractDefaultConfig(endCallType);
     const endCallIcon = { fallback: endCallDefaults.icon };
+    const meetingServices = [
+        ["teams.call.end", "Microsoft Teams"],
+        ["zoom.call.leave", "Zoom"],
+        ["meet.call.leave", "Google Meet"],
+    ];
     registry.register("companion_end_call", {
         label: endCallDefaults.label,
         pickerLabel: cardContractCard(endCallType)?.pickerLabel || endCallDefaults.label,
@@ -2556,6 +2561,13 @@ export function registerCompanionCardTypes(
         onSelect: (card) => Object.assign(card, endCallDefaults),
         renderSettings: (panel, card, _slot, helpers) => {
             renderCompanionComputerField(panel, card, helpers);
+            const { field, select } = helpers.selectField("Meeting service", helpers.idPrefix + "meeting-service",
+                meetingServices, card.entity || endCallDefaults.entity, () => {
+                    card.entity = select.value;
+                    helpers.saveField("entity", card.entity);
+                });
+            helpers.markCardPrimaryField(field, "entity");
+            panel.appendChild(field);
             helpers.renderCardIconPicker(panel, card, helpers, endCallIcon);
             helpers.renderCardOptionToggle(panel, card, helpers, {
                 label: "Confirmation Required",
@@ -2567,10 +2579,14 @@ export function registerCompanionCardTypes(
                 },
             });
         },
-        renderPreview: (card, helpers) => cardBadgePreview(card, helpers, {
-            label: card.label || endCallDefaults.label,
-            iconFallback: endCallDefaults.icon,
-        }),
+        renderPreview: (card, helpers) => {
+            const service = meetingServices.find(([id]) => id === card.entity && id !== endCallDefaults.entity)?.[1];
+            const label = card.label || endCallDefaults.label;
+            return cardBadgePreview(card, helpers, {
+                label: service && label === endCallDefaults.label ? `${label} · ${service}` : label,
+                iconFallback: endCallDefaults.icon,
+            });
+        },
     });
 
     const macLockDefaults = cardContractDefaultConfig("companion_mac_lock");

@@ -49,7 +49,7 @@ export function normalizeSavedConfigStatic(config: CardConfig): boolean {
     return true;
   }
   if (config.type === "companion_end_call") {
-    config.entity = "teams.call.end";
+    if (config.entity !== "teams.call.end" && config.entity !== "zoom.call.leave" && config.entity !== "meet.call.leave") config.entity = "teams.call.end";
     if (!config.label) config.label = "End Call";
     if (!config.icon) config.icon = "Stop Circle";
     config.icon_on = "Auto";

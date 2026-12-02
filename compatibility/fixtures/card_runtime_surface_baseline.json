@@ -2114,6 +2114,68 @@
       }
     },
     {
+      "name": "companion_end_call: zoom",
+      "sourceKind": "contract",
+      "sourceType": "companion_end_call",
+      "mode": "zoom",
+      "canonicalType": "companion_end_call",
+      "web": {
+        "registration": "companion_end_call",
+        "picker": {
+          "main": false,
+          "subpage": false,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "404a7adf66e9ce9d"
+        }
+      },
+      "firmware": {
+        "family": "COMPANION"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "companion_end_call: meet",
+      "sourceKind": "contract",
+      "sourceType": "companion_end_call",
+      "mode": "meet",
+      "canonicalType": "companion_end_call",
+      "web": {
+        "registration": "companion_end_call",
+        "picker": {
+          "main": false,
+          "subpage": false,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "10f38a3179198780"
+        }
+      },
+      "firmware": {
+        "family": "COMPANION"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
       "name": "companion_end_call: confirmation",
       "sourceKind": "contract",
       "sourceType": "companion_end_call",

@@ -1,6 +1,6 @@
 {
   "label": "End Call",
-  "pickerLabel": "End Teams Call",
+  "pickerLabel": "End Call",
   "allowInSubpage": true,
   "domains": [],
   "options": [
@@ -9,7 +9,7 @@
   ],
   "normalization": {
     "fields": {
-      "entity": { "policy": "default", "value": "teams.call.end" },
+      "entity": { "policy": "allowed", "values": ["teams.call.end", "zoom.call.leave", "meet.call.leave"], "fallback": "teams.call.end" },
       "label": { "policy": "default_if_empty", "value": "End Call" },
       "icon": { "policy": "default_if_empty", "value": "Stop Circle" },
       "icon_on": { "policy": "default", "value": "Auto" },

@@ -3137,7 +3137,7 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
   },
   "companion_end_call": {
     "label": "End Call",
-    "pickerLabel": "End Teams Call",
+    "pickerLabel": "End Call",
     "allowInSubpage": true,
     "domains": [],
     "options": [
@@ -3159,8 +3159,13 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
     "normalization": {
       "fields": {
         "entity": {
-          "policy": "default",
-          "value": "teams.call.end"
+          "policy": "allowed",
+          "values": [
+            "teams.call.end",
+            "zoom.call.leave",
+            "meet.call.leave"
+          ],
+          "fallback": "teams.call.end"
         },
         "label": {
           "policy": "default_if_empty",

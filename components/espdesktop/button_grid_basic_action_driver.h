@@ -342,25 +342,28 @@ inline bool invoke_end_call_card(const ParsedCfg &card, lv_obj_t *button,
       lv_obj_has_state(button, LV_STATE_DISABLED) || companion_computer_locked(computer_id))
     return false;
   if (!cfg_option_enabled(card.options, "confirm_on"))
-    return companion_end_active_call(computer_id);
+    return companion_end_active_call(card.entity, computer_id);
 
   // Keep the chosen PC even if another computer becomes primary while the prompt is open.
   const std::string target = computer_id.empty() ? companion_primary_computer() : computer_id;
   auto *runtime = companion_runtime_for_command(target);
-  if (!runtime || !companion_action_available(runtime->snapshot(), COMPANION_END_CALL_ID))
+  if (!runtime || !companion_action_available(runtime->snapshot(), card.entity))
     return false;
+  const std::string prompt = card.entity == COMPANION_TEAMS_END_CALL_ID
+      ? espdesktop_i18n_key("end_call_prompt") : companion_end_call_label(card.entity) + "?";
   auto *confirm = open_companion_action_confirmation(
-      ControlModalKind::CALL_CONFIRMATION, button, espdesktop_i18n_key("end_call_prompt"),
+      ControlModalKind::CALL_CONFIRMATION, button, prompt,
       espdesktop_i18n_key("cancel"), espdesktop_i18n_key("end_call"));
   if (!confirm) return false;
 
   struct EndCallConfirmation {
+    std::string action;
     std::string computer;
     lv_obj_t *screen;
     uint32_t armed_at;
   };
   auto *armed = grid_delete_with_owner(confirm,
-      new EndCallConfirmation{target, lv_obj_get_screen(button), esphome::millis()});
+      new EndCallConfirmation{card.entity, target, lv_obj_get_screen(button), esphome::millis()});
   lv_obj_add_event_cb(confirm, [](lv_event_t *) {
     auto *indev = lv_indev_get_act();
     if (!indev) return;
@@ -372,7 +375,7 @@ inline bool invoke_end_call_card(const ParsedCfg &card, lv_obj_t *button,
     auto *armed = static_cast<EndCallConfirmation *>(lv_event_get_user_data(event));
     if (armed->screen == lv_scr_act() && !touch_pointer_moved(lv_indev_get_act()) &&
         esphome::millis() - armed->armed_at <= 15000)
-      companion_end_active_call(armed->computer);
+      companion_end_active_call(armed->action, armed->computer);
     control_modal_force_close_active();
   }, armed);
   return true;

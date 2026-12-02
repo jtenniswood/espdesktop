@@ -865,16 +865,30 @@ inline const CompanionAction *companion_published_action(const CompanionRuntimeS
   return item == snapshot.actions.end() ? nullptr : &*item;
 }
 
-inline constexpr char COMPANION_END_CALL_ID[] = "teams.call.end";
+inline constexpr char COMPANION_TEAMS_END_CALL_ID[] = "teams.call.end";
+
+inline const char *companion_conference_service(std::string_view action_id) {
+  if (action_id == "zoom.call.leave") return "Zoom";
+  if (action_id == "meet.call.leave") return "Google Meet";
+  return nullptr;
+}
+
+inline std::string companion_end_call_label(const std::string &action_id) {
+  std::string label = espdesktop_i18n_key("end_call");
+  if (const auto *service = companion_conference_service(action_id))
+    label += std::string(" · ") + service;
+  return label;
+}
 
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
-  if (action_id == COMPANION_END_CALL_ID) {
+  if (action_id == COMPANION_TEAMS_END_CALL_ID) {
     return snapshot.windows_shortcuts &&
         std::any_of(snapshot.values.begin(), snapshot.values.end(),
             [](const CompanionValue &value) { return value.id == "media.input_mute"; });
   }
+  if (companion_conference_service(action_id)) return snapshot.conference_leave;
   if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
   // An older Companion may still advertise retired window identifiers.
   if (action_id.rfind("window.", 0) == 0) return false;
@@ -1867,11 +1881,11 @@ inline bool invoke_companion_action(const std::string &action_id,
   return runtime.action_sender(action_id, request_id, folder_open_behavior, {});
 }
 
-// The Windows Companion also checks that Teams is its microphone source.
-inline bool companion_end_active_call(const std::string &computer_id) {
+inline bool companion_end_active_call(const std::string &action_id, const std::string &computer_id) {
+  if (action_id != COMPANION_TEAMS_END_CALL_ID && !companion_conference_service(action_id)) return false;
   if (companion_computer_locked(computer_id)) return false;
   const auto request = "endcall-" + std::to_string(companion_next_request_number());
-  return invoke_companion_action(COMPANION_END_CALL_ID, request, "new_window", computer_id);
+  return invoke_companion_action(action_id, request, "new_window", computer_id);
 }
 
 inline std::string companion_shortcut_preset_app(const std::string &preset) {

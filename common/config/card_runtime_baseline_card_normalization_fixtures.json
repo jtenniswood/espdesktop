@@ -1005,6 +1005,36 @@
     }
   },
   {
+    "name": "companion_end_call: zoom",
+    "input": "~zoom.call.leave,End%20Call,Stop%20Circle,Auto,,,companion_end_call,,",
+    "expected": {
+      "entity": "zoom.call.leave",
+      "label": "End Call",
+      "icon": "Stop Circle",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion_end_call",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
+    "name": "companion_end_call: meet",
+    "input": "~meet.call.leave,End%20Call,Stop%20Circle,Auto,,,companion_end_call,,",
+    "expected": {
+      "entity": "meet.call.leave",
+      "label": "End Call",
+      "icon": "Stop Circle",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion_end_call",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
     "name": "companion_end_call: confirmation",
     "input": "~teams.call.end,End%20Call,Stop%20Circle,Auto,,,companion_end_call,,computer%3D0011223344556677%2Cconfirm_on",
     "expected": {

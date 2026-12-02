@@ -538,7 +538,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   if (p.type == "companion_mac_lock" && label == card_runtime_label(p.type)) {
     lv_label_set_display_text(s.text_lbl, espdesktop_i18n_key("lock_machine"));
   } else if (p.type == "companion_end_call" && label == card_runtime_label(p.type)) {
-    lv_label_set_display_text(s.text_lbl, espdesktop_i18n_key("end_call"));
+    lv_label_set_display_text(s.text_lbl, companion_end_call_label(p.entity).c_str());
   } else {
     lv_label_set_display_text(s.text_lbl, label.c_str());
   }

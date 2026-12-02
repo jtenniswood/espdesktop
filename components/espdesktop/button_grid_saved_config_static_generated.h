@@ -72,7 +72,7 @@ inline bool normalize_saved_config_static(Config &config) {
     return true;
   }
   if (config.type == "companion_end_call") {
-    config.entity = "teams.call.end";
+    if (config.entity != "teams.call.end" && config.entity != "zoom.call.leave" && config.entity != "meet.call.leave") config.entity = "teams.call.end";
     if (config.label.empty()) config.label = "End Call";
     if (config.icon.empty()) config.icon = "Stop Circle";
     config.icon_on = "Auto";

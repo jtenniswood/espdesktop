@@ -72,7 +72,7 @@ const CARD_TYPE_PICKER_DETAILS: Readonly<Record<string, PickerDetails>> = {
   companion_input_mute: { icon: "microphone-off", description: "Mute or unmute the paired computer’s microphone." },
   companion_app_volume: { icon: "volume-high", description: "Adjust the sound from one app." },
   companion_mac_lock: { icon: "lock", description: "Lock the paired computer." },
-  companion_end_call: { icon: "stop-circle", description: "Leave a Microsoft Teams call on a paired Windows PC." },
+  companion_end_call: { icon: "stop-circle", description: "Leave a Teams, Zoom, or Google Meet call on a paired Windows PC." },
   companion_obs_brb: { icon: "coffee-to-go", description: "Switch to your break scene and resume when ready." },
   companion_obs_studio_control: { icon: "movie", description: "Open a page for recording, streaming, Studio Mode, and replay." },
   companion_obs_studio: { icon: "view-split-vertical", description: "Toggle Studio Mode, see Program, or take Preview live." },
