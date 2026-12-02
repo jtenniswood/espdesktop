@@ -6,7 +6,6 @@ layout: home
 ---
 
 <script setup>
-import HomepageDemo from './.vitepress/theme/components/HomepageDemo.vue'
 import HomepageTestimonials from './.vitepress/theme/components/HomepageTestimonials.vue'
 </script>
 
@@ -146,7 +145,7 @@ Switch scenes, mix audio, and control streaming and recording on Mac and Windows
 
 ## EspDesktop in action
 
-Choose a layout and tap a tile to see what it does. Each example runs in your browser and simulates what you’d see on the touchscreen.
+Tap Slack to see its shortcuts or Finder to browse example folders. Tap the app icon on a subpage to return to the app grid.
 
 <div class="homepage-editor-actions">
 
@@ -156,7 +155,13 @@ Choose a layout and tap a tile to see what it does. Each example runs in your br
 
 </div>
 
-<HomepageDemo />
+<figure class="homepage-demo">
+  <iframe
+    src="./editor/index.html"
+    title="Interactive EspDesktop touchscreen demo"
+    loading="lazy"
+  ></iframe>
+</figure>
 
 </section>
 
@@ -416,6 +421,21 @@ Yes. With matching firmware and companion app releases, you can switch scenes, m
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.homepage-demo {
+  width: min(100%, 560px);
+  margin: 0;
+  justify-self: center;
+}
+
+.homepage-demo iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 18px;
+  color-scheme: only light;
 }
 
 .homepage-section {

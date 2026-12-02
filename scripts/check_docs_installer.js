@@ -173,6 +173,7 @@ async function checkBrowser() {
           'Homepage demo and copy must use equal desktop columns');
       }
       assert.equal(await demo.getAttribute('loading'), 'lazy');
+      assert.equal(await demo.getAttribute('src'), './editor/index.html');
       await demo.scrollIntoViewIfNeeded();
       const slack = frame.getByRole('button', { name: 'Slack', exact: true });
       await slack.waitFor();
@@ -198,30 +199,7 @@ async function checkBrowser() {
     await page.waitForURL(`${home}#setup`);
     await tryDemo.click();
     await page.waitForURL(`${home}#a-look-at-the-web-editor`);
-    const layoutChoices = page.getByRole('group', { name: 'Demo layouts' });
-    const sampleLayouts = [
-      ['Workday', 'Downloads', 'Opened your Downloads folder.'],
-      ['Keyboard shortcuts', 'Save as', 'Pressed Ctrl + Shift + S.'],
-      ['Apple Shortcuts', 'Focus timer', 'Started a 25-minute focus timer.'],
-      ['OBS Studio', 'Screen share', 'Scene switched to Screen share.'],
-    ];
-    for (const [layout, tile, feedback] of sampleLayouts) {
-      const option = layoutChoices.getByRole('button', { name: layout, exact: true });
-      await option.click();
-      assert.equal(await option.getAttribute('aria-pressed'), 'true');
-      await frame.getByRole('button', { name: tile, exact: true }).click();
-      await frame.getByRole('status').getByText(feedback, { exact: true }).waitFor();
-    }
-    assert.equal(await frame.getByRole('button', { name: 'Screen share', exact: true }).getAttribute('aria-pressed'), 'true');
-    assert.equal(await frame.getByRole('button', { name: 'Camera', exact: true }).getAttribute('aria-pressed'), 'false');
-    const record = frame.getByRole('button', { name: 'Record', exact: true });
-    await record.click();
-    assert.equal(await record.getAttribute('aria-pressed'), 'true');
-    await record.click();
-    await frame.getByRole('status').getByText('Recording stopped.', { exact: true }).waitFor();
-    assert.equal(await record.getAttribute('aria-pressed'), 'false');
-    await layoutChoices.getByRole('button', { name: 'Apps', exact: true }).click();
-    await frame.getByRole('button', { name: 'Slack', exact: true }).waitFor();
+    assert.equal(await demoSection.getByRole('button').count(), 0, 'The app demo opens directly without a layout selector');
 
     assert.equal(await page.locator('.testimonial').count(), 6);
     const question = page.locator('.docs-faq details').filter({ hasText: 'Do I need Home Assistant?' });

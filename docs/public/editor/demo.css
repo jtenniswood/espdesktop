@@ -51,21 +51,6 @@ html[data-espdesktop-embedded] #sp-screen .sp-wrap {
   box-shadow: inset 0 0 0 1px #ffffff20, 0 4px 12px #0004;
 }
 
-html[data-espdesktop-sample-layout] #sp-screen .sp-wrap {
-  --frame-size: min(544px, calc(100vw - 2rem), calc(100dvh - 3rem));
-}
-
-.demo-feedback {
-  box-sizing: border-box;
-  min-height: 2rem;
-  margin: 8px 0 0;
-  padding: 0 8px;
-  color: #b6b6c4;
-  font-size: 0.875rem;
-  line-height: 1.2;
-  text-align: center;
-}
-
 #sp-screen .sp-screen {
   box-sizing: border-box;
   width: 100%;

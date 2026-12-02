@@ -9,7 +9,6 @@ import { appShortcutPageOwner } from '../../src/webserver/model/companion_shortc
 import { encodeConfigField, trimConfigFields } from '../../src/webserver/model/config_primitives'
 import { decodePanelPageSnapshot, encodePanelPageDocument } from '../../src/webserver/model/panel_config_conversion'
 import { serializeCompactSubpageConfig } from '../../src/webserver/model/subpage'
-import { homepageDemoLayouts, type DemoCard } from './homepage-demo-layouts'
 
 const deviceProfile = 'guition-esp32-s3-4848s040'
 const maxConfigBytes = 512 * 1024
@@ -44,10 +43,6 @@ const sampleShortcutTabs: Record<string, readonly string[]> = {
 const idleDelayMs = 5000
 const pressDurationMs = 180
 const embedded = !editable && window.parent !== window
-const url = new URL(location.href)
-const requestedLayout = url.searchParams.get('layout')
-const sampleLayout = editable ? undefined : homepageDemoLayouts.find(layout => layout.id === requestedLayout)
-const sampleCards = sampleLayout?.cards
 const finderFolderLabels = ['Camera Uploads', 'Desktop', 'Downloads', 'Git']
 const demoFolders = [...finderFolderLabels, 'Documents', 'Projects'].map(label => ({
   id: COMPANION_FOLDER_PREFIX + label.toLowerCase().replace(/ /g, '-'),
@@ -55,7 +50,6 @@ const demoFolders = [...finderFolderLabels, 'Documents', 'Projects'].map(label =
 }))
 
 document.documentElement.toggleAttribute('data-espdesktop-embedded', embedded)
-document.documentElement.toggleAttribute('data-espdesktop-sample-layout', !!sampleCards)
 
 type Entity = {
   id: string
@@ -112,19 +106,12 @@ for (const [index, { id, label }] of startingApps.entries()) {
   sampleButtons[slot] = `${id};${label};Auto;Auto;;;companion;;${options}`
 }
 
-const layoutButtons = sampleCards
-  ? Object.fromEntries(sampleCards.map(({ entity, label, icon, url }, index) => {
-    const sensor = url ? `url.${encodeURIComponent(url)}` : ''
-    return [index + 1, [entity, label, icon, icon, sensor, '', 'companion'].join(';')]
-  }))
-  : sampleButtons
-
 const sample = {
   layout: encodePanelPageDocument({
     deviceProfile,
-    buttons: layoutButtons,
-    subpages: sampleCards ? {} : sampleSubpages,
-    settings: { button_order: sampleLayout?.gridOrder ?? Object.keys(layoutButtons).join(',') },
+    buttons: sampleButtons,
+    subpages: sampleSubpages,
+    settings: { button_order: Object.keys(sampleButtons).join(',') },
   }),
   entities: [
     entity('switch/Screen: Clock Bar', false),
@@ -335,58 +322,10 @@ window.fetch = async (input, init) => {
 
 // Use the snapshot's HTTP reads and always start on the home screen.
 Object.defineProperty(window, 'EventSource', { value: undefined })
-if (url.searchParams.size !== (sampleCards ? 1 : 0)) {
-  url.search = sampleCards ? `?layout=${requestedLayout}` : ''
+const url = new URL(location.href)
+if (url.searchParams.size) {
+  url.search = ''
   history.replaceState(null, '', url)
-}
-
-function startSampleFeedback(grid: HTMLElement, cards: readonly DemoCard[]) {
-  const status = document.createElement('p')
-  status.className = 'demo-feedback'
-  status.setAttribute('role', 'status')
-  status.textContent = 'Tap a tile to simulate an action.'
-  document.querySelector('main')!.append(status)
-
-  let activeScene = cards.findIndex(card => card.scene)
-  const toggles = new Set<number>()
-
-  function paintState() {
-    for (const tile of grid.querySelectorAll<HTMLButtonElement>('button[data-slot]')) {
-      const index = Number(tile.dataset.slot) - 1
-      const card = cards[index]
-      if (!card?.scene && !card?.toggle) continue
-      const active = card.scene ? index === activeScene : toggles.has(index)
-      tile.setAttribute('aria-pressed', String(active))
-      tile.classList.toggle('demo-app-on', active)
-      const detail = tile.querySelector('.sp-obs-detail')
-      if (detail && card.toggle) detail.textContent = active ? card.toggle.on : 'Ready'
-    }
-  }
-
-  grid.addEventListener('click', event => {
-    const tile = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-slot]') : null
-    const index = Number(tile?.dataset.slot) - 1
-    const card = cards[index]
-    if (!card) return
-
-    if (card.scene) {
-      activeScene = index
-      status.textContent = `Scene switched to ${card.label}.`
-    } else if (card.toggle) {
-      if (toggles.delete(index)) {
-        status.textContent = `${card.toggle.off}.`
-      } else {
-        toggles.add(index)
-        status.textContent = `${card.toggle.on}.`
-      }
-    } else if (card.message) {
-      status.textContent = card.message
-    }
-    paintState()
-  }, { capture: true })
-
-  new MutationObserver(paintState).observe(grid, { childList: true })
-  paintState()
 }
 
 function startAppFocus(grid: HTMLElement) {
@@ -488,12 +427,8 @@ if (editable) {
     const grid = document.querySelector<HTMLElement>('.sp-main[aria-disabled="false"]')
     if (!grid?.querySelector('button.sp-btn')) return
     ready.disconnect()
-    if (sampleCards) {
-      startSampleFeedback(grid, sampleCards)
-    } else {
-      startAppFocus(grid)
-      if (slack) startIdlePreview(grid, `button[data-slot="${slack.slot}"]`)
-    }
+    startAppFocus(grid)
+    if (slack) startIdlePreview(grid, `button[data-slot="${slack.slot}"]`)
   })
   ready.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-disabled'] })
 }
