@@ -294,10 +294,15 @@ export function createFirmwareUpdateFeature(
         state.firmwareInstallControlsSupported = true;
         var latest: any = d.latest_version || d.value || "";
         var updateState: any = String(d.state || state.firmwareUpdateState || "").trim().toUpperCase();
+        const installTarget = state.firmwareInstallTargetVersion;
         if (d.current_version)
             setFirmwareVersion(d.current_version);
         if (latest)
             state.firmwareLatestVersion = String(latest).trim();
+        if (updateState === "INSTALLING" && installTarget && !state.firmwareInstallTargetVersion) {
+            // The version response confirmed the install even if the event still says INSTALLING.
+            updateState = "";
+        }
         var installWindowActive: any = !!state.firmwareInstallTargetVersion &&
             Date.now() < firmwareInstallRefreshUntil;
         if (state.firmwareInstallPostPending) {

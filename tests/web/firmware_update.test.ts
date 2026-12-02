@@ -80,6 +80,11 @@ export async function runFirmwareUpdateTests() {
     updates.setInfo({ state: "UPDATE AVAILABLE", current_version: "v2.8.6", latest_version: "v2.11.0" });
     equal(state.firmwareInstallTargetVersion, "", "actual version confirms a downgrade despite a newer release");
     equal(state.firmwareInstallStatus, "Firmware v2.8.6 installed.", "confirmed result is visible");
+    state.firmwareInstallTargetVersion = "v2.11.0";
+    updates.startInstallRefresh();
+    updates.setInfo({ state: "INSTALLING", current_version: "v2.11.0", latest_version: "v2.11.0" });
+    equal(state.firmwareUpdateState, "", "a confirmed version supersedes stale installing status");
+    equal(state.firmwareInstallTargetVersion, "", "a stale installing status cannot start confirmation again");
     // A last response arriving after the nominal deadline can still confirm success.
     version.set("v2.11.0");
     state.firmwareInstallError = "Previous failure";

@@ -6610,9 +6610,10 @@ async function assertFirmwareRetryFeedback(browser) {
         await activeStatus.getByText("Installing on the display. It may briefly disconnect while restarting.", { exact: true }).waitFor();
         assert(await page.locator("#sp-fw-updates-panel .sp-fw-btn").isDisabled(), "install stays busy until its version is verified");
         await page.evaluate(() => window.__seedEspState([
-          { id: "text_sensor-firmware__version", state: "v1.13.0" },
+          { id: "update-firmware__update", state: "INSTALLING", current_version: "v1.13.0", latest_version: "v1.13.0" },
         ]));
         await activeStatus.getByText("Firmware v1.13.0 installed.", { exact: true }).waitFor();
+        assert(!/Installing/.test(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText()), "confirmed install clears the busy button");
       }
     } finally { await context.close(); }
   }
