@@ -758,6 +758,9 @@ export function createWebStyles(dragAnimation: boolean): string {
         ".sp-fw-status:empty{display:none}" +
         ".sp-fw-status.sp-update-available{color:#3dd68c}" +
         ".sp-fw-status.sp-update-installing{color:#f9b44e}" +
+        ".sp-fw-status.sp-update-installing::before{content:'';display:inline-block;width:.8em;height:.8em;margin-inline-end:.45em;vertical-align:baseline;border:.13em solid currentColor;border-inline-end-color:transparent;border-radius:50%}" +
+        "@media(prefers-reduced-motion:no-preference){.sp-fw-status.sp-update-installing::before{animation:sp-fw-spin .8s linear infinite}}" +
+        "@keyframes sp-fw-spin{to{transform:rotate(360deg)}}" +
         ".sp-fw-status.sp-update-error{color:var(--danger)}" +
         ".sp-fw-status a{color:inherit;text-decoration:underline;text-underline-offset:2px}" +
         ".sp-fw-btn{background:var(--surface2);color:var(--text);border:1px solid var(--border);" +

@@ -72,6 +72,9 @@ export function createPublicFirmwareInstallFeature(
         // Download/upload is a separate phase; confirmation begins after it ends.
         pauseFirmwareInstallRefresh();
         state.firmwareUpdateState = "INSTALLING";
+        state.firmwareInstallError = "";
+        state.firmwareInstallStatus = "Preparing firmware download…";
+        renderFirmwareUpdateStatus();
         var installingLatest: any = !info ||
             firmwareVersionsSame(info.latest_version, state.firmwareLatestVersion);
         return requestApi.getJsonQuietly(publicFirmwareManifestUrl(), function (this: any, d?: any) {
@@ -89,9 +92,7 @@ export function createPublicFirmwareInstallFeature(
             state.firmwareChecking = false;
             state.firmwareUpdateState = "INSTALLING";
             state.firmwareInstallError = "";
-            state.firmwareInstallStatus = state.firmwareInstallTargetVersion ?
-                "Uploading firmware " + state.firmwareInstallTargetVersion + "\u2026" :
-                "Uploading firmware update\u2026";
+            state.firmwareInstallStatus = "Downloading firmware…";
             renderFirmwareUpdateStatus();
             var uploadStarted: any = false;
             var uploadResponseReceived: any = false;
@@ -111,6 +112,8 @@ export function createPublicFirmwareInstallFeature(
                 var form: any = new FormData();
                 form.append("file", blob, filename);
                 uploadStarted = true;
+                state.firmwareInstallStatus = "Sending firmware to the display. Keep this page open.";
+                renderFirmwareUpdateStatus();
                 return deviceApi.request("/update", { method: "POST", body: form });
             }).then(function (this: any, result?: any) {
                 if (result.kind === "network-error")
@@ -150,7 +153,7 @@ export function createPublicFirmwareInstallFeature(
     }
     function waitForFirmwareRestart(this: any) {
         state.firmwareInstallError = "";
-        state.firmwareInstallStatus = "Waiting for device to restart\u2026";
+        state.firmwareInstallStatus = "Firmware sent. Waiting for the display to restart and reconnect…";
         renderFirmwareUpdateStatus();
         setConfigLocked(true, "Waiting for device to restart\u2026");
         showBanner("Firmware uploaded. Waiting for device to restart\u2026", "offline");

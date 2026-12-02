@@ -80,6 +80,11 @@ export async function runFirmwareUpdateTests() {
     updates.setInfo({ state: "UPDATE AVAILABLE", current_version: "v2.8.6", latest_version: "v2.11.0" });
     equal(state.firmwareInstallTargetVersion, "", "actual version confirms a downgrade despite a newer release");
     equal(state.firmwareInstallStatus, "Firmware v2.8.6 installed.", "confirmed result is visible");
+    state.firmwareInstallTargetVersion = "v2.11.0";
+    updates.startInstallRefresh();
+    updates.setInfo({ state: "INSTALLING", current_version: "v2.11.0", latest_version: "v2.11.0" });
+    equal(state.firmwareUpdateState, "", "a confirmed version supersedes stale installing status");
+    equal(state.firmwareInstallTargetVersion, "", "a stale installing status cannot start confirmation again");
     // A last response arriving after the nominal deadline can still confirm success.
     version.set("v2.11.0");
     state.firmwareInstallError = "Previous failure";
@@ -165,6 +170,7 @@ export async function runFirmwareUpdateTests() {
     });
     equal(state.firmwareInstallTargetVersion, "v2.8.6", "pausing transfer retains the selected target before metadata arrives");
     equal(state.firmwareInstallTransferPending, true, "metadata fetch belongs to the transfer phase");
+    equal(status.innerHTML, "Preparing firmware download…", "preparation is visible immediately");
     updates.setInfo({ state: "NO UPDATE", current_version: "v2.11.0" });
     equal(state.firmwareUpdateState, "INSTALLING", "routine status cannot cancel pending metadata");
     finishMetadata();
@@ -172,9 +178,11 @@ export async function runFirmwareUpdateTests() {
     updates.setInfo({ state: "NO UPDATE", current_version: "v2.11.0" });
     equal(state.firmwareUpdateState, "INSTALLING", "cached status keeps delayed downloads busy");
     equal(state.firmwareInstallTransferPending, true, "transfer phase remains distinct from confirmation");
+    equal(status.innerHTML, "Downloading firmware…", "a slow download has its own status");
     finishDownload({ kind: "success", value: { ok: true, blob: async () => new Blob(["firmware"]) } });
     for (let i = 0; i < 10 && !finishUpload; i++) await Promise.resolve();
     equal(typeof finishUpload, "function", "firmware download proceeds to the device upload");
+    equal(status.innerHTML, "Sending firmware to the display. Keep this page open.", "upload explains the browser is still needed");
     now += 179000;
     equal(pollsScheduled, pollsBeforeTransfer, "transfer does not start confirmation polling");
     equal(state.firmwareInstallError.includes("could not be confirmed"), false, "long transfer cannot time out confirmation");
@@ -182,6 +190,7 @@ export async function runFirmwareUpdateTests() {
     equal(state.firmwareUpdateState, "INSTALLING", "cached status keeps delayed uploads busy");
     finishUpload({ kind: "success", value: { ok: true, text: async () => "Update Successful!" } });
     await installing;
+    equal(status.innerHTML, "Firmware sent. Waiting for the display to restart and reconnect…", "transfer completion does not claim installation");
     equal(pollsScheduled, pollsBeforeTransfer + 2, "confirmation and reconnect timers start when upload completes");
     now += 2000;
     refreshVersion = async () => {};
