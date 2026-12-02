@@ -51,7 +51,7 @@ See [Screen grid](/features/home) for moving and resizing cards.
 
 Choose **Companion → Window Management → Window Action** for one tile.
 Choose **Window Management** under **Grouped pages** to add an editable
-subpage with controls for the paired Mac or Windows PC.
+**Window** subpage with controls for the paired Mac or Windows PC.
 The tiles act on the active window on the paired computer. Use matching
 Companion and display firmware versions.
 

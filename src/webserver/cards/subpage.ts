@@ -349,13 +349,13 @@ export function registerSubpageCardTypes(
     registry.register("companion_obs_transitions", obsSubpageDefinition("obs_transitions"));
     registry.register("companion_obs_audio", obsSubpageDefinition("obs_audio"));
     registry.register("companion_obs_scenes", obsSubpageDefinition("obs_scenes"));
-    function presetSubpageDefinition(kind: string, label: string, icon: string) {
+    function presetSubpageDefinition(kind: string, label: string, icon: string, cardLabel = label) {
         return {
             ...registeredSubpageDefinition,
             pickerKey: null,
             label,
             onSelect: function (b: { label: string; icon: string; options: string }) {
-                b.label = label;
+                b.label = cardLabel;
                 b.icon = icon;
                 b.options = setConfigOptionValue(b.options, SUBPAGE_CONNECTOR_OPTION, "mac_companion");
                 b.options = setConfigOptionValue(b.options, SUBPAGE_KIND_OPTION, kind);
@@ -363,8 +363,8 @@ export function registerSubpageCardTypes(
         };
     }
     registry.register("companion_obs_studio_control", presetSubpageDefinition(STUDIO_CONTROL_PAGE, "Studio Control", "Movie"));
-    registry.register("companion_window_subpage", presetSubpageDefinition(WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open"));
-    registry.register("companion_mac_window_subpage", presetSubpageDefinition(MAC_WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open"));
+    registry.register("companion_window_subpage", presetSubpageDefinition(WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open", "Window"));
+    registry.register("companion_mac_window_subpage", presetSubpageDefinition(MAC_WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open", "Window"));
     registry.register("companion_apple_shortcuts", {
         label: "Apple Shortcuts",
         pickerLabel: "Create a list of shortcuts",

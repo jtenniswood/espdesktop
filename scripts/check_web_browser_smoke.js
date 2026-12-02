@@ -7954,7 +7954,9 @@ async function assertWindowManagementCard(browser) {
         "window.top", "window.fullscreen", "window.left", "window.fill",
         "window.right", "window.hide", "window.bottom", "window.restore",
       ]);
-      await page.locator(`.sp-main [data-slot="${savedPage.key}"] .sp-subpage-badge`).click();
+      const folder = page.locator(`.sp-main [data-slot="${savedPage.key}"]`);
+      await folder.getByText("Window", { exact: true }).waitFor();
+      await folder.locator(".sp-subpage-badge").click();
       const labels = platform === "windows" ? [[4, "Maximise"]] :
         [[2, "Toggle Full Screen"], [4, "Fill Desktop"], [6, "Hide App"]];
       for (const [position, label] of [...labels, [8, "Return to Previous Size"]]) {
