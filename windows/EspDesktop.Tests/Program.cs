@@ -2,6 +2,7 @@ using EspDesktop.Tests;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.WebSockets;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -224,6 +225,14 @@ builder.WebHost.ConfigureKestrel(k =>
 await using var server = builder.Build();
 server.UseWebSockets();
 var pairingPromptState = "paired";
+var usbPromptRequests = 0;
+server.MapPost("/companion/usb-pairing", (HttpContext context) =>
+{
+    Check(context.Request.IsHttps && (context.Request.ContentLength ?? 0) == 0,
+        "USB pairing requests use TLS and an empty POST");
+    Interlocked.Increment(ref usbPromptRequests);
+    return Results.Json(new { available = true, active = false, paired = true, code_length = 4 });
+});
 server.MapGet("/companion/pairing", IResult (HttpContext context) =>
 {
     Check(context.Request.Query["show_on_display"] == "1", "request the pairing prompt on the touchscreen");
@@ -497,6 +506,29 @@ async Task VerifyPairingPrompts()
     pairingPromptState = "unavailable";
     Check(await DisplayPairingPrompt.Request(web, lifetime.Token) == PairingPrompt.Unavailable,
         "an unavailable pairing endpoint falls back to manual setup");
+
+    async ValueTask<Stream> ConnectUsbFixture(string port, CancellationToken token)
+    {
+        Check(port == "COM12", "request the prompt on the selected USB port");
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            await socket.ConnectAsync(IPAddress.Loopback, new Uri(address).Port, token);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    Check(await DisplayPairingPrompt.RequestUsb("COM12", pairing.Fingerprint, ConnectUsbFixture, lifetime.Token) ==
+        new PairingPrompt(PairingPromptKind.Reset, PairingPrompt.ShortLength) && usbPromptRequests == 1,
+        "Windows USB re-pair requests the touchscreen reset prompt");
+    Check(await DisplayPairingPrompt.RequestUsb("COM12", new string('0', 64), ConnectUsbFixture, lifetime.Token) ==
+        PairingPrompt.Unavailable && usbPromptRequests == 1,
+        "a different USB display cannot receive the saved display's reset prompt");
 
     for (var sequence = 11u; sequence <= 13; sequence++)
     {

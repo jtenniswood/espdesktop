@@ -36,7 +36,7 @@ internal sealed class SettingsWindow : Window
     private CancellationTokenSource? obsCancellation;
     private Task? obsTask;
     private readonly Func<CancellationToken, Task<DiscoveredDisplay[]>> discover;
-    private readonly Func<Uri, CancellationToken, Task<PairingPrompt>> requestPairingPrompt;
+    private readonly Func<DisplayEndpoint, string?, CancellationToken, Task<PairingPrompt>> requestPairingPrompt;
     private readonly Func<string, string, CancellationToken, IReadOnlySet<string>, string?, Task<Pairing>> pairDisplay;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer discoveryTimer = new() { Interval = TimeSpan.FromSeconds(8) };
@@ -110,7 +110,7 @@ internal sealed class SettingsWindow : Window
     public event Action<Version>? UpdateAvailable;
 
     public SettingsWindow(bool smoke, Func<CancellationToken, Task<DiscoveredDisplay[]>>? discover = null, LocalStore? store = null,
-        Func<Uri, CancellationToken, Task<PairingPrompt>>? requestPairingPrompt = null,
+        Func<DisplayEndpoint, string?, CancellationToken, Task<PairingPrompt>>? requestPairingPrompt = null,
         Func<string, string, CancellationToken, IReadOnlySet<string>, string?, Task<Pairing>>? pairDisplay = null)
     {
         this.smoke = smoke;
@@ -970,8 +970,9 @@ internal sealed class SettingsWindow : Window
 
             var entry = SetupPage(step, "Enter pairing code", prompt.Kind switch
             {
-                PairingPromptKind.Reset => "Confirm Reset pairing on the touchscreen, then enter the new code. If the prompt is missing, open Settings → Paired on the display.",
+                PairingPromptKind.Reset => "Confirm Reset pairing on the touchscreen, then enter the new code. If the prompt is missing, unlock the display and select Show on display, or open Settings → Paired on the touchscreen.",
                 PairingPromptKind.Code => "Enter the code shown on your display.",
+                _ when repairingDisplay is not null => "If the display is locked, unlock it and select Show on display. You can also open Settings → Paired or Unpaired on the touchscreen.",
                 _ when endpoint.UsbPort is not null => "On the touchscreen, tap Pair on the Setup screen or open Settings → Paired or Unpaired.",
                 _ => "Open pairing from the display’s Settings or use the pairing webpage to show the code."
             });
@@ -994,6 +995,8 @@ internal sealed class SettingsWindow : Window
             }, !busy);
             SetupActions(entry, busy ? "Pairing…" : repairingDisplay is null ? "Connect" : "Re-pair",
                 async () => await Pair(), back, HorizontalAlignment.Center);
+            if (repairingDisplay is not null)
+                entry.Children.Add(SetupLink("Show on display", async () => await RequestPairingCode(endpoint), !busy));
             if (endpoint.PairingPage is not null)
                 entry.Children.Add(SetupLink("Open pairing webpage", () => OpenPanel(target, pairingPage: true), !busy));
             if (code.CanChangeLength)
@@ -1207,16 +1210,19 @@ internal sealed class SettingsWindow : Window
     {
         pairingAddress = target;
         pairingName = displayName;
-        if (endpoint.Settings is { } settings)
-        {
-            busy = true;
-            RenderSetupStep();
-            try { pairingPrompt = await requestPairingPrompt(settings, lifetime.Token); }
-            catch (OperationCanceledException) when (quitting) { return; }
-            finally { busy = false; }
-            if (quitting) return;
-        }
-        else pairingPrompt = PairingPrompt.Unavailable;
+        await RequestPairingCode(endpoint);
+    }
+
+    private async Task RequestPairingCode(DisplayEndpoint endpoint)
+    {
+        if (busy || quitting) return;
+        pairingPrompt = null;
+        busy = true;
+        RenderSetupStep();
+        try { pairingPrompt = await requestPairingPrompt(endpoint, repairingDisplay?.Pairing.Fingerprint, lifetime.Token); }
+        catch (OperationCanceledException) when (quitting) { return; }
+        finally { busy = false; }
+        if (quitting) return;
         code.Reset(pairingPrompt?.CodeLength);
         Status("");
         Render();
