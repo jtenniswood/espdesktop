@@ -168,6 +168,7 @@ struct CompanionRuntimeSnapshot {
   bool application_highlight_known{false};
   std::string application_highlight_id;
   bool no_input_device{false};
+  bool windows_shortcuts{false};
 };
 
 inline std::string companion_network_address(const CompanionRuntimeSnapshot &snapshot,
@@ -358,7 +359,7 @@ class CompanionRuntimeService {
     return {actions_, values_, focused_action_id_, focused_action_ids_, keyboard_actions_supported_,
             connected_, system_metrics_, url_focus_targets_,
             url_focus_targets_generation_, application_highlight_known_, application_highlight_id_,
-            no_input_device_};
+            no_input_device_, windows_shortcuts_};
   }
 
   std::string highlighted_application() const {
@@ -423,7 +424,9 @@ class CompanionRuntimeService {
 
   void set_windows_shortcuts(bool windows) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (windows_shortcuts_ == windows) return;
     windows_shortcuts_ = windows;
+    request_refresh_();
   }
 
   bool windows_shortcuts() const {

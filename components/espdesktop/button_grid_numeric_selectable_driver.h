@@ -37,13 +37,11 @@ inline void numeric_selectable_driver_track_slider_cleanup(BtnSlot &slot) {
 }
 inline bool numeric_selectable_driver_setup_visual(
     BtnSlot &slot, const ParsedCfg &config, const Context &context,
-    const CardPalette &palette, const DisplayProfile &display) {
+    const CardPalette &palette, const DisplayProfile &) {
   if (!numeric_selectable_driver_matches(context, config)) return false;
   if (numeric_selectable_cough_card(config) || companion_mute_control_valid(config.entity)) {
     setup_toggle_visual(slot, config);
     remove_button_state_transitions(slot.btn);
-    if (config.entity == "media.input_mute" && card_hold_action(config) == "end_call")
-      mic_hold_fonts() = {display_switch_confirmation_message_font(display), display.fonts.icon};
   } else {
     setup_slider_visual(slot, config, palette.on_val,
       !companion_obs_meter_control(config.entity));
@@ -164,33 +162,9 @@ inline bool numeric_selectable_driver_bind_subpage(
   struct MuteCardTarget {
     std::string control;
     std::string computer;
-    lv_obj_t *button = nullptr;
-    bool held = false;
   };
-  const bool hold_end_call = config.entity == "media.input_mute" &&
-      card_hold_action(config) == "end_call";
   auto *entity = grid_delete_with_owner(slot.btn,
-    new MuteCardTarget{config.entity, companion_card_computer(config), slot.btn});
-  if (hold_end_call) {
-    // Tap keeps the mute toggle on release. A hold opens the end-call
-    // confirmation instead of toggling.
-    lv_obj_add_event_cb(slot.btn, [](lv_event_t *event) {
-      auto *value = static_cast<MuteCardTarget *>(lv_event_get_user_data(event));
-      if (value) value->held = false;
-    }, LV_EVENT_PRESSED, entity);
-    lv_obj_add_event_cb(slot.btn, [](lv_event_t *event) {
-      auto *value = static_cast<MuteCardTarget *>(lv_event_get_user_data(event));
-      if (!value) return;
-      value->held = true;
-      card_hold_end_call(value->button, value->computer);
-    }, LV_EVENT_LONG_PRESSED, entity);
-    lv_obj_add_event_cb(slot.btn, [](lv_event_t *event) {
-      auto *value = static_cast<MuteCardTarget *>(lv_event_get_user_data(event));
-      if (!value || value->held || companion_computer_locked(value->computer)) return;
-      companion_toggle_mute(value->control, value->computer);
-    }, LV_EVENT_SHORT_CLICKED, entity);
-    return true;
-  }
+    new MuteCardTarget{config.entity, companion_card_computer(config)});
   // Toggle on release, like the main grid. Acting on touch-down consumed the
   // pointer, so a page swipe that started on the card could not page and the
   // card highlighted before its action ran.

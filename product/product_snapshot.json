@@ -10,7 +10,7 @@
   },
   "summary": {
     "deviceProfiles": 10,
-    "cardTypes": 41,
+    "cardTypes": 42,
     "entityNames": 90,
     "icons": 363,
     "structuralIcons": 42,
@@ -2140,6 +2140,18 @@
             "numericControl": false,
             "modal": false,
             "runtimeAllocation": false,
+            "subpage": true
+          }
+        },
+        "companion_end_call": {
+          "driver": "companion",
+          "capabilities": {
+            "informationOnly": false,
+            "subscriptions": false,
+            "actions": true,
+            "numericControl": false,
+            "modal": true,
+            "runtimeAllocation": true,
             "subpage": true
           }
         },
@@ -4750,6 +4762,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -4780,11 +4802,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "",
@@ -4803,6 +4827,16 @@
         "pickerLabel": "Sound",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -4838,11 +4872,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "media.output_volume",
@@ -4861,6 +4897,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -4891,11 +4937,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "",
@@ -4914,6 +4962,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -4950,11 +5008,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "media.input_volume",
@@ -4973,6 +5033,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -5008,11 +5078,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "media.output_mute",
@@ -5031,6 +5103,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -5068,11 +5150,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "media.input_mute",
@@ -5091,6 +5175,16 @@
         "pickerKey": "companion_output_volume",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -5125,11 +5219,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "",
@@ -5147,6 +5243,16 @@
         "label": "OBS Input Cough",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -5184,11 +5290,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "",
@@ -5207,6 +5315,16 @@
         "pickerLabel": "Lock Machine",
         "allowInSubpage": true,
         "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          }
+        ],
         "normalization": {
           "fields": {
             "entity": {
@@ -5239,11 +5357,13 @@
               "policy": "clear"
             },
             "options": {
-              "policy": "clear"
+              "policy": "keep"
             }
           },
           "unknownOptions": "drop",
-          "canonicalOptionOrder": []
+          "canonicalOptionOrder": [
+            "computer"
+          ]
         },
         "default": {
           "entity": "shortcut.command+control+q",
@@ -5257,6 +5377,80 @@
           "options": ""
         }
       },
+      "companion_end_call": {
+        "label": "End Call",
+        "pickerLabel": "End Teams Call",
+        "allowInSubpage": true,
+        "domains": [],
+        "options": [
+          {
+            "name": "computer",
+            "label": "Paired computer",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          },
+          {
+            "name": "confirm_on",
+            "label": "Confirmation Required",
+            "kind": "flag",
+            "omitDefault": true
+          }
+        ],
+        "normalization": {
+          "fields": {
+            "entity": {
+              "policy": "default",
+              "value": "teams.call.end"
+            },
+            "label": {
+              "policy": "default_if_empty",
+              "value": "End Call"
+            },
+            "icon": {
+              "policy": "default_if_empty",
+              "value": "Stop Circle"
+            },
+            "icon_on": {
+              "policy": "default",
+              "value": "Auto"
+            },
+            "sensor": {
+              "policy": "clear"
+            },
+            "unit": {
+              "policy": "clear"
+            },
+            "type": {
+              "policy": "default",
+              "value": "companion_end_call"
+            },
+            "precision": {
+              "policy": "clear"
+            },
+            "options": {
+              "policy": "keep"
+            }
+          },
+          "unknownOptions": "drop",
+          "canonicalOptionOrder": [
+            "computer",
+            "confirm_on"
+          ]
+        },
+        "default": {
+          "entity": "teams.call.end",
+          "label": "End Call",
+          "icon": "Stop Circle",
+          "icon_on": "Auto",
+          "sensor": "",
+          "unit": "",
+          "type": "companion_end_call",
+          "precision": "",
+          "options": ""
+        }
+      },
       "companion": {
         "label": "Companion",
         "allowInSubpage": true,
@@ -5265,6 +5459,14 @@
           {
             "name": "generated_card_exclusions",
             "label": "Customized automatic cards",
+            "kind": "text",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
+          },
+          {
+            "name": "computer",
+            "label": "Paired computer",
             "kind": "text",
             "omitDefault": true,
             "hidden": true,
@@ -5414,6 +5616,7 @@
           },
           "unknownOptions": "drop",
           "canonicalOptionOrder": [
+            "computer",
             "custom_icon",
             "app_shortcuts",
             "url_open_behavior",
@@ -6100,6 +6303,7 @@
       "push": "P",
       "companion": "CP",
       "companion_mac_lock": "ML",
+      "companion_end_call": "EC",
       "companion_app_volume": "AV",
       "companion_output_volume": "OV",
       "companion_input_volume": "IV",
@@ -6114,6 +6318,7 @@
       "stable": [
         "companion",
         "companion_mac_lock",
+        "companion_end_call",
         "companion_app_volume",
         "companion_output_volume",
         "companion_input_volume",

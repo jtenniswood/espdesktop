@@ -10,7 +10,7 @@
 // =============================================================================
 
 constexpr int CARD_CONTRACT_VERSION = 1;
-inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage"; }
+inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_end_call" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage"; }
 inline bool card_contract_type_retired(const std::string &type) { return type == "companion_window" || type == "sensor" || type == "local_sensor" || type == "text_sensor" || type == "internal" || type == "wifi_qr" || type == "wifi_qr_card" || type == "screen_lock" || type == "screensaver" || type == "action" || type == "local" || type == "option_select" || type == "calendar" || type == "clock" || type == "timezone" || type == "webhook" || type == "companion_webapp" || type == "companion_audio" || type == "S" || type == "LS" || type == "I" || type == "SL" || type == "SS" || type == "A" || type == "U" || type == "WH"; }
 namespace espdesktop::card_runtime {
 
@@ -43,6 +43,7 @@ enum class CardTypeId : uint8_t {
   PUSH,
   COMPANION,
   COMPANION_MAC_LOCK,
+  COMPANION_END_CALL,
   COMPANION_APP_VOLUME,
   COMPANION_INPUT_DEVICE,
   COMPANION_INPUT_VOLUME,
@@ -148,6 +149,7 @@ inline CardTypeId card_type_id(const std::string &type) {
   if (type == "push") return CardTypeId::PUSH;
   if (type == "companion") return CardTypeId::COMPANION;
   if (type == "companion_mac_lock") return CardTypeId::COMPANION_MAC_LOCK;
+  if (type == "companion_end_call") return CardTypeId::COMPANION_END_CALL;
   if (type == "companion_app_volume") return CardTypeId::COMPANION_APP_VOLUME;
   if (type == "companion_input_device") return CardTypeId::COMPANION_INPUT_DEVICE;
   if (type == "companion_input_volume") return CardTypeId::COMPANION_INPUT_VOLUME;
@@ -194,6 +196,7 @@ inline CardRuntimeSpec card_runtime_spec(CardTypeId type) {
     case CardTypeId::PUSH: return {type, CardDriverId::PUSH, static_cast<uint16_t>(CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
     case CardTypeId::COMPANION: return {type, CardDriverId::COMPANION, static_cast<uint16_t>(CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
     case CardTypeId::COMPANION_MAC_LOCK: return {type, CardDriverId::COMPANION, static_cast<uint16_t>(CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
+    case CardTypeId::COMPANION_END_CALL: return {type, CardDriverId::COMPANION, static_cast<uint16_t>(CAPABILITY_ACTIONS | CAPABILITY_MODAL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::COMPANION_APP_VOLUME: return {type, CardDriverId::NUMERIC, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_NUMERIC_CONTROL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::COMPANION_INPUT_DEVICE: return {type, CardDriverId::NUMERIC, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_NUMERIC_CONTROL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::COMPANION_INPUT_VOLUME: return {type, CardDriverId::NUMERIC, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_NUMERIC_CONTROL | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
@@ -313,7 +316,6 @@ constexpr const char *CARD_CONTRACT_OPTION_NAME_FINDER_OPEN_OVERRIDE = "finder_o
 constexpr const char *CARD_CONTRACT_OPTION_NAME_GARAGE_MODE = "garage_mode";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_GATE_MODE = "gate_mode";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_GENERATED_CARD_EXCLUSIONS = "generated_card_exclusions";
-constexpr const char *CARD_CONTRACT_OPTION_NAME_HOLD_ACTION = "hold_action";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_ICON_DISPLAY = "icon_display";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_IMAGE_ICON = "image_icon";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_IMAGE_LABEL = "image_label";
@@ -588,6 +590,7 @@ inline const char *card_contract_card_label(const std::string &type) {
   if (type == "companion_cough") return "Cough";
   if (type == "companion_obs_cough") return "OBS Input Cough";
   if (type == "companion_mac_lock") return "Lock Machine";
+  if (type == "companion_end_call") return "End Call";
   if (type == "companion") return "Companion";
   if (type == "slider") return "Legacy Slider";
   if (type == "subpage") return "Subpage";
@@ -633,6 +636,7 @@ inline bool card_contract_allow_in_subpage(const std::string &type) {
   if (type == "companion_cough") return true;
   if (type == "companion_obs_cough") return true;
   if (type == "companion_mac_lock") return true;
+  if (type == "companion_end_call") return true;
   if (type == "companion") return true;
   if (type == "slider") return true;
   if (type == "subpage") return true;
@@ -678,6 +682,7 @@ inline const char *card_contract_default_icon_name(const std::string &type) {
   if (type == "companion_cough") return "Microphone";
   if (type == "companion_obs_cough") return "Microphone";
   if (type == "companion_mac_lock") return "Lock";
+  if (type == "companion_end_call") return "Stop Circle";
   if (type == "companion") return "Monitor";
   if (type == "slider") return "Auto";
   if (type == "subpage") return "Auto";
@@ -723,6 +728,7 @@ inline const char *card_contract_default_icon_on_name(const std::string &type) {
   if (type == "companion_cough") return "Auto";
   if (type == "companion_obs_cough") return "Auto";
   if (type == "companion_mac_lock") return "Auto";
+  if (type == "companion_end_call") return "Auto";
   if (type == "companion") return "Auto";
   if (type == "slider") return "Auto";
   if (type == "subpage") return "Auto";
@@ -797,6 +803,7 @@ inline std::string_view card_contract_subpage_code_view(std::string_view type) {
   if (type == "push") return "P";
   if (type == "companion") return "CP";
   if (type == "companion_mac_lock") return "ML";
+  if (type == "companion_end_call") return "EC";
   if (type == "companion_app_volume") return "AV";
   if (type == "companion_output_volume") return "OV";
   if (type == "companion_input_volume") return "IV";
@@ -843,6 +850,7 @@ inline const char *card_contract_subpage_type_code(const std::string &type) {
   if (type == "push") return "P";
   if (type == "companion") return "CP";
   if (type == "companion_mac_lock") return "ML";
+  if (type == "companion_end_call") return "EC";
   if (type == "companion_app_volume") return "AV";
   if (type == "companion_output_volume") return "OV";
   if (type == "companion_input_volume") return "IV";
@@ -889,6 +897,7 @@ inline std::string_view card_contract_subpage_type_view(const std::string_view &
   if (code == "P") return "push";
   if (code == "CP") return "companion";
   if (code == "ML") return "companion_mac_lock";
+  if (code == "EC") return "companion_end_call";
   if (code == "AV") return "companion_app_volume";
   if (code == "OV") return "companion_output_volume";
   if (code == "IV") return "companion_input_volume";
@@ -935,6 +944,7 @@ inline std::string card_contract_subpage_type_from_code(const std::string &code)
   if (code == "P") return "push";
   if (code == "CP") return "companion";
   if (code == "ML") return "companion_mac_lock";
+  if (code == "EC") return "companion_end_call";
   if (code == "AV") return "companion_app_volume";
   if (code == "OV") return "companion_output_volume";
   if (code == "IV") return "companion_input_volume";

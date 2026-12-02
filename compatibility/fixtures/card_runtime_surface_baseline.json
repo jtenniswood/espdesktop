@@ -2083,6 +2083,69 @@
       }
     },
     {
+      "name": "companion_end_call: tap",
+      "sourceKind": "contract",
+      "sourceType": "companion_end_call",
+      "mode": "tap",
+      "canonicalType": "companion_end_call",
+      "web": {
+        "registration": "companion_end_call",
+        "picker": {
+          "main": false,
+          "subpage": false,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "c323f53280bc466a"
+        }
+      },
+      "firmware": {
+        "family": "COMPANION"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "companion_end_call: confirmation",
+      "sourceKind": "contract",
+      "sourceType": "companion_end_call",
+      "mode": "confirmation",
+      "canonicalType": "companion_end_call",
+      "web": {
+        "registration": "companion_end_call",
+        "picker": {
+          "main": false,
+          "subpage": false,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "c323f53280bc466a"
+        }
+      },
+      "firmware": {
+        "family": "COMPANION"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "modal"
+        ],
+        "modalOwner": "confirmation"
+      }
+    },
+    {
       "name": "companion_output_volume: default_device",
       "sourceKind": "contract",
       "sourceType": "companion_output_volume",

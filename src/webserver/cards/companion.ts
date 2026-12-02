@@ -2525,18 +2525,6 @@ export function registerCompanionCardTypes(
             onSelect: (card) => Object.assign(card, defaults),
             renderSettings: (panel, card, _slot, helpers) => {
                 renderCompanionComputerField(panel, card, helpers);
-                if (type === "companion_input_mute") {
-                    helpers.renderCardOptionToggle(panel, card, helpers, {
-                        label: "Hold to end Teams call",
-                        idSuffix: "hold-end-call",
-                        checked: configOptionValue(card.options, "hold_action") === "end_call",
-                        onChange: (_: unknown, __: unknown, checked: boolean) => {
-                            card.options = setConfigOptionValue(card.options, "hold_action",
-                                checked ? "end_call" : "");
-                            helpers.saveField("options", card.options);
-                        },
-                    });
-                }
                 helpers.renderCardIconPicker(panel, card, helpers, metadata.icon);
             },
             renderPreview: (card, helpers) => cardBadgePreview(card, helpers, {
@@ -2553,6 +2541,37 @@ export function registerCompanionCardTypes(
     registry.register("companion_input_volume", deviceAudioCard("companion_input_volume", true));
     registry.register("companion_output_mute", deviceAudioCard("companion_output_mute", false));
     registry.register("companion_input_mute", deviceAudioCard("companion_input_mute", false));
+
+    const endCallType = "companion_end_call";
+    const endCallDefaults = cardContractDefaultConfig(endCallType);
+    const endCallIcon = { fallback: endCallDefaults.icon };
+    registry.register("companion_end_call", {
+        label: endCallDefaults.label,
+        pickerLabel: cardContractCard(endCallType)?.pickerLabel || endCallDefaults.label,
+        cardMetadata: { icon: endCallIcon },
+        allowInSubpage: cardContractAllowInSubpage(endCallType),
+        isAvailable: () => supported,
+        labelPlaceholder: endCallDefaults.label,
+        defaultConfig: () => endCallDefaults,
+        onSelect: (card) => Object.assign(card, endCallDefaults),
+        renderSettings: (panel, card, _slot, helpers) => {
+            renderCompanionComputerField(panel, card, helpers);
+            helpers.renderCardIconPicker(panel, card, helpers, endCallIcon);
+            helpers.renderCardOptionToggle(panel, card, helpers, {
+                label: "Confirmation Required",
+                idSuffix: "end-call-confirmation",
+                checked: configOptionEnabled(card.options, "confirm_on"),
+                onChange: (_: unknown, __: unknown, checked: boolean) => {
+                    card.options = setConfigOption(card.options, "confirm_on", checked);
+                    helpers.saveField("options", card.options);
+                },
+            });
+        },
+        renderPreview: (card, helpers) => cardBadgePreview(card, helpers, {
+            label: card.label || endCallDefaults.label,
+            iconFallback: endCallDefaults.icon,
+        }),
+    });
 
     const macLockDefaults = cardContractDefaultConfig("companion_mac_lock");
     const macLockMetadata = {

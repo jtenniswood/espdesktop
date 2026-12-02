@@ -865,9 +865,16 @@ inline const CompanionAction *companion_published_action(const CompanionRuntimeS
   return item == snapshot.actions.end() ? nullptr : &*item;
 }
 
+inline constexpr char COMPANION_END_CALL_ID[] = "teams.call.end";
+
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
+  if (action_id == COMPANION_END_CALL_ID) {
+    return snapshot.windows_shortcuts &&
+        std::any_of(snapshot.values.begin(), snapshot.values.end(),
+            [](const CompanionValue &value) { return value.id == "media.input_mute"; });
+  }
   if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
   // An older Companion may still advertise retired window identifiers.
   if (action_id.rfind("window.", 0) == 0) return false;
@@ -1860,16 +1867,11 @@ inline bool invoke_companion_action(const std::string &action_id,
   return runtime.action_sender(action_id, request_id, folder_open_behavior, {});
 }
 
-// Firmware-owned action outside the user-facing catalogue. The Windows
-// Companion validates the id and only ends a call when Teams is its mic source.
-inline bool companion_end_active_call(const std::string &computer_id = "") {
-  auto *found = companion_runtime_for_command(computer_id);
-  if (!found) return false;
-  auto &runtime = *found;
-  if (!runtime.connected() || !runtime.action_sender) return false;
-  if (!computer_id.empty()) companion_set_active_computer(computer_id);
+// The Windows Companion also checks that Teams is its microphone source.
+inline bool companion_end_active_call(const std::string &computer_id) {
+  if (companion_computer_locked(computer_id)) return false;
   const auto request = "endcall-" + std::to_string(companion_next_request_number());
-  return runtime.action_sender("teams.call.end", request, "new_window", {});
+  return invoke_companion_action(COMPANION_END_CALL_ID, request, "new_window", computer_id);
 }
 
 inline std::string companion_shortcut_preset_app(const std::string &preset) {

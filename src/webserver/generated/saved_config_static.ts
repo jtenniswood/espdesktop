@@ -48,6 +48,22 @@ export function normalizeSavedConfigStatic(config: CardConfig): boolean {
     config.options = normalizedOptions.join(",");
     return true;
   }
+  if (config.type === "companion_end_call") {
+    config.entity = "teams.call.end";
+    if (!config.label) config.label = "End Call";
+    if (!config.icon) config.icon = "Stop Circle";
+    config.icon_on = "Auto";
+    config.sensor = "";
+    config.unit = "";
+    config.type = "companion_end_call";
+    config.precision = "";
+    const savedOptions = String(config.options || "").split(",");
+    const normalizedOptions: string[] = [];
+    { const token = savedOptions.find(part => part.startsWith("computer=")); if (token) normalizedOptions.push(token); }
+    if (configOptionEnabled(config.options, "confirm_on")) normalizedOptions.push("confirm_on");
+    config.options = normalizedOptions.join(",");
+    return true;
+  }
   if (config.type === "companion_output_volume") {
     config.entity = "media.output_volume";
     if (config.label === "") config.label = "Volume";
@@ -112,7 +128,6 @@ export function normalizeSavedConfigStatic(config: CardConfig): boolean {
     const savedOptions = String(config.options || "").split(",");
     const normalizedOptions: string[] = [];
     { const token = savedOptions.find(part => part.startsWith("computer=")); if (token) normalizedOptions.push(token); }
-    { const token = savedOptions.find(part => part.startsWith("hold_action=")); if (token) normalizedOptions.push(token); }
     config.options = normalizedOptions.join(",");
     return true;
   }

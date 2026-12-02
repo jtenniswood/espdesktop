@@ -32,15 +32,10 @@ struct CardPalette { uint32_t on_val = 0x64AD54; };
 struct DisplayProfile { struct { const void *icon = nullptr; } fonts; };
 const void *display_small_text_font(const DisplayProfile &) { return nullptr; }
 const void *display_switch_confirmation_message_font(const DisplayProfile &) { return nullptr; }
-std::string card_hold_action(const ParsedCfg &) { return ""; }
 bool companion_computer_locked(const std::string &) { return false; }
-struct MicHoldFonts { const void *message = nullptr; const void *icon = nullptr; };
-MicHoldFonts &mic_hold_fonts() { static MicHoldFonts fonts; return fonts; }
 void companion_setup_mic_mute_detail(lv_obj_t *, const void *) {}
 struct ModalTarget {};
 constexpr int LV_EVENT_DELETE = 1;
-constexpr int LV_EVENT_PRESSED = 2;
-constexpr int LV_EVENT_LONG_PRESSED = 3;
 constexpr int LV_EVENT_SHORT_CLICKED = 4;
 void *lv_obj_get_user_data(lv_obj_t *obj) { return obj->data; }
 void *lv_event_get_user_data(lv_event_t *event) { return event->data; }
@@ -93,7 +88,6 @@ std::vector<void *> allocations;
 void bind_immediate_button_action(lv_obj_t *, void(*cb)(lv_event_t *), void *p) { allocations.push_back(p); callbacks.push_back([=] { lv_event_t e{p}; cb(&e); }); }
 namespace espdesktop::cards {
 void sensor_driver_register_local_value(BtnSlot &, const ParsedCfg &) { ++local_bindings; }
-bool card_hold_end_call(lv_obj_t *, const std::string &) { return false; }
 }
 '''
 parser = (firmware/'button_grid_config_parser.h').read_text()

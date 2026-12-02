@@ -33,8 +33,8 @@ inline bool touch_actions_consumed() {
   return esphome::millis() < touch_action_guard_until();
 }
 
-// Track each pointer's touch-down point so a hold action can tell a stationary
-// hold from a swipe that happens to start on the same card.
+// Track each pointer's touch-down point so an action can distinguish a tap
+// from a swipe that starts on the same card.
 struct TouchPressTrack {
   lv_indev_t *device = nullptr;
   lv_point_t point{};

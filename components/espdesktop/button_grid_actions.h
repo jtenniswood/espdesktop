@@ -101,21 +101,12 @@ inline void handle_button_press(const std::string &cfg, int slot_num,
   handle_button_click(cfg, slot_num, btn_obj);
 }
 
-namespace espdesktop::cards {
-inline bool card_hold_action_end_call(const ParsedCfg &config, lv_obj_t *button);
-}
-
-// A configured hold action runs instead of the normal tap. Cards without one
-// keep the tap for release, even after LVGL's long-press threshold.
+// Keep the tap for release, even after LVGL's long-press threshold.
 inline void handle_button_hold(const std::string &cfg, int slot_num,
                                lv_obj_t *btn_obj) {
   if (slot_num <= 0 || slot_num > MAX_GRID_SLOTS || touch_actions_consumed()) return;
   const ParsedCfg p = grid_layout_card_config(slot_num, cfg);
   if (card_action_locked(p)) return;
-  if (card_hold_action(p) == "end_call") {
-    espdesktop::cards::card_hold_action_end_call(p, btn_obj);
-    return;
-  }
   // These cards already ran their touch-down action or own their own release.
   if (obs_action_keeps_touch(p) || p.type == "companion_cough" ||
       p.type == "companion_obs_cough") return;
@@ -128,7 +119,6 @@ namespace espdesktop::cards {
 inline bool basic_action_driver_handle_main_click(
     const Context &context, const ParsedCfg &config,
     int slot_number, lv_obj_t *button);
-inline bool card_hold_action_end_call(const ParsedCfg &config, lv_obj_t *button);
 inline bool numeric_selectable_driver_handle_main_click(
     const Context &context, const ParsedCfg &config, lv_obj_t *button);
 inline bool navigation_driver_handle_main_click(

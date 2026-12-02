@@ -990,6 +990,36 @@
     }
   },
   {
+    "name": "companion_end_call: tap",
+    "input": "~teams.call.end,End%20Call,Stop%20Circle,Auto,,,companion_end_call,,",
+    "expected": {
+      "entity": "teams.call.end",
+      "label": "End Call",
+      "icon": "Stop Circle",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion_end_call",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
+    "name": "companion_end_call: confirmation",
+    "input": "~teams.call.end,End%20Call,Stop%20Circle,Auto,,,companion_end_call,,computer%3D0011223344556677%2Cconfirm_on",
+    "expected": {
+      "entity": "teams.call.end",
+      "label": "End Call",
+      "icon": "Stop Circle",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion_end_call",
+      "precision": "",
+      "options": "computer=0011223344556677,confirm_on"
+    }
+  },
+  {
     "name": "companion_output_volume: default_device",
     "input": "~media.output_volume,Volume,Volume%20High,Auto,,,companion_output_volume,,",
     "expected": {

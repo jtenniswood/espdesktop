@@ -1,0 +1,29 @@
+{
+  "label": "End Call",
+  "pickerLabel": "End Teams Call",
+  "allowInSubpage": true,
+  "domains": [],
+  "options": [
+    { "name": "computer", "label": "Paired computer", "kind": "text", "omitDefault": true, "hidden": true, "docsHidden": true },
+    { "name": "confirm_on", "label": "Confirmation Required", "kind": "flag", "omitDefault": true }
+  ],
+  "normalization": {
+    "fields": {
+      "entity": { "policy": "default", "value": "teams.call.end" },
+      "label": { "policy": "default_if_empty", "value": "End Call" },
+      "icon": { "policy": "default_if_empty", "value": "Stop Circle" },
+      "icon_on": { "policy": "default", "value": "Auto" },
+      "sensor": { "policy": "clear" },
+      "unit": { "policy": "clear" },
+      "type": { "policy": "default", "value": "companion_end_call" },
+      "precision": { "policy": "clear" },
+      "options": { "policy": "keep" }
+    },
+    "unknownOptions": "drop",
+    "canonicalOptionOrder": ["computer", "confirm_on"]
+  },
+  "default": {
+    "entity": "teams.call.end", "label": "End Call", "icon": "Stop Circle", "icon_on": "Auto",
+    "sensor": "", "unit": "", "type": "companion_end_call", "precision": "", "options": ""
+  }
+}

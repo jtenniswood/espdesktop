@@ -36,8 +36,6 @@ void numeric_selectable_bind_cough(BtnSlot &, const ParsedCfg &, bool) {}
 std::string companion_card_computer(const ParsedCfg &) { return ""; }
 void numeric_selectable_driver_bind_slider(BtnSlot &, const ParsedCfg &, const DisplayProfile &) {}
 bool companion_mute_control_valid(const std::string &) { return true; }
-std::string card_hold_action(const ParsedCfg &) { return ""; }
-bool card_hold_end_call(lv_obj_t *, const std::string &) { return false; }
 bool companion_computer_locked(const std::string &) { return false; }
 void companion_toggle_mute(const std::string &, const std::string &) { ++toggles; }
 '''

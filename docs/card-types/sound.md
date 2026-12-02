@@ -27,6 +27,12 @@ For the per-device and per-app sliders, use EspDesktop app and firmware versions
 
 The default card labels are **Volume**, **Mic**, and **Mute**. A crossed-out icon means the device is muted. Raising a device’s level above zero unmutes it. If a card is unavailable, check that EspDesktop is connected and the audio device supports that control.
 
+## End a Microsoft Teams call
+
+In EspDesktop for Windows, set **Microphone mute source** to **Microsoft Teams**. In the display editor, add an **End Teams Call** card to Home or a subpage and choose the Windows PC if you have multiple computers paired.
+
+Tap **End Call** on the display to leave the call. Turn on **Confirmation Required** in the card settings to show **Cancel** and **End call** before the command is sent.
+
 <span id="windows-app-volume"></span>
 
 ## Adjust an app’s volume {#app-volume}
