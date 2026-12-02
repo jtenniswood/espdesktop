@@ -6,8 +6,8 @@
 #include "../../components/mipi_rgb/frame_buffer_pair.h"
 
 namespace {
-void check_rotated_strips() {
-  constexpr int width = 480, height = 480, strip_width = 24;
+void check_rotated_strips(int width, int height) {
+  constexpr int strip_width = 24;
   std::vector<uint16_t> first(width * height), second(width * height), expected(width * height);
   esphome::mipi_rgb::FrameBufferPair frames;
   frames.reset(first.data(), second.data(), width, height);
@@ -165,5 +165,7 @@ int main() {
   assert(frames.front()[0] == 8 && frames.front()[480] == 7);
 
   check_s3_pixel_parity();
-  check_rotated_strips();
+  check_rotated_strips(480, 480);
+  // The tracker limit applies to the axis being replaced, even on taller surfaces.
+  check_rotated_strips(48, 481);
 }
