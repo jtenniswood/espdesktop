@@ -4,8 +4,7 @@
   "allowInSubpage": true,
   "domains": [],
   "options": [
-    { "name": "computer", "label": "Paired computer", "kind": "text", "omitDefault": true, "hidden": true, "docsHidden": true },
-    { "name": "hold_action", "label": "Hold action", "kind": "choice", "values": ["", "end_call"], "defaultValue": "", "omitDefault": true, "hidden": true, "docsHidden": true }
+    { "name": "computer", "label": "Paired computer", "kind": "text", "omitDefault": true, "hidden": true, "docsHidden": true }
   ],
   "normalization": {
     "fields": {
@@ -20,7 +19,7 @@
       "options": { "policy": "keep" }
     },
     "unknownOptions": "drop",
-    "canonicalOptionOrder": ["computer", "hold_action"]
+    "canonicalOptionOrder": ["computer"]
   },
   "default": {
     "entity": "media.input_mute", "label": "Input State", "icon": "Microphone", "icon_on": "Auto",

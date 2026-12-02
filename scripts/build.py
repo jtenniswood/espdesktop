@@ -1470,6 +1470,7 @@ SAVED_CONFIG_STATIC_CARD_TYPES = (
     "companion_app_volume",
     "companion_input_device",
     "companion_mac_lock",
+    "companion_end_call",
     "companion_output_volume",
     "companion_input_volume",
     "companion_output_mute",

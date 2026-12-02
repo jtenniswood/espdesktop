@@ -62,6 +62,26 @@ static void assert_finder_folder_projection() {
 
 int main() {
   {
+    CompanionRuntimeService runtime;
+    runtime.set_connected(true);
+    assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_conference_leave(true);
+    assert(companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_windows_shortcuts(true);
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_value("media.input_mute", 0);
+    assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_connected(false);
+    runtime.set_connected(true);
+    assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+  }
+  {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
     assert(apple_shortcut_workflow_icon(parse_cfg(base)));
     const auto custom_flash = parse_cfg(base + "custom_icon,card_off_color=FF6363");

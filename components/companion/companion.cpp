@@ -962,6 +962,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool focus_targets_supported = false;
       bool shortcut_catalogue_supported = false;
       bool windows_companion = false;
+      bool conference_leave = false;
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -983,6 +984,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           shortcut_catalogue_supported = true;
         } else if (capability == "windows_companion") {
           windows_companion = true;
+        } else if (capability == "conference_leave") {
+          conference_leave = true;
         }
       }
       auto *session = this->session_for_socket_(socket_fd);
@@ -1009,9 +1012,10 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       this->defer_session_(socket_fd, [this, keyboard_actions,
                             keyboard_actions_capability_received, focus_targets_supported,
                             shortcut_catalogue_supported, windows_shortcuts, windows_companion,
-                            computer_id]() {
+                            conference_leave, computer_id]() {
         auto &runtime = companion_runtime_for(computer_id);
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
+        runtime.set_conference_leave(conference_leave);
         if (shortcut_catalogue_supported) companion_set_remote_definitions(runtime, {});
         if (keyboard_actions_capability_received)
           companion_set_keyboard_actions_supported(runtime, keyboard_actions);

@@ -122,6 +122,20 @@ await VerifyUsbFrames();
 await UsbEditorChecks.Run();
 
 Check(SafeActions.WebUrl("https%3A%2F%2Fexample.org")?.Host == "example.org", "valid URL");
+Check(ConferenceControls.MeetAddress("meet.google.com/abc-defg-hij")?.Host == "meet.google.com",
+    "accept the active Meet address when Chrome hides its scheme");
+foreach (var nonMeeting in new[]
+{
+    "https://meet.google.com/", "https://meet.google.com.example.org/abc-defg-hij",
+    "https://meet.google.com:8443/abc-defg-hij", "http://meet.google.com/abc-defg-hij",
+    "https://example.org/?url=https://meet.google.com/abc-defg-hij"
+})
+    Check(ConferenceControls.MeetAddress(nonMeeting) is null, "refuse to leave an unrelated tab");
+Check(ConferenceControls.ZoomButton("Leave Meeting (Alt+Q)", "Leave Meeting") &&
+      !ConferenceControls.ZoomButton("End Meeting for All", "End") &&
+      !ConferenceControls.ZoomButton("Leave Channel", "Leave"), "only match the intended Zoom buttons");
+Check(ConferenceControls.MeetLeaveChoice("Just leave the call") &&
+      !ConferenceControls.MeetLeaveChoice("End the call for everyone"), "leave Meet only for this participant");
 foreach (var bad in new[] { "file:///C:/Windows", "https://a:b@example.org", "ms-settings:windowsupdate", "https:%5c%5cexample.com", "https://example.org/%0a" })
     Check(SafeActions.WebUrl(bad) is null, "refuse unsafe URL");
 Check(SafeActions.Shortcut("shortcut.command+shift+t")?.SequenceEqual(new ushort[] { 0x11, 0x10, 0x54 }) == true, "map Command to Ctrl");

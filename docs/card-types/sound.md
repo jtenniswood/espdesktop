@@ -27,6 +27,20 @@ For the per-device and per-app sliders, use EspDesktop app and firmware versions
 
 The default card labels are **Volume**, **Mic**, and **Mute**. A crossed-out icon means the device is muted. Raising a device’s level above zero unmutes it. If a card is unavailable, check that EspDesktop is connected and the audio device supports that control.
 
+## Leave a meeting from the display
+
+With matching Companion and display firmware, add an **End Call** card to Home or a subpage. Choose **Meeting service** and, if you have several paired computers, choose the Mac or Windows PC running the call. You can add a separate card for each service.
+
+On Mac, allow EspDesktop in **System Settings → Privacy & Security → Accessibility**. Use the English meeting interface for the controls below.
+
+| Service | Before tapping the card |
+| --- | --- |
+| **Microsoft Teams** | On Mac, bring the Teams desktop meeting to the front. On Windows, set **Microphone mute source** to **Microsoft Teams** in EspDesktop. |
+| **Zoom** | Bring the Zoom Workplace desktop meeting to the front. Keep the meeting controls visible and use the English interface. Zoom may ask you to assign another host before leaving. |
+| **Google Meet** | Bring Chrome, Edge, or Safari (Mac) to the front with the active meeting tab selected. On Windows, move focus away from the browser address bar. |
+
+Tap the card to leave your call. The Mac controls and the Windows Zoom and Google Meet controls choose the option to leave as a participant. Turn on **Confirmation Required** in card settings to see which service will be used and choose **Cancel** or **End call** before the command is sent.
+
 <span id="windows-app-volume"></span>
 
 ## Adjust an app’s volume {#app-volume}

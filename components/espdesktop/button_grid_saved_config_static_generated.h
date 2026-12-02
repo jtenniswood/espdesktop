@@ -71,6 +71,32 @@ inline bool normalize_saved_config_static(Config &config) {
     config.options = normalized_options;
     return true;
   }
+  if (config.type == "companion_end_call") {
+    if (config.entity != "teams.call.end" && config.entity != "zoom.call.leave" && config.entity != "meet.call.leave") config.entity = "teams.call.end";
+    if (config.label.empty()) config.label = "End Call";
+    if (config.icon.empty()) config.icon = "Stop Circle";
+    config.icon_on = "Auto";
+    config.sensor.clear();
+    config.unit.clear();
+    config.type = "companion_end_call";
+    config.precision.clear();
+    std::string normalized_options;
+    const std::string option_source = "," + config.options + ",";
+    { const size_t begin = option_source.find(",computer=");
+      if (begin != std::string::npos) {
+        size_t end = option_source.find(',', begin + 1);
+        if (end == std::string::npos) end = option_source.size();
+        if (!normalized_options.empty()) normalized_options += ",";
+        normalized_options += option_source.substr(begin + 1, end - begin - 1);
+      }
+    }
+    if (option_source.find(",confirm_on,") != std::string::npos) {
+      if (!normalized_options.empty()) normalized_options += ",";
+      normalized_options += "confirm_on";
+    }
+    config.options = normalized_options;
+    return true;
+  }
   if (config.type == "companion_output_volume") {
     config.entity = "media.output_volume";
     if (config.label == "") config.label = "Volume";
@@ -156,14 +182,6 @@ inline bool normalize_saved_config_static(Config &config) {
     std::string normalized_options;
     const std::string option_source = "," + config.options + ",";
     { const size_t begin = option_source.find(",computer=");
-      if (begin != std::string::npos) {
-        size_t end = option_source.find(',', begin + 1);
-        if (end == std::string::npos) end = option_source.size();
-        if (!normalized_options.empty()) normalized_options += ",";
-        normalized_options += option_source.substr(begin + 1, end - begin - 1);
-      }
-    }
-    { const size_t begin = option_source.find(",hold_action=");
       if (begin != std::string::npos) {
         size_t end = option_source.find(',', begin + 1);
         if (end == std::string::npos) end = option_source.size();

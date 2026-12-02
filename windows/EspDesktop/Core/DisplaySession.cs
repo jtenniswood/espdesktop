@@ -88,8 +88,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(8));
-            using var client = new Link(pairing.Fingerprint, _ => { });
-            await client.Connect(DisplayEndpoint.Parse(pairing.Address).Socket, deadline.Token);
+            using var client = new Link(DisplayEndpoint.Parse(pairing.Address), pairing.Fingerprint, _ => { });
+            await client.Connect(deadline.Token);
             var sequence = pairing.Sequence == uint.MaxValue ? 1u : pairing.Sequence + 1;
             var nonce = Guid.NewGuid().ToString();
             var fields = new List<(string Name, object? Value)>
@@ -389,7 +389,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             if (!obsOnly) revision = desktop.CatalogueRevision;
             obsRevision = desktop.ObsCatalogueRevision;
-            var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts" };
+            var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts", ConferenceControls.Capability };
             capabilities.Add(desktop.ShortcutsEnabled ? "keyboard_shortcuts" : "keyboard_shortcuts_unavailable");
             if (capabilityVersion >= OnDemandShortcutsVersion) capabilities.Add("shortcut_catalogue_on_demand");
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
