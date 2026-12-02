@@ -644,11 +644,12 @@ jobs:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           read -r -a slugs <<< "$STABLE_FIRMWARE_SLUGS"
+          read -r -a optional_slugs <<< "$OPTIONAL_STABLE_FIRMWARE_SLUGS"
           python3 scripts/check_public_firmware.py \
             --base-url "$PAGES_URL" \
             --manifest devices/manifest.json \
             --slugs "${slugs[@]}" \
-            --optional-stable-slugs guition-esp32-p4-jc8012p4a1 guition-esp32-p4-jc8012p4a1-v2 guition-esp32-p4-jc4880p443-v3 guition-esp32-p4-jc1060p470-v2 esp32-p4-86 \
+            --optional-stable-slugs "${optional_slugs[@]}" \
             --retries 5 \
             --delay 20
 
