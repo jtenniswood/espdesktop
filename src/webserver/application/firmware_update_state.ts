@@ -157,8 +157,11 @@ export function createFirmwareUpdateFeature(
     }
     function syncPreviousFirmwareUi(this: any) {
         var show: any = firmwareUpdateControlsVisible() && firmwareVersionSelectorVisible();
-        if (els.fwPreviousPanel)
+        if (els.fwPreviousPanel) {
+            if (!show && els.fwStatus && els.fwPreviousPanel.contains(els.fwStatus))
+                els.fwPreviousPanel.after(els.fwStatus);
             els.fwPreviousPanel.style.display = show ? "" : "none";
+        }
         var busy: any = state.firmwareUpdateState === "INSTALLING" || state.firmwareChecking;
         if (els.fwVersionSelect)
             els.fwVersionSelect.disabled = busy || !show;

@@ -6477,6 +6477,12 @@ async function assertHostedCompatibility(browser) {
   const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
+  const versions = publicFirmwareVersions(testCase.slug);
+  versions.versions = versions.versions.filter(entry => entry.version !== "v1.12.0");
+  await context.route("https://espdesktop.com/firmware/**/versions.json", route => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" },
+    json: versions,
+  }));
   const firmwareBody = "test firmware download";
   let releaseDownload;
   const downloadReady = new Promise(resolve => { releaseDownload = resolve; });
@@ -6511,7 +6517,9 @@ async function assertHostedCompatibility(browser) {
     await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
     await page.waitForSelector("#sp-app");
     await page.waitForFunction(() => window.__eventSources?.length > 0);
-    await page.evaluate(events => window.__seedEspState(events), seededEvents());
+    await page.evaluate(events => window.__seedEspState([
+      ...events, { id: "text_sensor-firmware__version", state: "v1.13.0" },
+    ]), seededEvents());
     await page.waitForFunction(() => ["manifest.json", "versions.json"].every(name =>
       window.__compatRequests.some(item => item.url.startsWith("https://espdesktop.com/firmware/") && item.url.endsWith(name) && item.status === 200)));
     const requests = await page.evaluate(() => window.__compatRequests);
@@ -6538,7 +6546,7 @@ async function assertHostedCompatibility(browser) {
     assert.equal(download.url, `https://espdesktop.com/firmware/${testCase.slug}/versions/v1.11.0/${testCase.slug}.ota.bin`,
       "rollback downloads the selected version directly from the firmware host");
     await page.evaluate(() => window.__seedEspState([
-      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.12.0", latest_version: "v1.13.0" },
+      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.13.0", latest_version: "v1.13.0" },
     ]));
     assert.equal(await page.locator("#sp-fw-previous-panel .sp-fw-btn").innerText(), "Installing…", "routine status must not cancel a pending download");
     assert(await page.locator("#sp-fw-previous-panel .sp-fw-btn").isDisabled(), "duplicate uploads stay disabled");
@@ -6556,6 +6564,7 @@ async function assertHostedCompatibility(browser) {
     await page.evaluate(() => window.__seedEspState([
       { id: "text_sensor-firmware__version", state: "v1.11.0" },
     ]));
+    await page.locator("#sp-fw-previous-panel").waitFor({ state: "hidden" });
     await firmwareCard.getByText("Firmware v1.11.0 installed.", { exact: true }).waitFor();
   } finally { await context.close(); }
 }
