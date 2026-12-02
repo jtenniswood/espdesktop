@@ -14,7 +14,7 @@ Use the [published release list](https://github.com/jtenniswood/espdesktop/relea
 
 Built-in updates install released binaries. They do not rebuild custom YAML, pins, or components. If you manage a custom ESPHome build, turn off **Auto Update** and use [manual ESPHome updates](/getting-started/manual-esphome-setup). For a release-specific custom build, use matching tagged sources and dependencies.
 
-The JC8012P4A1 V3 rejects browser OTA firmware uploads; use native ESPHome OTA as described in the [V3 guide](/screens/jc8012p4a1-v3). Advanced Ethernet-only builds with updates disabled also use ESPHome OTA or USB.
+The 7-inch JC1060P470 V3 and 10.1-inch JC8012P4A1 V3 can install the latest stable firmware directly using **Check for Update** and **Install Update** once a release is available for their exact model. For custom builds or rollbacks on these two models, use native ESPHome OTA or USB. The [10.1-inch V3 guide](/screens/jc8012p4a1-v3) explains the native OTA steps. Advanced Ethernet-only builds with updates disabled also use ESPHome OTA or USB.
 
 ## Update Settings
 

@@ -91,8 +91,8 @@ def test_pr_matrix_puts_release_targets_before_manual_representatives() -> None:
 def test_release_matrix_includes_artifact_only_devices() -> None:
     matrix = run_ok(["release"])
     public_slug = "guition-esp32-s3-4848s040"
-    artifact_slug = "guition-esp32-p4-jc8012p4a1-v3"
-    assert [entry["slug"] for entry in matrix["include"]] == [public_slug, artifact_slug]
+    ota_only_slugs = ["guition-esp32-p4-jc8012p4a1-v3", "guition-esp32-p4-jc1060p470-v3"]
+    assert [entry["slug"] for entry in matrix["include"]] == [public_slug, *ota_only_slugs]
     assert load_release_devices() == [public_slug]
     assert len(run_ok(["nightly"])["include"]) > len(matrix["include"])
     try:

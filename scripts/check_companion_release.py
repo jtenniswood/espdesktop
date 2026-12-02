@@ -43,19 +43,20 @@ class CompanionReleaseTests(unittest.TestCase):
             arm64.write_bytes(b'Windows Arm64 fixture')
             record = manifest(firmware, companion, windows, revision, version)
             public_slug = 'guition-esp32-s3-4848s040'
-            artifact_only_slug = 'guition-esp32-p4-jc8012p4a1-v3'
+            ota_only_slugs = ['guition-esp32-p4-jc1060p470-v3', 'guition-esp32-p4-jc8012p4a1-v3']
             self.assertEqual(compatibility(public_only=True)['supportedDevices'], [public_slug])
-            self.assertEqual(record['supportedDevices'], [artifact_only_slug, public_slug])
-            self.assertEqual(len(record['artifacts']), 8)
+            self.assertEqual(record['supportedDevices'], [*ota_only_slugs, public_slug])
+            self.assertEqual(len(record['artifacts']), 10)
             for installer in (x64, arm64):
                 self.assertEqual(record['artifacts'][installer.name],
                                  {'sha256': digest(installer), 'bytes': installer.stat().st_size})
-            factory = firmware / (artifact_only_slug + '.factory.bin')
-            self.assertEqual(record['artifacts'][factory.name],
-                             {'sha256': digest(factory), 'bytes': factory.stat().st_size})
-            ota = firmware / (artifact_only_slug + '.ota.bin')
-            self.assertEqual(record['artifacts'][ota.name]['appElfSha256'], elf_hash.hex())
-            self.assertEqual(esp32_application_elf_sha256(ota), elf_hash.hex())
+            for slug in ota_only_slugs:
+                factory = firmware / (slug + '.factory.bin')
+                self.assertEqual(record['artifacts'][factory.name],
+                                 {'sha256': digest(factory), 'bytes': factory.stat().st_size})
+                ota = firmware / (slug + '.ota.bin')
+                self.assertEqual(record['artifacts'][ota.name]['appElfSha256'], elf_hash.hex())
+                self.assertEqual(esp32_application_elf_sha256(ota), elf_hash.hex())
             broken = firmware / 'broken.bin'
             broken.write_bytes(b'wrong image')
             with self.assertRaisesRegex(ValueError, 'Invalid ESP32 application descriptor'):
