@@ -113,10 +113,16 @@ export function createSettingsSystemSectionFeature(
         var fwActions: any = document.createElement("div");
         fwActions.className = "sp-fw-actions sp-fw-actions-full";
         els.fwActions = fwActions;
+        var fwStatus: any = document.createElement("div");
+        fwStatus.className = "sp-fw-status";
+        fwStatus.id = "sp-fw-status";
+        fwStatus.setAttribute("aria-live", "polite");
+        els.fwStatus = fwStatus;
         var fwCheckBtn: any = createActionButton("sp-fw-btn", "Check for Update");
         fwCheckBtn.addEventListener("click", function (this: any) {
             if (!firmwareUpdateControlsVisible())
                 return;
+            fwOverview.appendChild(fwStatus);
             state.firmwareInstallError = "";
             state.firmwareInstallStatus = "";
             var installAction: any = latestFirmwareInstallAction();
@@ -162,11 +168,7 @@ export function createSettingsSystemSectionFeature(
         fwActions.appendChild(fwCheckBtn);
         els.fwCheckBtn = fwCheckBtn;
         fwOverview.appendChild(fwActions);
-        var fwStatus: any = document.createElement("div");
-        fwStatus.className = "sp-fw-status";
-        fwStatus.id = "sp-fw-status";
-        fwStatus.setAttribute("aria-live", "polite");
-        els.fwStatus = fwStatus;
+        fwOverview.appendChild(fwStatus);
         renderFirmwareUpdateStatus();
         var firmwareSubpanels: any = document.createElement("div");
         firmwareSubpanels.className = "sp-fw-subpanels";
@@ -318,6 +320,7 @@ export function createSettingsSystemSectionFeature(
             if (!window.confirm("Install older firmware " + info.latest_version + "? The display will restart during installation.")) {
                 return;
             }
+            previousFirmwareBody.appendChild(fwStatus);
             installPublicFirmwareViaWebOta(info);
         });
         previousFirmwareActions.appendChild(previousFirmwareInstallBtn);
@@ -328,7 +331,6 @@ export function createSettingsSystemSectionFeature(
         els.fwPreviousPanel = previousFirmwarePanel;
         firmwareSubpanels.appendChild(previousFirmwarePanel);
         fwBody.appendChild(firmwareSubpanels);
-        fwBody.appendChild(fwStatus);
         var firmwareCardBadge: any = statusBadge("Firmware update available", "Update available");
         firmwareCardBadge.className = "sp-card-badge sp-hidden";
         els.firmwareCardBadge = firmwareCardBadge;

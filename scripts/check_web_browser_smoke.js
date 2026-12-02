@@ -6542,6 +6542,7 @@ async function assertHostedCompatibility(browser) {
     ]));
     assert.equal(await page.locator("#sp-fw-previous-panel .sp-fw-btn").innerText(), "Installing…", "routine status must not cancel a pending download");
     assert(await page.locator("#sp-fw-previous-panel .sp-fw-btn").isDisabled(), "duplicate uploads stay disabled");
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Downloading firmware…", { exact: true }).waitFor();
     releaseDownload();
     await page.waitForFunction(() => window.__compatRequests.some(item => item.url.endsWith("/update") && item.status === 204));
     const upload = await page.evaluate(() => window.__compatRequests.find(item => item.url.endsWith("/update")));
@@ -6551,6 +6552,7 @@ async function assertHostedCompatibility(browser) {
     assert(uploads[0].postData().includes(firmwareBody), "the downloaded firmware reaches the device upload");
     assert(uploads[0].postData().includes(`${testCase.slug}.ota.bin`), "the upload retains the device firmware filename");
     await page.getByText("Firmware uploaded. Waiting for device to restart…", { exact: true }).waitFor();
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Firmware sent. Waiting for the display to restart and reconnect…", { exact: true }).waitFor();
     await page.evaluate(() => window.__seedEspState([
       { id: "text_sensor-firmware__version", state: "v1.11.0" },
     ]));
@@ -6559,8 +6561,9 @@ async function assertHostedCompatibility(browser) {
 }
 
 async function assertFirmwareRetryFeedback(browser) {
-  const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   for (const action of ["check", "install", "check_then_install"]) {
+    const slug = action === "install" ? "guition-esp32-s3-4848s040" : "guition-esp32-p4-jc8012p4a1-v2";
+    const testCase = CASES.find(item => item.slug === slug);
     const context = await browser.newContext({ viewport: testCase.viewport });
     await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
     await context.route("https://espdesktop.com/firmware/**/*.ota.bin", route => route.fulfill({
@@ -6593,6 +6596,15 @@ async function assertFirmwareRetryFeedback(browser) {
       await page.locator("#sp-fw-updates-panel .sp-fw-btn").click();
       assert(!(await status.textContent()).includes("Firmware update failed"), `${action}: new attempt clears previous failure`);
       assert.equal(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText(), action === "check" ? "Checking…" : "Installing…");
+      if (action === "install") {
+        const activeStatus = page.locator("#sp-fw-updates-panel #sp-fw-status");
+        await activeStatus.getByText("Installing on the display. It may briefly disconnect while restarting.", { exact: true }).waitFor();
+        assert(await page.locator("#sp-fw-updates-panel .sp-fw-btn").isDisabled(), "install stays busy until its version is verified");
+        await page.evaluate(() => window.__seedEspState([
+          { id: "text_sensor-firmware__version", state: "v1.13.0" },
+        ]));
+        await activeStatus.getByText("Firmware v1.13.0 installed.", { exact: true }).waitFor();
+      }
     } finally { await context.close(); }
   }
 }
@@ -9588,6 +9600,12 @@ async function assertFirstRunSetup(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_FIRMWARE_FEEDBACK_ONLY === "1") {
+      await assertHostedCompatibility(browser);
+      await assertFirmwareRetryFeedback(browser);
+      console.log("Firmware installation feedback checks passed.");
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);

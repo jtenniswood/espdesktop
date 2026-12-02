@@ -257,11 +257,17 @@ export function createFirmwareUpdateFeature(
             status = escHtml(state.firmwareInstallError);
             cls += " sp-update-error";
         }
+        else if (state.firmwareUpdateState === "INSTALLING") {
+            cls += " sp-update-installing";
+            status = escHtml(state.firmwareInstallStatus ||
+                "Installing on the display. It may briefly disconnect while restarting.");
+        }
         else if (state.firmwareInstallStatus) {
             status = escHtml(state.firmwareInstallStatus);
         }
         els.fwStatus.className = cls;
-        els.fwStatus.innerHTML = status;
+        if (els.fwStatus.innerHTML !== status)
+            els.fwStatus.innerHTML = status;
         if (els.fwCheckBtn) {
             var isBusy: any = state.firmwareUpdateState === "INSTALLING" || state.firmwareChecking;
             els.fwCheckBtn.className = "sp-fw-btn" + (isBusy ? " sp-fw-btn-busy" : "");
