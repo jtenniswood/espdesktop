@@ -44,6 +44,8 @@ Open **Backup** under the **System** heading in the **System** tab. Use **Export
 
 In the **System** tab, open **Firmware → Firmware updates** and choose **Check for Update**. If an update is available, choose **Install Update** and keep the display powered while it restarts. **Auto updates** controls automatic installation and how often the display checks.
 
+The 7-inch Guition JC1060P470 V3 can use these controls once a stable release includes firmware for that exact model. To install an older version on this model, use ESPHome directly.
+
 ### Update the Mac app and display together
 
 1. [Export a layout backup](/settings/backup#export-a-backup) and record the installed Mac app and firmware versions before starting.
