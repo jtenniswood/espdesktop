@@ -36,8 +36,8 @@ internal sealed class SettingsWindow : Window
     private CancellationTokenSource? obsCancellation;
     private Task? obsTask;
     private readonly Func<CancellationToken, Task<DiscoveredDisplay[]>> discover;
-    private readonly Func<Uri, CancellationToken, Task<PairingPrompt>> requestPairingPrompt;
-    private readonly Func<string, string, CancellationToken, IReadOnlySet<string>, Task<Pairing>> pairDisplay;
+    private readonly Func<DisplayEndpoint, string?, CancellationToken, Task<PairingPrompt>> requestPairingPrompt;
+    private readonly Func<string, string, CancellationToken, IReadOnlySet<string>, string?, Task<Pairing>> pairDisplay;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer discoveryTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private readonly DispatcherTimer updatesTimer = new() { Interval = TimeSpan.FromDays(1) };
@@ -60,7 +60,7 @@ internal sealed class SettingsWindow : Window
     private SetupMethod SelectedSetupMethod => setupChoices.SelectedItem is ListBoxItem { Tag: SetupMethod method }
         ? method : SetupMethod.Nearby;
     private readonly ComboBox usbPorts = new() { MinWidth = 140 };
-    private DisplayConnection? changingConnection;
+    private DisplayConnection? changingConnection, repairingDisplay;
     private string? pairingAddress, pairingName;
     private PairingPrompt? pairingPrompt;
     private readonly ListBox navigation = new() { BorderThickness = new Thickness(0), Background = Brushes.Transparent };
@@ -90,6 +90,8 @@ internal sealed class SettingsWindow : Window
         public TextBlock Status { get; } = Paragraph("Disconnected");
         public bool ConnectionEnabled => Cancellation is { IsCancellationRequested: false };
         public ToggleButton? ConnectionSwitch { get; set; }
+        public Button? RepairButton { get; set; }
+        public string? RepairAddress { get; set; }
         public bool IsConnected => Status.Text.StartsWith("Connected to ", StringComparison.Ordinal);
 
         public void SetStatus(string status)
@@ -108,8 +110,8 @@ internal sealed class SettingsWindow : Window
     public event Action<Version>? UpdateAvailable;
 
     public SettingsWindow(bool smoke, Func<CancellationToken, Task<DiscoveredDisplay[]>>? discover = null, LocalStore? store = null,
-        Func<Uri, CancellationToken, Task<PairingPrompt>>? requestPairingPrompt = null,
-        Func<string, string, CancellationToken, IReadOnlySet<string>, Task<Pairing>>? pairDisplay = null)
+        Func<DisplayEndpoint, string?, CancellationToken, Task<PairingPrompt>>? requestPairingPrompt = null,
+        Func<string, string, CancellationToken, IReadOnlySet<string>, string?, Task<Pairing>>? pairDisplay = null)
     {
         this.smoke = smoke;
         this.discover = discover ?? Discovery.Find;
@@ -399,7 +401,7 @@ internal sealed class SettingsWindow : Window
             item.DropDownItems.Add(new Forms.ToolStripMenuItem(connect ? "Connect" : "Disconnect",
                 null, async (_, _) => await SetConnection(display, connect))
             {
-                Enabled = !busy && display.Cancellation?.IsCancellationRequested != true
+                Enabled = !busy && display != repairingDisplay && display.Cancellation?.IsCancellationRequested != true
             });
             item.DropDownItems.Add(new Forms.ToolStripMenuItem("Customize Display", null,
                 (_, _) => OpenPanel(display)) { Enabled = !busy });
@@ -445,9 +447,10 @@ internal sealed class SettingsWindow : Window
     private async Task SetConnection(DisplayConnection display, bool enabled)
     {
         if (enabled == display.ConnectionEnabled) return;
-        if (busy || quitting || !displays.Contains(display) || display.Cancellation?.IsCancellationRequested == true)
+        if (busy || quitting || display == repairingDisplay || !displays.Contains(display) ||
+            display.Cancellation?.IsCancellationRequested == true)
         {
-            UpdateConnectionSwitch(display);
+            UpdateDisplayActions(display);
             return;
         }
 
@@ -459,9 +462,10 @@ internal sealed class SettingsWindow : Window
     {
         if (display.Cancellation != null) return;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        display.RepairAddress = null;
         display.Cancellation = cancellation;
         display.Task = RunConnection(display, cancellation, newAddress);
-        UpdateConnectionSwitch(display);
+        UpdateDisplayActions(display);
     }
 
     private async Task RunConnection(DisplayConnection display, CancellationTokenSource cancellation, string? newAddress)
@@ -485,7 +489,8 @@ internal sealed class SettingsWindow : Window
                 catch (NetworkInformationException) { return null; }
             });
             display.Session = session;
-            await session.RunAsync(display.Pairing, cancellation.Token, newAddress, editor => display.UsbEditor = editor);
+            await session.RunAsync(display.Pairing, cancellation.Token, newAddress,
+                editor => display.UsbEditor = editor, target => display.RepairAddress = target);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException)
         { display.SetStatus("Couldn’t keep the connection. Check the saved pairing and try again."); }
@@ -500,12 +505,17 @@ internal sealed class SettingsWindow : Window
                 if (displays.Count == 1) ConnectionStatusChanged?.Invoke("Disconnected");
             }
             cancellation.Dispose();
-            UpdateConnectionSwitch(display);
+            UpdateDisplayActions(display);
         }
     }
 
-    private void UpdateConnectionSwitch(DisplayConnection display)
+    private void UpdateDisplayActions(DisplayConnection display)
     {
+        if (display.RepairButton is { } repair)
+        {
+            repair.Visibility = display.RepairAddress is null ? Visibility.Collapsed : Visibility.Visible;
+            repair.IsEnabled = !busy && !quitting && display.Cancellation is null;
+        }
         if (display.ConnectionSwitch is not { } connection) return;
         connection.IsEnabled = !busy && !quitting && display.Cancellation?.IsCancellationRequested != true;
         connection.IsChecked = display.ConnectionEnabled;
@@ -515,7 +525,7 @@ internal sealed class SettingsWindow : Window
     {
         if (display.Task is not { } task) return;
         display.Cancellation?.Cancel();
-        UpdateConnectionSwitch(display);
+        UpdateDisplayActions(display);
         await task;
     }
 
@@ -528,13 +538,20 @@ internal sealed class SettingsWindow : Window
         Render();
         try
         {
+            var replacement = repairingDisplay;
             var next = await pairDisplay(entered, enteredCode, lifetime.Token,
-                displays.Select(display => display.Pairing.Fingerprint).ToHashSet(StringComparer.OrdinalIgnoreCase));
+                displays.Where(display => display != replacement).Select(display => display.Pairing.Fingerprint)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase), replacement?.Pairing.Fingerprint);
+            if (quitting) return;
+            if (replacement is not null)
+                next = next with { DisplayName = next.DisplayName ?? replacement.Pairing.DisplayName };
             store.SavePairing(next);
-            var display = new DisplayConnection(next);
-            displays.Add(display);
+            var display = replacement ?? new DisplayConnection(next);
+            if (replacement is null) displays.Add(display);
+            else display.Pairing = next;
             ResetSetup();
-            completedDisplay = display;
+            if (replacement is null) completedDisplay = display;
+            else addingDisplay = false;
             ConnectionStatusChanged?.Invoke(displays.Count > 1 ? "Multiple displays" : "Connecting…");
             StartConnection(display);
         }
@@ -837,7 +854,9 @@ internal sealed class SettingsWindow : Window
             connection.SetResourceReference(StyleProperty, "DisplayConnectionSwitch");
             AutomationProperties.SetName(connection, $"Connection for {saved.DisplayName ?? endpoint.Label}");
             display.ConnectionSwitch = connection;
-            UpdateConnectionSwitch(display);
+            var repair = Button("Re-pair", async () => await RepairDisplay(display));
+            display.RepairButton = repair;
+            UpdateDisplayActions(display);
             connection.Checked += async (_, _) => await SetConnection(display, true);
             connection.Unchecked += async (_, _) => await SetConnection(display, false);
             var card = Card(endpoint.UsbPort is null ? "\uE968" : "\uE88E",
@@ -846,7 +865,7 @@ internal sealed class SettingsWindow : Window
             if (display.Status.Parent is Panel previous) previous.Children.Remove(display.Status);
             AutomationProperties.SetLiveSetting(display.Status, AutomationLiveSetting.Polite);
             card.Children.Add(display.Status);
-            Row(card, Button("Device", () => OpenPanel(display), !busy),
+            Row(card, repair, Button("Device", () => OpenPanel(display), !busy),
                 Button("Forget", async () => await Forget(display), !busy));
         }
         var permissions = Card("\uE713", "Windows integration");
@@ -942,16 +961,18 @@ internal sealed class SettingsWindow : Window
         if (pairingAddress is { } target)
         {
             var endpoint = DisplayEndpoint.Parse(target);
+            int? step = repairingDisplay is null ? 2 : null;
             if (pairingPrompt is not { } prompt)
             {
-                SetupPage(2, "Requesting a pairing code…", "Check your display for the pairing prompt.");
+                SetupPage(step, "Requesting a pairing code…", "Check your display for the pairing prompt.");
                 return;
             }
 
-            var entry = SetupPage(2, "Enter pairing code", prompt.Kind switch
+            var entry = SetupPage(step, "Enter pairing code", prompt.Kind switch
             {
-                PairingPromptKind.Reset => "Confirm Reset pairing on the touchscreen, then enter the new code. If the prompt is missing, open Settings → Paired on the display.",
+                PairingPromptKind.Reset => "Confirm Reset pairing on the touchscreen, then enter the new code. If the prompt is missing, unlock the display and select Show on display, or open Settings → Paired on the touchscreen.",
                 PairingPromptKind.Code => "Enter the code shown on your display.",
+                _ when repairingDisplay is not null => "If the display is locked, unlock it and select Show on display. You can also open Settings → Paired or Unpaired on the touchscreen.",
                 _ when endpoint.UsbPort is not null => "On the touchscreen, tap Pair on the Setup screen or open Settings → Paired or Unpaired.",
                 _ => "Open pairing from the display’s Settings or use the pairing webpage to show the code."
             });
@@ -962,7 +983,7 @@ internal sealed class SettingsWindow : Window
             code.IsEnabled = !busy;
             entry.Children.Add(code);
             entry.Children.Add(connectionText);
-            SetupActions(entry, busy ? "Pairing…" : "Connect", async () => await Pair(), Button("Back", () =>
+            var back = repairingDisplay is not null ? Button("Cancel", FinishSetup, !busy) : Button("Back", () =>
             {
                 pairingAddress = pairingName = null;
                 pairingPrompt = null;
@@ -971,7 +992,11 @@ internal sealed class SettingsWindow : Window
                 Report("");
                 RenderSetupStep();
                 FocusDisplayInput();
-            }, !busy), HorizontalAlignment.Center);
+            }, !busy);
+            SetupActions(entry, busy ? "Pairing…" : repairingDisplay is null ? "Connect" : "Re-pair",
+                async () => await Pair(), back, HorizontalAlignment.Center);
+            if (repairingDisplay is not null)
+                entry.Children.Add(SetupLink("Show on display", async () => await RequestPairingCode(endpoint), !busy));
             if (endpoint.PairingPage is not null)
                 entry.Children.Add(SetupLink("Open pairing webpage", () => OpenPanel(target, pairingPage: true), !busy));
             if (code.CanChangeLength)
@@ -1168,18 +1193,36 @@ internal sealed class SettingsWindow : Window
             return;
         }
 
+        await ShowPairingCodeEntry(endpoint, target, selected?.Name);
+    }
+
+    private async Task RepairDisplay(DisplayConnection display)
+    {
+        if (busy || quitting || addingDisplay || display.Cancellation is not null ||
+            display.RepairAddress is not { } target) return;
+        ResetSetup();
+        repairingDisplay = display;
+        addingDisplay = true;
+        await ShowPairingCodeEntry(DisplayEndpoint.Parse(target), target, display.Pairing.DisplayName);
+    }
+
+    private async Task ShowPairingCodeEntry(DisplayEndpoint endpoint, string target, string? displayName)
+    {
         pairingAddress = target;
-        pairingName = selected?.Name;
-        if (endpoint.Settings is { } settings)
-        {
-            busy = true;
-            RenderSetupStep();
-            try { pairingPrompt = await requestPairingPrompt(settings, lifetime.Token); }
-            catch (OperationCanceledException) when (quitting) { return; }
-            finally { busy = false; }
-            if (quitting) return;
-        }
-        else pairingPrompt = PairingPrompt.Unavailable;
+        pairingName = displayName;
+        await RequestPairingCode(endpoint);
+    }
+
+    private async Task RequestPairingCode(DisplayEndpoint endpoint)
+    {
+        if (busy || quitting) return;
+        pairingPrompt = null;
+        busy = true;
+        RenderSetupStep();
+        try { pairingPrompt = await requestPairingPrompt(endpoint, repairingDisplay?.Pairing.Fingerprint, lifetime.Token); }
+        catch (OperationCanceledException) when (quitting) { return; }
+        finally { busy = false; }
+        if (quitting) return;
         code.Reset(pairingPrompt?.CodeLength);
         Status("");
         Render();
@@ -1198,7 +1241,7 @@ internal sealed class SettingsWindow : Window
         pairingAddress = pairingName = null;
         pairingPrompt = null;
         setupGeneration++;
-        completedDisplay = changingConnection = null;
+        completedDisplay = changingConnection = repairingDisplay = null;
         usbPorts.ItemsSource = null;
         address.Clear();
         code.Reset(null);
