@@ -5,21 +5,28 @@ description: Launch apps, open websites and folders, and run keyboard shortcuts 
 layout: home
 ---
 
+<script setup>
+import HomepageDemo from './.vitepress/theme/components/HomepageDemo.vue'
+import HomepageTestimonials from './.vitepress/theme/components/HomepageTestimonials.vue'
+</script>
+
+<main>
+
 <section class="homepage-hero">
 
 <div>
 
-# Touchscreen control *for Mac and Windows*
+# A shortcut screen *for your desk*
 
-Launch apps, open folders and websites, and run keyboard shortcuts from a 4-inch touchscreen for less than **$26/£20**. Pair it over Wi-Fi with the free EspDesktop app.
+Launch apps, open folders, and run shortcuts with a tap. Pair a 4-inch touchscreen over Wi-Fi with the free EspDesktop app for Mac or Windows.
+
+<p class="homepage-price">The touchscreen is sold separately and costs around <strong>$26 / £20</strong>.</p>
 
 <div class="homepage-action">
 
-[Get started](/screens/4848s040)
+[See what you need](#setup) [Try the demo](#a-look-at-the-web-editor)
 
 </div>
-
-[Code signing policy](/reference/code-signing)
 
 </div>
 
@@ -133,37 +140,95 @@ Switch scenes, mix audio, and control streaming and recording on Mac and Windows
 
 </section>
 
-<section class="homepage-editor">
+<section class="homepage-editor" id="a-look-at-the-web-editor" aria-labelledby="espdesktop-in-action">
 
 <div>
 
-## EspDesktop in action {#a-look-at-the-web-editor}
+## EspDesktop in action
 
-In this macOS example, tap an app such as Slack to see its keyboard shortcuts, or tap Finder to see its folders. Tap the app icon on any subpage to go back home.
+Choose a layout and tap a tile to see what it does. Each example runs in your browser and simulates what you’d see on the touchscreen.
 
 <div class="homepage-editor-actions">
 
-[Getting Started](/screens/4848s040) <a href="./editor-demo/index.html" target="_self">Preview Editor</a>
+<a href="./editor-demo/index.html" target="_self">Try the layout editor</a>
 
 </div>
 
 </div>
 
-<figure class="homepage-demo">
-  <iframe
-    src="./editor/index.html"
-    title="Interactive EspDesktop touchscreen demo"
-    loading="lazy"
-  ></iframe>
-</figure>
+<HomepageDemo />
 
 </section>
+
+<section class="homepage-section">
+
+## Set up EspDesktop {#setup}
+
+<div class="homepage-steps">
+
+1. **Get the display** Look for the 4-inch Guition ESP32-S3 4848S040. [Where to buy](/screens/4848s040#where-to-buy)
+2. **Install the firmware** Plug the display in over USB and follow the browser installer. Then join your Wi-Fi network. [Install guide](/screens/4848s040#install)
+3. **Pair the free app** Install EspDesktop, then enter the four-letter code shown on your display. [macOS setup](/macos) · [Windows setup](/windows)
+
+</div>
+
+</section>
+
+<section class="homepage-section">
+
+## Testimonials
+
+These six fictional quotes are placeholders for real user feedback.
+
+<HomepageTestimonials />
+
+</section>
+
+<section class="homepage-section">
+
+## Frequently asked questions {#faq}
+
+<FaqAccordion>
+
+::: details Which touchscreen do I need?
+Use the **4-inch Guition ESP32-S3 4848S040**. The [display guide](/screens/4848s040#where-to-buy) shows the exact model and where to buy it.
+:::
+
+::: details Is EspDesktop free?
+Yes. The EspDesktop app and display firmware are free. You buy the touchscreen separately.
+:::
+
+::: details Will it work with my computer?
+The Mac app requires Apple silicon and macOS 13 or newer. The Windows app supports Intel, AMD, and Arm PCs. See the [macOS](/macos) and [Windows](/windows) setup guides for details.
+:::
+
+::: details Do I need Home Assistant?
+No. For standard setup, put the display on 2.4 GHz Wi-Fi on the same local network as your computer. The EspDesktop app pairs directly with the display.
+:::
+
+::: details Can I make my own layout?
+Yes. Use the display’s [web editor](/features/home) to add and rearrange tiles, choose icons and colours, and organise controls into pages.
+:::
+
+::: details Does it work with OBS Studio?
+Yes. With matching firmware and companion app releases, you can switch scenes, manage recording and streaming, and control audio on Mac and Windows. See the [OBS Studio guide](/obs-studio) for setup.
+:::
+
+</FaqAccordion>
+
+[Read the full setup and controls FAQ](/reference/faq)
+
+</section>
+
+</main>
 
 <style scoped>
 .homepage-hero h1,
 .homepage-features h2,
 .homepage-grid h3,
-.homepage-editor h2 {
+.homepage-editor h2,
+.homepage-section h2,
+.homepage-steps li > strong {
   font-family: var(--espdesktop-headline-font);
   font-weight: 400;
   letter-spacing: normal;
@@ -181,9 +246,9 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
 }
 
 .homepage-hero h1 {
-  max-width: 12ch;
-  font-size: clamp(54px, 7.4vw, 112px);
-  line-height: 0.92;
+  font-size: clamp(48px, 6.6vw, 102px);
+  line-height: 0.96;
+  text-wrap: balance;
 }
 
 .homepage-hero h1 em {
@@ -199,24 +264,34 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
   line-height: 1.5;
 }
 
+.homepage-hero .homepage-price {
+  color: var(--vp-c-text-2);
+}
+
+.homepage-action p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .homepage-action a,
 .homepage-grid article > p:last-child > a,
 .homepage-editor-actions a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
   font-weight: 600;
   text-decoration: none;
 }
 
-.homepage-action a,
-.homepage-editor-actions a:first-child {
+.homepage-action a:first-child {
   background: var(--vp-button-brand-bg);
   color: var(--vp-button-brand-text);
 }
 
-.homepage-action a:hover,
-.homepage-editor-actions a:first-child:hover {
+.homepage-action a:first-child:hover {
   background: var(--vp-button-brand-hover-bg);
   color: var(--vp-button-brand-hover-text);
 }
@@ -241,7 +316,8 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
 }
 
 .homepage-features h2,
-.homepage-editor h2 {
+.homepage-editor h2,
+.homepage-section h2 {
   font-size: clamp(40px, 5vw, 64px);
   line-height: 1;
 }
@@ -306,19 +382,26 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
 }
 
 .homepage-grid article > p:last-child > a,
-.homepage-editor-actions a + a {
+.homepage-action a + a,
+.homepage-editor-actions a {
   background: var(--vp-button-alt-bg);
   color: var(--vp-button-alt-text);
 }
 
 .homepage-grid article > p:last-child > a:hover,
-.homepage-editor-actions a + a:hover {
+.homepage-action a + a:hover,
+.homepage-editor-actions a:hover {
   background: var(--vp-button-alt-hover-bg);
   color: var(--vp-button-alt-hover-text);
 }
 
-.homepage-editor {
+.homepage-editor,
+.homepage-section {
   margin-top: clamp(48px, 8vw, 96px);
+}
+
+.homepage-editor {
+  scroll-margin-top: calc(var(--vp-nav-height) + 24px);
 }
 
 .homepage-editor-actions p {
@@ -328,28 +411,59 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
   font-size: 14px;
 }
 
-.homepage-editor h2 {
+.homepage-editor h2,
+.homepage-section h2 {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.homepage-demo {
-  display: block;
-  width: min(100%, 452px);
-  margin: 0;
-  aspect-ratio: 1;
-  justify-self: center;
+.homepage-section {
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 32px;
 }
 
-.homepage-demo iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
+.homepage-section > p {
+  color: var(--vp-c-text-2);
+}
+
+.homepage-steps ol {
+  display: grid;
+  gap: 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: setup-step;
+}
+
+.homepage-steps li {
+  margin: 0;
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  counter-increment: setup-step;
+}
+
+.homepage-steps li::before {
+  content: counter(setup-step) / "";
+  display: grid;
+  place-items: center;
+  width: 32px;
   aspect-ratio: 1;
-  border: 0;
-  border-radius: 18px;
-  color-scheme: only light;
+  border-radius: 50%;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
+}
+
+.homepage-steps li > strong {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 32px;
+  line-height: 1.05;
+  color: var(--vp-c-text-1);
 }
 
 @media (min-width: 620px) {
@@ -368,8 +482,8 @@ In this macOS example, tap an app such as Slack to see its keyboard shortcuts, o
     gap: clamp(32px, 6vw, 80px);
   }
 
-  .homepage-demo {
-    width: 100%;
+  .homepage-steps ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
