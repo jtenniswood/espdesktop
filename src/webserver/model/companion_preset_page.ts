@@ -33,14 +33,15 @@ export function windowManagementPage(platform: "macos" | "windows", columns: num
     ["window.top", "Dock Top"],
     mac ? ["window.fullscreen", "Full Screen"] : ["window.windows.snap-layouts", "View Grid"],
     ["window.left", "Dock Left"],
-    mac ? ["window.fill", "Fit to Screen"] : ["window.windows.maximize", "Fit to Screen"],
+    mac ? ["window.fill", "Fit to Screen"] : ["window.restore", "Window Restore"],
     ["window.right", "Dock Right"],
-    mac ? ["window.hide", "Eye Off"] : null,
+    mac ? ["window.hide", "Eye Off"] : ["window.windows.maximize", "Fit to Screen"],
     ["window.bottom", "Dock Bottom"],
-    ["window.restore", "Window Restore"],
+    mac ? ["window.restore", "Window Restore"] : null,
   ];
   const compact = columns < 3 || slots < columns * 2 + 3;
-  const positions = compact ? [3, 2, 4, 1, 7, 0, 6, 5] : layout.map((_, index) => index);
+  const compactPositions = mac ? [3, 2, 4, 1, 7, 0, 6, 5] : [5, 2, 4, 1, 3, 0, 6];
+  const positions = compact ? compactPositions : layout.map((_, index) => index);
   const tiles = positions.flatMap((index) => {
     const action = layout[index];
     return action ? [{ action, position: index + 1 }] : [];

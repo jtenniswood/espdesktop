@@ -7943,13 +7943,13 @@ async function assertWindowManagementCard(browser) {
       await chooseCardType(page, "Window Management");
       await template.click();
       await page.getByRole("button", { name: "Save", exact: true }).click();
-      const order = platform === "windows" ? "B,1,2,3,4,5,,6,7" : "B,1,2,3,4,5,6,7,8";
+      const order = platform === "windows" ? "B,1,2,3,4,5,6,7," : "B,1,2,3,4,5,6,7,8";
       const findPage = () => fixture.puts.at(-1)?.layout?.pages.find(group => group.order === order);
       await waitForNativeState(fixture, findPage, `${platform} Window Management creates its default editable subpage`);
       const savedPage = findPage();
       assert.deepEqual(savedPage.cards.map(card => card.config.entity), platform === "windows" ? [
-        "window.top", "window.windows.snap-layouts", "window.left", "window.windows.maximize",
-        "window.right", "window.bottom", "window.restore",
+        "window.top", "window.windows.snap-layouts", "window.left", "window.restore",
+        "window.right", "window.windows.maximize", "window.bottom",
       ] : [
         "window.top", "window.fullscreen", "window.left", "window.fill",
         "window.right", "window.hide", "window.bottom", "window.restore",
@@ -7957,9 +7957,11 @@ async function assertWindowManagementCard(browser) {
       const folder = page.locator(`.sp-main [data-slot="${savedPage.key}"]`);
       await folder.getByText("Window", { exact: true }).waitFor();
       await folder.locator(".sp-subpage-badge").click();
-      const labels = platform === "windows" ? [[4, "Maximise"]] :
-        [[2, "Toggle Full Screen"], [4, "Fill Desktop"], [6, "Hide App"]];
-      for (const [position, label] of [...labels, [8, "Return to Previous Size"]]) {
+      const labels = platform === "windows"
+        ? [[4, "Return to Previous Size"], [6, "Maximise"], [7, "Bottom"]]
+        : [[2, "Toggle Full Screen"], [4, "Fill Desktop"], [6, "Hide App"], [8, "Return to Previous Size"]];
+      if (platform === "windows") await page.locator('.sp-main .sp-empty-cell[data-pos="8"]').waitFor();
+      for (const [position, label] of labels) {
         await page.locator(`.sp-main [data-pos="${position}"]`).getByText(label, { exact: true }).waitFor();
       }
     } finally {
