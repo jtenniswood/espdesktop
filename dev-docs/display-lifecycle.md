@@ -219,17 +219,18 @@ First-time setup stays visible until configuration is complete, even if the comp
 
 ### S3 page presentation
 
-The 4848S040 keeps its 12% LVGL draw buffer for rotation and uses two RGB
-frame buffers. `on_draw_start` opens a refresh; all rotated strips are copied
-into the inactive RGB frame. `on_draw_end` submits that complete frame and waits
-for the ESP-IDF bounce-frame completion callback before reusing the old front
-buffer. Only the changed rectangle is then mirrored into the next drawing
-buffer, so partial updates preserve unchanged pixels. Page changes therefore
-keep the previous page visible until the replacement is ready.
+The 4848S040 uses one LVGL draw buffer and two RGB frame buffers. LVGL sends
+each strip in logical screen coordinates. The driver rotates the strip
+directly into the inactive frame. Quarter turns use small blocks to keep the
+source pixels in cache. At 180° the driver reverses each row in sequence.
+This saves the 57,600-byte temporary rotation buffer on the 480 × 480 profile.
 
-The second RGB frame uses 460,800 bytes of PSRAM, rather than enlarging both
-LVGL's draw and software-rotation buffers. Other profiles retain their existing
-presentation path. If the second RGB frame cannot be allocated at startup, the
-S3 logs a warning and uses the original single-frame path. A presentation failure
-or timeout stops further rendering rather than writing into a frame that might
-still be scanned.
+`on_draw_start` opens a refresh. `on_draw_end` submits the complete frame
+and waits for ESP-IDF to confirm the old front buffer is reusable. Partial
+updates preserve the surrounding pixels. Consecutive full-page redraws can
+skip copying the previous page in either strip direction.
+
+The second RGB frame uses 460,800 bytes of PSRAM. If allocation fails at
+startup, the driver logs a warning and sends rotated tiles to the single
+frame using 512 bytes of temporary storage. If a double-buffered presentation
+fails or times out, rendering stops to protect the frame being scanned.

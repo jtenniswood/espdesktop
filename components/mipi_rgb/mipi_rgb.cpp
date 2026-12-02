@@ -1,5 +1,6 @@
 #if defined(USE_ESP32_VARIANT_ESP32S3) || defined(USE_ESP32_VARIANT_ESP32P4)
 #include "mipi_rgb.h"
+#include "rotated_rgb565.h"
 #include "esphome/core/gpio.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -423,16 +424,58 @@ void MipiRgb::update() {
 
 void MipiRgb::draw_pixels_at(int x_start, int y_start, int w, int h, const uint8_t *ptr, display::ColorOrder order,
                              display::ColorBitness bitness, bool big_endian, int x_offset, int y_offset, int x_pad) {
-  if (w <= 0 || h <= 0 || this->is_failed())
+  if (w <= 0 || h <= 0 || ptr == nullptr || this->is_failed())
     return;
-  // if color mapping is required, pass the buck.
-  // note that endianness is not considered here - it is assumed to match!
+  const bool rotated = this->driver_rotation_ && this->rotation_ != display::DISPLAY_ROTATION_0_DEGREES;
+  if (rotated && (x_start < 0 || y_start < 0 || x_offset < 0 || y_offset < 0 || x_pad < 0 ||
+                  x_start > this->get_width() - w || y_start > this->get_height() - h))
+    return;
   if (bitness != display::COLOR_BITNESS_565) {
     Display::draw_pixels_at(x_start, y_start, w, h, ptr, order, bitness, big_endian, x_offset, y_offset, x_pad);
-    this->write_to_display_(x_start, y_start, w, h, reinterpret_cast<const uint8_t *>(this->buffer_), x_start, y_start,
-                            this->width_ - w - x_start);
+    if (this->buffer_ == nullptr || this->is_failed()) return;
+    // draw_pixel_at already converted and rotated these pixels in the native buffer.
+    const auto area = RotatedRgb565::map(rotated ? this->rotation_ : 0, this->width_, this->height_,
+                                        x_start, y_start, w, h, w);
+    this->write_to_display_(area.x, area.y, area.width, area.height, reinterpret_cast<const uint8_t *>(this->buffer_),
+                            area.x, area.y, this->width_ - area.width - area.x);
+  } else if (rotated) {
+    this->draw_rotated_pixels_(x_start, y_start, w, h, ptr, x_offset, y_offset, x_pad);
   } else {
     this->write_to_display_(x_start, y_start, w, h, ptr, x_offset, y_offset, x_pad);
+  }
+}
+
+void MipiRgb::draw_rotated_pixels_(int x, int y, int w, int h, const uint8_t *pixels,
+                                   int x_offset, int y_offset, int x_pad) {
+  const ptrdiff_t stride = static_cast<ptrdiff_t>(x_offset) + w + x_pad;
+  pixels += (static_cast<ptrdiff_t>(y_offset) * stride + x_offset) * 2;
+  const auto area = RotatedRgb565::map(this->rotation_, this->width_, this->height_, x, y, w, h, stride);
+  if (this->double_buffered_) {
+    const bool standalone = !this->frame_active_;
+    if (standalone) this->begin_frame();
+    if (this->is_failed()) return;
+    this->frames_.write_rect(area.x, area.y, area.width, area.height, [&](uint16_t *back) {
+      area.copy(pixels, back, this->width_, 0, 0, area.width, area.height);
+    });
+    if (standalone) this->end_frame();
+    return;
+  }
+  // Low-memory startup fallback: the IDF single-buffer API accepts packed rectangles.
+  // Stage a small tile on the stack so rotation still works without a second frame.
+  constexpr int tile = 16;
+  uint16_t scratch[tile * tile];
+  for (int top = 0; top < area.height; top += tile) {
+    const int rows = std::min(tile, area.height - top);
+    for (int left = 0; left < area.width; left += tile) {
+      const int cols = std::min(tile, area.width - left);
+      area.copy(pixels, scratch, cols, left, top, cols, rows);
+      const int px = area.x + left, py = area.y + top;
+      const auto err = esp_lcd_panel_draw_bitmap(this->handle_, px, py, px + cols, py + rows, scratch);
+      if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Rotated RGB draw failed: %s", esp_err_to_name(err));
+        return;
+      }
+    }
   }
 }
 

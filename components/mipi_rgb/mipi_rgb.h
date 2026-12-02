@@ -30,6 +30,7 @@ class MipiRgb : public display::Display {
  public:
   MipiRgb(int width, int height) : width_(width), height_(height) {}
   void set_double_buffered(bool enabled) { this->double_buffered_ = enabled; }
+  void set_driver_rotation() { this->driver_rotation_ = true; }
   void begin_frame();
   void end_frame();
 #ifdef ESPDESKTOP_S3_DISPLAY_BENCHMARK
@@ -90,6 +91,9 @@ class MipiRgb : public display::Display {
   static bool IRAM_ATTR frame_complete_(esp_lcd_panel_handle_t panel,
                                        const esp_lcd_rgb_panel_event_data_t *event,
                                        void *context);
+  void draw_rotated_pixels_(int x, int y, int w, int h, const uint8_t *pixels,
+                            int x_offset, int y_offset, int x_pad);
+  bool driver_rotation_ = false;
   bool double_buffered_ = false;
   bool frame_active_ = false;
   FrameBufferPair frames_;

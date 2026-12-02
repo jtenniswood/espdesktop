@@ -42,10 +42,28 @@ class FrameBufferPair {
 
   bool write(int x, int y, int width, int height, const uint8_t *pixels,
              int x_offset, int y_offset, int x_pad) {
-    if (!this->available() || !pixels || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+    if (!pixels || x_offset < 0 || y_offset < 0 || x_pad < 0) return false;
+    return this->write_rect(x, y, width, height, [&](uint16_t *dest) {
+      const size_t stride = (static_cast<size_t>(x_offset) + width + x_pad) * sizeof(uint16_t);
+      pixels += static_cast<size_t>(y_offset) * stride + x_offset * sizeof(uint16_t);
+      const size_t row_bytes = width * sizeof(uint16_t);
+      if (width == this->width_ && stride == row_bytes) {
+        std::memcpy(dest, pixels, row_bytes * height);
+      } else {
+        for (int row = 0; row < height; ++row) {
+          std::memcpy(dest + static_cast<size_t>(row) * this->width_,
+                      pixels + row * stride, row_bytes);
+        }
+      }
+    });
+  }
+
+  // Repair and track the whole LVGL strip once even when the writer works in tiles.
+  template<typename Writer>
+  bool write_rect(int x, int y, int width, int height, Writer write_pixels) {
+    if (!this->available() || x < 0 || y < 0 || width <= 0 || height <= 0 ||
         x > this->width_ || width > this->width_ - x ||
-        y > this->height_ || height > this->height_ - y ||
-        x_offset < 0 || y_offset < 0 || x_pad < 0) return false;
+        y > this->height_ || height > this->height_ - y) return false;
 #if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     const int limit = static_cast<int>(this->overwritten_.size());
     if (width == this->width_ && this->height_ <= limit) {
@@ -57,18 +75,7 @@ class FrameBufferPair {
       this->prepare();
     }
 #endif
-    const size_t stride = (static_cast<size_t>(x_offset) + width + x_pad) * sizeof(uint16_t);
-    pixels += static_cast<size_t>(y_offset) * stride + x_offset * sizeof(uint16_t);
-    auto *dest = this->back_ + static_cast<size_t>(y) * this->width_ + x;
-    const size_t row_bytes = width * sizeof(uint16_t);
-    if (width == this->width_ && stride == row_bytes) {
-      std::memcpy(dest, pixels, row_bytes * height);
-    } else {
-      for (int row = 0; row < height; ++row) {
-        std::memcpy(dest + static_cast<size_t>(row) * this->width_,
-                    pixels + row * stride, row_bytes);
-      }
-    }
+    write_pixels(this->back_ + static_cast<size_t>(y) * this->width_ + x);
     if (!this->dirty_) {
       this->left_ = x;
       this->top_ = y;
