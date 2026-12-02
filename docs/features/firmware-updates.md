@@ -38,6 +38,8 @@ Manual Ethernet builds can be different. If you used the advanced Ethernet setup
 
 The update usually takes a minute or two. The display may show an update or loading screen briefly during the restart.
 
+When you start an update from the setup page, the status beside the install button shows whether the display is installing or the browser is downloading or sending the firmware. Keep the setup page open during a browser transfer and leave the display powered on until it reconnects. The page confirms installation once the display reports the selected version.
+
 ## Installing an Older Version
 
 When older stable firmware is available for your display, open **System → Firmware → Previous firmware**, choose a **Version**, and press **Install**. The list offers up to four previous stable releases. Turn off **Auto Update** first if you want the display to stay on the older version. Keep the setup page open while it downloads the selected firmware and uploads it to your panel. Installation is confirmed only when the panel reports the selected version after restarting. If confirmation times out or the upload fails, the error remains visible so you can check the current version before retrying.
