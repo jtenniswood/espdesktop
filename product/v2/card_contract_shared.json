@@ -783,9 +783,7 @@
   },
   "releaseAvailability": {
     "stable": ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage"],
-    "preview": {
-      "companion_window": { "label": "Window Control", "issue": 309 }
-    },
+    "preview": {},
     "removeOnEdit": ["companion_webapp", "companion_audio", "wifi_qr", "wifi_qr_card"]
   },
   "retiredCardTypes": [

@@ -2643,6 +2643,68 @@
       }
     },
     {
+      "name": "companion_window_subpage: picker_alias",
+      "sourceKind": "runtime_only",
+      "sourceType": "companion_window_subpage",
+      "mode": "picker_alias",
+      "canonicalType": "subpage",
+      "web": {
+        "registration": "companion_window_subpage",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "3c97a1e175e3c159"
+        }
+      },
+      "firmware": {
+        "family": null
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "companion_mac_window_subpage: picker_alias",
+      "sourceKind": "runtime_only",
+      "sourceType": "companion_mac_window_subpage",
+      "mode": "picker_alias",
+      "canonicalType": "subpage",
+      "web": {
+        "registration": "companion_mac_window_subpage",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "3c97a1e175e3c159"
+        }
+      },
+      "firmware": {
+        "family": null
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
       "name": "companion_obs_audio: picker_alias",
       "sourceKind": "runtime_only",
       "sourceType": "companion_obs_audio",
