@@ -1158,6 +1158,19 @@ final class CompanionStore: NSObject, ObservableObject {
         return await obs.setFader(controlID: controlIdentifier, value: value)
     }
 
+    func performConferenceAction(_ service: CompanionConferenceCall.Service,
+                                 isValid: @escaping @MainActor () -> Bool) async -> Bool {
+        func canLeave() -> Bool {
+            isValid() && !self.sessionLock.refresh() && self.sessionLock.displayAwake != false
+        }
+        guard canLeave() else { return false }
+        guard CompanionAccessibilityAuthorizer.shared.isTrusted() else {
+            updateStatus("Allow EspDesktop in Privacy & Security → Accessibility")
+            return false
+        }
+        return await CompanionConferenceCall.leave(service, while: canLeave)
+    }
+
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool {
         func canSend() -> Bool {
             isValid() && !self.sessionLock.locked && self.sessionLock.displayAwake != false

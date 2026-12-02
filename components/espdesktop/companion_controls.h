@@ -884,9 +884,9 @@ inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot,
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
   if (action_id == COMPANION_TEAMS_END_CALL_ID) {
-    return snapshot.windows_shortcuts &&
-        std::any_of(snapshot.values.begin(), snapshot.values.end(),
-            [](const CompanionValue &value) { return value.id == "media.input_mute"; });
+    if (!snapshot.windows_shortcuts) return snapshot.conference_leave;
+    return std::any_of(snapshot.values.begin(), snapshot.values.end(),
+        [](const CompanionValue &value) { return value.id == "media.input_mute"; });
   }
   if (companion_conference_service(action_id)) return snapshot.conference_leave;
   if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;

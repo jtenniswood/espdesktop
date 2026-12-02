@@ -1015,7 +1015,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
                             conference_leave, computer_id]() {
         auto &runtime = companion_runtime_for(computer_id);
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
-        runtime.set_conference_leave(windows_companion && conference_leave);
+        runtime.set_conference_leave(conference_leave);
         if (shortcut_catalogue_supported) companion_set_remote_definitions(runtime, {});
         if (keyboard_actions_capability_received)
           companion_set_keyboard_actions_supported(runtime, keyboard_actions);

@@ -951,7 +951,12 @@ final class CompanionConnection: NSObject {
                         return
                     }
                     let status: String
-                    if actionIdentifier.hasPrefix("obs.output.") || actionIdentifier.hasPrefix("obs.brb.") ||
+                    if let service = CompanionConferenceCall.Service(rawValue: actionIdentifier) {
+                        let performed = await self.resources.performConferenceAction(service) {
+                            self.task === requestingTask && self.sessionAuthenticated
+                        }
+                        status = performed ? "performed" : "not_allowed"
+                    } else if actionIdentifier.hasPrefix("obs.output.") || actionIdentifier.hasPrefix("obs.brb.") ||
                         actionIdentifier.hasPrefix("obs.take.") ||
                         actionIdentifier.hasPrefix(OBSConnection.AdaptiveScene.prefix) ||
                         actionIdentifier.hasPrefix(OBSConnection.studioModeID + ".") ||
@@ -1229,7 +1234,7 @@ final class CompanionConnection: NSObject {
         guard sessionAuthenticated || task != nil else { return }
         if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
         if obsActions == nil { applicationFocusPublisher.reset() }
-        var capabilities = ["keyboard_shortcuts"]
+        var capabilities = ["keyboard_shortcuts", CompanionConferenceCall.capability]
         capabilities.append(CompanionCapabilities.appIconsCapability)
         capabilities.append(CompanionCapabilities.appIconsAlphaCapability)
         capabilities.append(CompanionCapabilities.appIconsHighResolutionCapability)

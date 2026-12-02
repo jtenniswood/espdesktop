@@ -66,17 +66,20 @@ int main() {
     runtime.set_connected(true);
     assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
     assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
     runtime.set_conference_leave(true);
     assert(companion_action_available(runtime.snapshot(), "zoom.call.leave"));
     assert(companion_action_available(runtime.snapshot(), "meet.call.leave"));
-    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
     runtime.set_windows_shortcuts(true);
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
     runtime.set_value("media.input_mute", 0);
     assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
     runtime.set_connected(false);
     runtime.set_connected(true);
     assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
     assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
   }
   {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
