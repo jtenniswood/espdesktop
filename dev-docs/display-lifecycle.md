@@ -222,7 +222,9 @@ First-time setup stays visible until configuration is complete, even if the comp
 The 4848S040 uses one LVGL draw buffer and two RGB frame buffers. LVGL sends
 each strip in logical screen coordinates. The driver rotates the strip
 directly into the inactive frame. Quarter turns use small blocks to keep the
-source pixels in cache. At 180° the driver reverses each row in sequence.
+source pixels in cache. For aligned, even-sized strips the S3 rotates 2 × 2
+groups using 32-bit loads and stores. Odd dimensions or unaligned data use
+individual pixels. At 180° the driver reverses each row in sequence.
 This saves the 57,600-byte temporary rotation buffer on the 480 × 480 profile.
 
 `on_draw_start` opens a refresh. `on_draw_end` submits the complete frame

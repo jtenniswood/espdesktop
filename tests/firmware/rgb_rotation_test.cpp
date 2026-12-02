@@ -10,8 +10,7 @@
 using esphome::mipi_rgb::FrameBufferPair;
 using esphome::mipi_rgb::RotatedRgb565;
 
-static void check_rotations(size_t byte_offset) {
-  constexpr int width = 53, height = 37;
+static void check_rotations(int width, int height, size_t byte_offset, int padding) {
   std::vector<uint16_t> front(width * height), back(width * height), expected(width * height);
   auto single_buffer = expected;
   FrameBufferPair frames;
@@ -21,7 +20,7 @@ static void check_rotations(size_t byte_offset) {
     const int logical_width = angle % 180 ? height : width;
     const int logical_height = angle % 180 ? width : height;
     auto draw = [&](int x, int y, int w, int h, int seed) {
-      const int stride = w + 5;
+      const int stride = w + padding;
       // Cover both word-aligned LVGL strips and odd-byte input with padded rows.
       std::vector<uint8_t> bytes(byte_offset + (h + 2) * stride * sizeof(uint16_t), 0xee);
       auto *src = bytes.data() + byte_offset + (stride + 2) * sizeof(uint16_t);
@@ -69,12 +68,18 @@ static void check_rotations(size_t byte_offset) {
     present();
     draw(3, 4, 19, 23, 9000);
     draw(2, 5, 20, 16, 8000);
+    // Even source/destination strides exercise the 2 x 2 transpose across
+    // multiple cache blocks. Moving one pixel shifts the destination alignment.
+    draw(2, 2, 30, 34, 7000);
+    draw(3, 3, 30, 34, 6000);
     draw(logical_width - 1, logical_height - 1, 1, 1, 60001);
     present();
   }
 }
 
 int main() {
-  check_rotations(0);
-  check_rotations(1);
+  for (size_t offset : {0, 1, 2}) {
+    check_rotations(53, 37, offset, 5);
+    check_rotations(64, 48, offset, 4);
+  }
 }
