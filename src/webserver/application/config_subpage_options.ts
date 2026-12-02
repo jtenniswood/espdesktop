@@ -1,4 +1,4 @@
-import { STUDIO_CONTROL_PAGE } from "../model/studio_control_page";
+import { STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { preserveGeneratedCardExclusions } from "../model/generated_page_cards";
 import { preserveCardColorOptions } from "../model/config_primitives";
 import { APPLE_SHORTCUTS_HIDDEN_OPTION, APPLE_SHORTCUTS_SUBPAGE_KIND } from "../model/companion_shortcut_page";
@@ -50,6 +50,7 @@ import { OBS_SUBPAGES, obsSubpageKind, obsSubpagePreferences } from "../model/ob
         { value: "image", label: "Camera/Image", preset: { label: "Camera", icon: "Camera", entityDomains: ["camera", "image"], placeholder: "e.g. camera.front_door" } },
         { value: "companion_stat", label: "Companion Stat" },
         { value: STUDIO_CONTROL_PAGE, label: "Studio Control" },
+        { value: WINDOW_MANAGEMENT_PAGE, label: "Window Management" },
         ...Object.entries(OBS_SUBPAGES).map(([value, { label }]) => ({ value, label })),
         { value: APPLE_SHORTCUTS_SUBPAGE_KIND, label: "Apple Shortcuts" },
     ];
@@ -59,7 +60,7 @@ import { OBS_SUBPAGES, obsSubpageKind, obsSubpagePreferences } from "../model/ob
         return SUBPAGE_KIND_PRESET_DEFINITIONS.filter(function (definition: any) {
             if (normalizedConnector === "mac_companion" || !includeHomeAssistantKinds)
                 return definition.value === "";
-            return definition.value !== APPLE_SHORTCUTS_SUBPAGE_KIND && definition.value !== "companion_stat" && definition.value !== STUDIO_CONTROL_PAGE && !(definition.value in OBS_SUBPAGES);
+            return definition.value !== APPLE_SHORTCUTS_SUBPAGE_KIND && definition.value !== "companion_stat" && definition.value !== STUDIO_CONTROL_PAGE && definition.value !== WINDOW_MANAGEMENT_PAGE && !(definition.value in OBS_SUBPAGES);
         }).map(function (this: any, definition?: any) {
             return [definition.value, definition.label];
         });

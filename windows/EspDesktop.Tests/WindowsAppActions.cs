@@ -1,4 +1,5 @@
 #if WINDOWS
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,6 +9,19 @@ using ComObject = EspDesktop.Com;
 
 internal sealed class WindowsAppActions : IDisposable
 {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint window, out WindowRect bounds);
+
+    internal static Rect Bounds(nint window) => GetWindowRect(window, out var bounds)
+        ? new(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)
+        : throw new InvalidOperationException("Windows did not report the test window bounds.");
+
     private const string TargetMode = "--desktop-shortcut-target";
     public const string Shortcut = "shortcut.command+shift+f8";
     private readonly string root;

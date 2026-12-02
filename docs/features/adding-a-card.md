@@ -50,7 +50,9 @@ See [Screen grid](/features/home) for moving and resizing cards.
 ## Arrange computer windows
 
 Choose **Companion → Window Management**, select an action, and save the tile.
-The tile acts on the active window on the paired computer. Use matching
+On Windows, choose **Window Action** for one tile or choose **Window Management**
+under **Grouped pages** to add an editable subpage with the common controls.
+The tiles act on the active window on the paired computer. Use matching
 Companion and display firmware versions.
 
 - **Mac** uses EspDesktop’s existing Accessibility permission. Desktop tiling
@@ -61,4 +63,9 @@ Companion and display firmware versions.
   Enable **Allow keyboard shortcuts and screen lock** in EspDesktop if it is
   off. **Open Snap Layouts** opens Windows’ layout chooser, where you can pick a
   layout and the other windows. Snap needs to be enabled in Windows.
-  **Toggle Browser Full Screen** works in Edge, Chrome, Firefox and Brave.
+  Tap **Maximise** again to return to the previous window size. **Return to
+  Previous Size** is also available as its own tile.
+
+To toggle full screen in Edge, Chrome, Firefox or Brave on Windows, choose
+**Keyboard Shortcut → Application**, select the browser, then choose
+**Toggle Full Screen**.

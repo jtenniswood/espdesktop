@@ -1,4 +1,4 @@
-import { isStudioControlPage } from "../model/studio_control_page";
+import { companionPresetPageKind } from "../model/companion_preset_page";
 import { sameCardAction, setCardExposure } from "../model/home_assistant_cards";
 import { childPageKey, pageOwnerSlot, parentPageKey } from "../model/page_keys";
 import { APPLE_SHORTCUTS_APP_ID, APPLE_SHORTCUTS_HIDDEN_OPTION, isAppleShortcutsCard, isAppleShortcutsPage, previewSubpageOwner } from "../model/companion_shortcut_page";
@@ -602,7 +602,7 @@ export function createButtonSettingsFeature(
             }).then(async (ok: boolean) => {
                 const committed = atomicEdit ? await atomicEdit.finish(ok) : ok;
                 if (!committed) restoreDraftState();
-                else if (draft.isNew && isStudioControlPage(savedButton.options)) await codec.refreshNativePages();
+                else if (draft.isNew && companionPresetPageKind(savedButton.options)) await codec.refreshNativePages();
                 return committed;
             }).catch(function () {
                 atomicEdit?.cancel();
@@ -786,7 +786,7 @@ export function createButtonSettingsFeature(
             const picker = document.createElement("div");
             picker.id = "sp-card-type-picker";
             const mainTitle = title.textContent;
-            type PickerGroup = "obs_group" | "apple_shortcuts_group" | "companion_folder";
+            type PickerGroup = "obs_group" | "apple_shortcuts_group" | "companion_folder" | "companion_window";
             let openGroup: PickerGroup | null = null;
             const isShortcutOption = (key: string) => key === "companion_apple_shortcuts" || key === "companion_apple_shortcut";
             type PickerOption = CardPickerOption & { applicationPreset?: { id: string; label: string } };
@@ -834,7 +834,8 @@ export function createButtonSettingsFeature(
                 grid.className = "sp-card-type-grid";
                 for (const option of options) {
                     grid.appendChild(pickerButton(option, () => {
-                        if (option.key === "companion_folder" && !openGroup) {
+                        if (!openGroup && (option.key === "companion_folder" ||
+                            (windowsCompanion && option.key === "companion_window"))) {
                             openPickerGroup(option.key);
                         } else {
                             selectCardType(option.applicationPreset ? "companion_app" : option.key, option.applicationPreset);
@@ -858,9 +859,10 @@ export function createButtonSettingsFeature(
                 picker.replaceChildren();
                 title.textContent = openGroup === "obs_group" ? "OBS Studio" :
                     openGroup === "apple_shortcuts_group" ? "Apple Shortcuts" :
+                    openGroup === "companion_window" ? "Window Management" :
                     openGroup === "companion_folder" ? windowsCompanion ? "File Explorer" : "File Folder" : mainTitle;
                 const options: CardPickerOption[] = buttonTypePickerOptionList(!!isSub, selectedTypeKey, activeConnector)
-                    .filter(option => !windowsCompanion || !MAC_ONLY_CARD_TYPES.has(option.key));
+                    .filter(option => windowsCompanion ? !MAC_ONLY_CARD_TYPES.has(option.key) : option.key !== "companion_window_subpage");
                 const obsOptions = options.filter(option => option.key.startsWith("companion_obs"));
                 const shortcutOptions: PickerOption[] = options.filter(option => isShortcutOption(option.key));
                 const appOption = options.find(option => option.key === "companion_app");
@@ -893,6 +895,14 @@ export function createButtonSettingsFeature(
                     renderGrid(folderOptions);
                     return;
                 }
+                if (openGroup === "companion_window") {
+                    picker.before(back);
+                    const action = options.find(option => option.key === "companion_window");
+                    const subpage = options.find(option => option.key === "companion_window_subpage");
+                    if (action) renderGrid([{ ...action, label: "Window Action" }], "Card types");
+                    if (subpage) renderGrid([subpage], "Grouped pages");
+                    return;
+                }
                 if (openGroup === "obs_group") {
                     picker.before(back);
                     const isPage = (option: CardPickerOption) => defaultButtonTypeForPicker(option.key) === "subpage";
@@ -920,7 +930,7 @@ export function createButtonSettingsFeature(
                     companion_url: "Open a URL on the paired Windows PC.",
                 };
                 const grid = renderGrid(options.filter(option => !option.key.startsWith("companion_obs") &&
-                    !isShortcutOption(option.key)).map(option => windowsCompanion
+                    !isShortcutOption(option.key) && option.key !== "companion_window_subpage").map(option => windowsCompanion
                         ? { ...option, label: option.key === "companion_folder" ? "Folders" : option.label,
                             description: windowsDescriptions[option.key] ?? option.description } : option));
                 const groupButton = (key: "obs_group" | "apple_shortcuts_group", label: string, icon: string, description: string) =>

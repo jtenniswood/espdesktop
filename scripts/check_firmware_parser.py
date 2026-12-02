@@ -800,6 +800,9 @@ int main() {
   assert(subpage_companion_stat.options == "subpage_kind=companion_stat");
   auto companion_subpage = parse_cfg(";Mac Controls;Auto;Auto;;;subpage;;subpage_connector=mac_companion");
   assert(companion_subpage.options == "subpage_connector=mac_companion");
+  auto window_management = parse_cfg(";Window Management;Window Open;Auto;;;subpage;;subpage_connector=mac_companion,subpage_kind=window_management");
+  assert(window_management.type == "subpage");
+  assert(cfg_option_value(window_management.options, "subpage_kind") == "window_management");
   auto subpage_companion_stat_invalid = parse_cfg("sensor.cpu;CPU;Auto;Auto;indicator;%;subpage;;subpage_kind=companion_stat");
   assert(subpage_companion_stat_invalid.entity == "stat.cpu");
   assert(subpage_companion_stat_invalid.label == "CPU");

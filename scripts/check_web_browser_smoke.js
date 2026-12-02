@@ -7892,9 +7892,12 @@ async function assertWindowManagementCard(browser) {
     ["windows", "window.windows.snap-layouts", "window.split.left"],
   ]) {
     const fixture = nativeConfigState(testCase.slug);
-    fixture.document.buttons = {};
+    const legacyAction = "window.windows.browser-fullscreen";
+    fixture.document.buttons = platform === "windows"
+      ? { 1: legacyAction + ";Saved Browser Full Screen;Full Screen;Auto;;;companion" }
+      : {};
     fixture.document.subpages = {};
-    fixture.document.settings = { button_order: "", web_onboarding_complete: "1" };
+    fixture.document.settings = { button_order: platform === "windows" ? "1" : "", web_onboarding_complete: "1" };
     const connectorsStatus = { onboarding_complete: true, mac_companion: {
       available: true, configured: true, paired: true, connected: true, platform,
     } };
@@ -7909,14 +7912,47 @@ async function assertWindowManagementCard(browser) {
       await page.evaluate(events => window.__seedEspState(events), nativeDocumentEvents(fixture.document));
       await page.locator('.sp-main[aria-disabled="false"] .sp-empty-cell').first().click();
       await chooseCardType(page, "Window Management");
+      const groupedPages = page.getByRole("region", { name: "Grouped pages" });
+      if (platform === "windows") {
+        await groupedPages.getByRole("button", { name: "Window Management card type" }).waitFor();
+        await chooseCardType(page, "Window Action");
+      } else {
+        assert.equal(await groupedPages.count(), 0, "the grouped page is only offered on Windows");
+      }
       const selector = page.getByRole("combobox", { name: "Window action", exact: true });
       await selector.waitFor();
       assert.equal(await selector.locator(`option[value="${unavailable}"]`).count(), 0);
+      const legacyOption = selector.locator(`option[value="${legacyAction}"]`);
+      assert.equal(await legacyOption.count(), 0, "new Window Management tiles cannot select browser full screen");
+      assert.equal(await selector.locator('option[value="window.restore"]').textContent(), "Return to Previous Size");
       await selector.selectOption(action);
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await waitForNativeState(fixture, () => Object.values(fixture.document.buttons)
         .some(value => value.startsWith("~" + action + ",") || value.startsWith(action + ";")),
         `${platform} Window Management action is saved`);
+      if (platform === "windows") {
+        await page.locator('.sp-main [data-slot="1"]').click();
+        await page.getByRole("button", { name: "Edit", exact: true }).click();
+        assert.equal(await selector.inputValue(), legacyAction, "a saved browser tile keeps its action");
+        assert.equal(await legacyOption.isEnabled(), true, "the saved action can still be edited");
+        await page.locator(".sp-settings-close").click();
+
+        await page.locator('.sp-main[aria-disabled="false"] .sp-empty-cell').first().click();
+        await chooseCardType(page, "Window Management");
+        await groupedPages.getByRole("button", { name: "Window Management card type" }).click();
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        const lastLayout = () => fixture.puts.at(-1)?.layout?.pages;
+        await waitForNativeState(fixture, () => lastLayout()?.some(group => group.order === "B,1,2,3,4,5,,6,7"),
+          "Windows Window Management creates its default editable subpage");
+        const savedPage = lastLayout().find(group => group.order === "B,1,2,3,4,5,,6,7");
+        assert.deepEqual(savedPage.cards.map(card => card.config.entity), [
+          "window.top", "window.windows.snap-layouts", "window.left", "window.windows.maximize",
+          "window.right", "window.bottom", "window.restore",
+        ]);
+        await page.locator(`.sp-main [data-slot="${savedPage.key}"] .sp-subpage-badge`).click();
+        await page.locator('.sp-main [data-pos="4"]').getByText("Maximise", { exact: true }).waitFor();
+        await page.locator('.sp-main [data-pos="8"]').getByText("Return to Previous Size", { exact: true }).waitFor();
+      }
     } finally {
       await context.close();
     }

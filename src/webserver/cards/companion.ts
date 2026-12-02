@@ -1798,7 +1798,9 @@ export function registerCompanionCardTypes(
             windowSelect.id = helpers.idPrefix + "companion-window-action";
             const windowPlatform = platform;
             const actions = COMPANION_WINDOW_ACTIONS.filter(action =>
-                !windowPlatform || (windowPlatform === "windows" ? action.windows : action.mac));
+                // Let existing tiles keep this action. New tiles use the browser shortcut.
+                (action.id !== "window.windows.browser-fullscreen" || action.id === card.entity) &&
+                (!windowPlatform || (windowPlatform === "windows" ? action.windows : action.mac)));
             if (!actions.some(action => action.id === card.entity)) {
                 const saved = COMPANION_WINDOW_ACTIONS.find(action => action.id === card.entity);
                 const option = document.createElement("option");

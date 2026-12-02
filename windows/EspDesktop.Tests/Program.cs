@@ -172,6 +172,14 @@ foreach (var (executable, target, firstKey) in new (string?, string, string)[]
 }
 Check(WindowsPresets.For(null, "MSEdge._pin_example") is null,
     "a pinned website does not inherit Edge browser presets");
+foreach (var (browser, id) in new[] { ("msedge", "17"), ("chrome", "19"), ("firefox", "20"), ("brave", "20") })
+{
+    var presets = WindowsPresets.For(browser + ".exe", browser)?.Shortcuts ?? [];
+    Check(presets.Count(preset => preset.DisplayShortcut == "scoped.f11") == 1 &&
+          presets.Any(preset => preset.Id == id && preset.Label == "Toggle Full Screen" &&
+                                preset.DisplayShortcut == "scoped.f11"),
+        $"the existing {browser} full-screen preset keeps its ID and scoped F11 binding");
+}
 Check(WindowsPresets.For(@"C:\Apps\codex.exe", "Codex CLI") is null,
     "the Codex command-line executable does not inherit ChatGPT Desktop presets");
 Console.WriteLine("Passed Windows application shortcut preset checks.");
@@ -1232,6 +1240,15 @@ async Task VerifyAppActions(WebSocket socket, WindowsAppActions app, string deni
     await Invoke("app-launch", app.Entry.Id, "activated");
     await app.CheckForeground(lifetime.Token);
     await FindMessage(socket, "focus.changed", m => Text(m, "actionId") == app.Entry.Id);
+
+    var window = InputSession.GetForegroundWindow();
+    var originalBounds = WindowsAppActions.Bounds(window);
+    await Invoke("window-maximise", WindowsWindowActions.Maximize, "performed");
+    var maximisedBounds = WindowsAppActions.Bounds(window);
+    Check(maximisedBounds.Width > originalBounds.Width && maximisedBounds.Height > originalBounds.Height,
+        "Maximise expands the foreground window");
+    await Invoke("window-toggle-restore", WindowsWindowActions.Maximize, "performed");
+    Check(WindowsAppActions.Bounds(window) == originalBounds, "Maximise restores the previous window bounds on a second press");
     await Invoke("shortcut-denied", "shortcut.option+tab", "not_allowed");
     await Invoke("shortcut-delivered", WindowsAppActions.Shortcut, "performed");
     await app.WaitForShortcut(lifetime.Token);
