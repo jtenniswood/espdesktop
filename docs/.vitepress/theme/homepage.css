@@ -33,9 +33,9 @@
 .homepage h2,
 .homepage h3,
 .homepage-steps li > strong {
-  font-family: var(--vp-font-family-base);
-  font-weight: 650;
-  letter-spacing: -0.045em;
+  font-family: var(--espdesktop-headline-font);
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .homepage h2 {
@@ -77,15 +77,12 @@
 .homepage-hero h1 {
   margin: 0;
   font-size: clamp(2.75rem, 12.4vw, 5.65rem);
-  font-weight: 720;
   line-height: 0.94;
-  letter-spacing: -0.064em;
 }
 
 .homepage-hero h1 em {
   display: block;
   color: var(--vp-c-brand-1);
-  font-style: normal;
 }
 
 .homepage-hero h1 + p {
