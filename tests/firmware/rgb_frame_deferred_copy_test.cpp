@@ -6,6 +6,53 @@
 #include "../../components/mipi_rgb/frame_buffer_pair.h"
 
 namespace {
+void check_rotated_strips() {
+  constexpr int width = 480, height = 480, strip_width = 24;
+  std::vector<uint16_t> first(width * height), second(width * height), expected(width * height);
+  esphome::mipi_rgb::FrameBufferPair frames;
+  frames.reset(first.data(), second.data(), width, height);
+  auto draw = [&](int x, int y, int w, int h, int color) {
+    // Vary each row and pad it on both sides to catch stride or rotation errors.
+    const int stride = w + 2;
+    std::vector<uint16_t> source(stride * h);
+    for (int row = 0; row < h; ++row) {
+      for (int col = 0; col < w; ++col) {
+        source[row * stride + 1 + col] = expected[(y + row) * width + x + col] = color + row + col;
+      }
+    }
+    assert(frames.write(x, y, w, h, reinterpret_cast<const uint8_t *>(source.data()), 1, 0, 1));
+  };
+  auto present = [&] {
+    frames.prepare();
+    assert(std::equal(expected.begin(), expected.end(), frames.pending()));
+    return frames.complete();
+  };
+  for (int pass = 0; pass < 3; ++pass) {
+    const auto visible = expected;
+    for (int x = 0; x < width; x += strip_width) {
+      const int start = pass % 2 ? x : width - x - strip_width;
+      draw(start, 0, strip_width, height, pass * 1000 + start);
+    }
+    assert(std::equal(visible.begin(), visible.end(), frames.front()));
+    assert(present() == 0);
+  }
+  // Leave holes on either side of a strip, repeat one, then cross it with a row.
+  // The pending page must keep both newly written columns and untouched pixels.
+  draw(3, 0, 7, height, 100);
+  draw(22, 0, 5, height, 200);
+  draw(3, 0, 7, height, 300);
+  draw(0, 14, width, 1, 400);
+  draw(4, 7, 2, 2, 500);
+  present();
+  draw(0, 0, width, height, 600);
+  present();
+  draw(0, 0, 1, height, 700);
+  draw(width - 1, 0, 1, height, 800);
+  present();
+  draw(0, 5, width, 1, 900);
+  present();
+}
+
 void check_s3_pixel_parity() {
   using esphome::mipi_rgb::FrameBufferPair;
   constexpr int side = 480;
@@ -118,4 +165,5 @@ int main() {
   assert(frames.front()[0] == 8 && frames.front()[480] == 7);
 
   check_s3_pixel_parity();
+  check_rotated_strips();
 }
