@@ -803,6 +803,9 @@ int main() {
   auto window_management = parse_cfg(";Window Management;Window Open;Auto;;;subpage;;subpage_connector=mac_companion,subpage_kind=window_management");
   assert(window_management.type == "subpage");
   assert(cfg_option_value(window_management.options, "subpage_kind") == "window_management");
+  auto mac_window_management = parse_cfg(";Window Management;Window Open;Auto;;;subpage;;subpage_connector=mac_companion,subpage_kind=window_management_mac");
+  assert(mac_window_management.type == "subpage");
+  assert(cfg_option_value(mac_window_management.options, "subpage_kind") == "window_management_mac");
   auto subpage_companion_stat_invalid = parse_cfg("sensor.cpu;CPU;Auto;Auto;indicator;%;subpage;;subpage_kind=companion_stat");
   assert(subpage_companion_stat_invalid.entity == "stat.cpu");
   assert(subpage_companion_stat_invalid.label == "CPU");

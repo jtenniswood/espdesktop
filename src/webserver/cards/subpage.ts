@@ -1,4 +1,4 @@
-import { companionPresetPageKind, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
+import { companionPresetPageKind, MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { companionMetricForEntity } from "../model/companion_card_codec";
 import { OBS_SUBPAGES, type OBSSubpageKind, obsSubpageKind, orderedOBSTiles, obsSubpageTileKey, setOBSSubpagePreferences, obsSubpageCatalogue } from "../model/obs_live_subpage";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -364,6 +364,7 @@ export function registerSubpageCardTypes(
     }
     registry.register("companion_obs_studio_control", presetSubpageDefinition(STUDIO_CONTROL_PAGE, "Studio Control", "Movie"));
     registry.register("companion_window_subpage", presetSubpageDefinition(WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open"));
+    registry.register("companion_mac_window_subpage", presetSubpageDefinition(MAC_WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open"));
     registry.register("companion_apple_shortcuts", {
         label: "Apple Shortcuts",
         pickerLabel: "Create a list of shortcuts",

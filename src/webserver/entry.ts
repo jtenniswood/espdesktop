@@ -713,7 +713,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       homeAssistantConfigured: () => connectorsPage
         ? connectorsPage.homeAssistantConfigured()
         : true,
-      windowsCompanionConnected: () => connectorsPage?.windowsCompanionConnected() ?? false,
+      companionPlatform: () => connectorsPage?.companionPlatform(),
     },
   );
   const configEvents = createAppConfigEventsFeature(configurationPersistence, configurationCodec, layout, renderQueue);
@@ -932,17 +932,17 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
   );
   let pickerHomeAssistantEnabled = connectorsPage.homeAssistantCardPickerEnabled();
   let pickerHomeAssistantConfigured = connectorsPage.homeAssistantConfigured();
-  let pickerWindowsCompanion = connectorsPage.windowsCompanionConnected();
+  let pickerCompanionPlatform = connectorsPage.companionPlatform();
   connectorsPage.onStatusChange(() => {
     const enabled = connectorsPage.homeAssistantCardPickerEnabled();
     const configured = connectorsPage.homeAssistantConfigured();
-    const windows = connectorsPage.windowsCompanionConnected();
+    const platform = connectorsPage.companionPlatform();
     if (enabled === pickerHomeAssistantEnabled && configured === pickerHomeAssistantConfigured &&
-      windows === pickerWindowsCompanion) return;
+      platform === pickerCompanionPlatform) return;
     pickerHomeAssistantEnabled = enabled;
     pickerHomeAssistantConfigured = configured;
-    const windowsChanged = windows !== pickerWindowsCompanion;
-    pickerWindowsCompanion = windows;
+    const windowsChanged = (platform === "windows") !== (pickerCompanionPlatform === "windows");
+    pickerCompanionPlatform = platform;
     if (windowsChanged) preview.render();
     buttonSettings.render();
   });
