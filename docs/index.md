@@ -3,23 +3,22 @@ title: "EspDesktop: A touchscreen controller for Mac and Windows"
 titleTemplate: :title
 description: Launch apps, open websites and folders, and run keyboard shortcuts from a 4-inch touchscreen paired with the free EspDesktop app for macOS or Windows.
 layout: home
+pageClass: marketing-home
 ---
 
 <script setup>
 import HomepageTestimonials from './.vitepress/theme/components/HomepageTestimonials.vue'
 </script>
 
-<main>
+<main class="homepage">
 
-<section class="homepage-hero">
+<section class="homepage-hero" aria-labelledby="small-screen-big-shortcuts">
 
-<div>
+<div class="homepage-intro">
 
-# A shortcut screen *for your desk*
+# Small screen. *Big shortcuts.* {#small-screen-big-shortcuts}
 
-Launch apps, open folders, and run shortcuts with a tap. Pair a 4-inch touchscreen over Wi-Fi with the free EspDesktop app for Mac or Windows.
-
-<p class="homepage-price">The touchscreen is sold separately and costs around <strong>$26 / £20</strong>.</p>
+Put your apps, folders and favourite shortcuts on a 4-inch touchscreen. Pair it over Wi-Fi with EspDesktop for Mac or Windows.
 
 <div class="homepage-action">
 
@@ -27,111 +26,101 @@ Launch apps, open folders, and run shortcuts with a tap. Pair a 4-inch touchscre
 
 </div>
 
+<p class="homepage-price"><strong>About $26 / £20 for the display.</strong> The app is free.</p>
+
 </div>
 
 <figure class="homepage-panel">
   <picture>
-  <source type="image/avif" srcset="/images/espdesktop-desk-480.avif 480w, /images/espdesktop-desk-960.avif 960w" sizes="(min-width: 768px) 480px, 90vw">
-  <img src="/images/espdesktop-desk.jpg" alt="EspDesktop touchscreen beside a Mac keyboard, with tiles for Finder, Safari, Slack and other apps" width="1320" height="1093" fetchpriority="high">
-</picture>
+    <source type="image/avif" srcset="/images/espdesktop-desk-480.avif 480w, /images/espdesktop-desk-960.avif 960w" sizes="(min-width: 960px) 54vw, 100vw">
+    <img src="/images/espdesktop-desk.jpg" alt="EspDesktop touchscreen beside a Mac keyboard, showing tiles for Finder, Safari, Slack and other apps" width="1320" height="1093" fetchpriority="high">
+  </picture>
+  <figcaption class="homepage-photo-note">Guition 4848S040</figcaption>
 </figure>
 
 </section>
 
-<section class="homepage-features">
+<section class="homepage-shell homepage-features" aria-labelledby="what-you-can-control">
 
 ## What you can control
 
-<div class="homepage-grid">
+<div class="homepage-stories">
 
 <article>
 
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-</svg>
+<figure class="homepage-story-photo">
+  <picture>
+    <source type="image/avif" srcset="/images/espdesktop-slack-subpage-480.avif 480w, /images/espdesktop-slack-subpage-960.avif 960w" sizes="(min-width: 960px) 52vw, 92vw">
+    <img src="/images/espdesktop-slack-subpage.jpg" alt="EspDesktop touchscreen showing the Slack shortcuts for new messages, search and direct messages" width="1320" height="1208" loading="lazy">
+  </picture>
+</figure>
+
+### Shortcuts that follow you {#run-keyboard-shortcuts}
+
+Give key combinations their own buttons. Switch to Slack or Figma and the screen can bring up shortcuts for the app you’re using.
+
+[Explore keyboard shortcuts](/mac-controls/shortcuts#create-a-shortcut-card)
+
+</article>
+
+<article>
+
+<figure class="homepage-story-photo">
+  <picture>
+    <source type="image/avif" srcset="/images/obs/home-480.avif 480w, /images/obs/home-960.avif 960w" sizes="(min-width: 960px) 37vw, 92vw">
+    <img src="/images/obs/home.jpg" alt="EspDesktop touchscreen showing OBS Studio controls for recording, streaming, scenes and audio" width="1343" height="1440" loading="lazy">
+  </picture>
+</figure>
+
+### Run the show {#control-obs-studio}
+
+Switch scenes, mix audio or start recording from the touchscreen. OBS Studio controls work on Mac and Windows with matching EspDesktop releases.
+
+[Explore OBS Studio controls](/obs-studio)
+
+</article>
+
+</div>
+
+<div class="homepage-quick-links">
+
+<article>
 
 ### Launch apps
 
-Open or switch to apps like Slack and Figma. Adjust speaker volume or mute your mic from the touchscreen.
+Open Slack, Figma or another app you use every day.
 
-[Apps](/mac-controls/apps)
+[App controls](/mac-controls/apps)
 
 </article>
 
 <article>
-
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <circle cx="12" cy="12" r="9" />
-  <ellipse cx="12" cy="12" rx="4" ry="9" />
-  <path d="M3 12h18" />
-</svg>
 
 ### Open websites
 
-Give your calendar or project dashboard a tile that opens it in your default browser.
+Jump to your calendar or project dashboard.
 
-[Websites](/mac-controls/websites)
+[Website tiles](/mac-controls/websites)
 
 </article>
 
 <article>
-
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-</svg>
 
 ### Jump to a folder
 
-Give Downloads, client files or your current project a tile of its own.
+Give Downloads or your current project its own tile.
 
-[File folders](/mac-controls/folders)
-
-</article>
-
-<article>
-
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <rect x="2" y="5" width="20" height="14" rx="2" />
-  <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15h8" />
-</svg>
-
-### Run keyboard shortcuts
-
-Turn key combinations into labelled buttons. Shortcut pages can follow the app you’re using, such as Slack or Figma.
-
-[Keyboard shortcuts](/mac-controls/shortcuts#create-a-shortcut-card)
+[Folder tiles](/mac-controls/folders)
 
 </article>
 
 <article>
-
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />
-</svg>
 
 ### Run Apple Shortcuts
 
-On macOS, run an Apple Shortcuts workflow with one tap, or group your workflows on a page of their own.
+Start a focus timer or run a saved workflow on your Mac.
 
 [Apple Shortcuts](/mac-controls/apple-shortcuts)
-
-</article>
-
-<article>
-
-<svg class="homepage-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-  <rect x="3" y="4" width="18" height="13" rx="2" />
-  <path d="m10 8 5 2.5-5 2.5V8ZM8 21h8m-4-4v4" />
-</svg>
-
-### Control OBS Studio
-
-Switch scenes, mix audio, and control streaming and recording on Mac and Windows with a compatible EspDesktop release.
-
-[OBS Studio controls](/obs-studio)
 
 </article>
 
@@ -141,11 +130,13 @@ Switch scenes, mix audio, and control streaming and recording on Mac and Windows
 
 <section class="homepage-editor" id="a-look-at-the-web-editor" aria-labelledby="espdesktop-in-action">
 
+<div class="homepage-shell homepage-editor-layout">
+
 <div>
 
 ## EspDesktop in action
 
-Tap Slack to see its shortcuts or Finder to browse example folders. Tap the app icon on a subpage to return to the app grid.
+Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app icon on a subpage to go back.
 
 <div class="homepage-editor-actions">
 
@@ -163,9 +154,11 @@ Tap Slack to see its shortcuts or Finder to browse example folders. Tap the app 
   ></iframe>
 </figure>
 
+</div>
+
 </section>
 
-<section class="homepage-section">
+<section class="homepage-shell homepage-setup" aria-labelledby="setup">
 
 ## Set up EspDesktop {#setup}
 
@@ -179,7 +172,9 @@ Tap Slack to see its shortcuts or Finder to browse example folders. Tap the app 
 
 </section>
 
-<section class="homepage-section">
+<section class="homepage-quotes" aria-labelledby="testimonials">
+
+<div class="homepage-shell">
 
 ## Testimonials
 
@@ -187,11 +182,19 @@ These six fictional quotes are placeholders for real user feedback.
 
 <HomepageTestimonials />
 
+</div>
+
 </section>
 
-<section class="homepage-section">
+<section class="homepage-shell homepage-faq" id="faq" aria-labelledby="frequently-asked-questions">
 
-## Frequently asked questions {#faq}
+<div class="homepage-faq-heading">
+
+## Frequently asked questions
+
+[Read the full setup and controls FAQ](/reference/faq)
+
+</div>
 
 <FaqAccordion>
 
@@ -245,295 +248,24 @@ Yes. With matching firmware and companion app releases, you can switch scenes, m
 
 </FaqAccordion>
 
-[Read the full setup and controls FAQ](/reference/faq)
-
 </section>
+
+<footer class="homepage-footer">
+
+<div class="homepage-shell homepage-footer-inner">
+
+<a class="homepage-wordmark" href="/">EspDesktop</a>
+
+<nav aria-label="Footer">
+
+[Source on GitHub](https://github.com/jtenniswood/espdesktop) [Support the project](https://www.buymeacoffee.com/jtenniswood)
+
+</nav>
+
+</div>
+
+</footer>
 
 </main>
 
-<style scoped>
-.homepage-hero h1,
-.homepage-features h2,
-.homepage-grid h3,
-.homepage-editor h2,
-.homepage-section h2,
-.homepage-steps li > strong {
-  font-family: var(--espdesktop-headline-font);
-  font-weight: 400;
-  letter-spacing: normal;
-}
-
-.homepage-hero,
-.homepage-editor {
-  display: grid;
-  align-items: center;
-  gap: 32px;
-}
-
-.homepage-hero {
-  padding: clamp(36px, 6vw, 84px) 0 clamp(44px, 7vw, 88px);
-}
-
-.homepage-hero h1 {
-  font-size: clamp(48px, 6.6vw, 102px);
-  line-height: 0.96;
-  text-wrap: balance;
-}
-
-.homepage-hero h1 em {
-  display: block;
-  color: var(--vp-c-brand-1);
-}
-
-.homepage-hero h1 + p {
-  max-width: 48ch;
-  margin-top: 24px;
-  color: var(--vp-c-text-1);
-  font-size: clamp(17px, 1.7vw, 20px);
-  line-height: 1.5;
-}
-
-.homepage-hero .homepage-price {
-  color: var(--vp-c-text-2);
-}
-
-.homepage-action p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.homepage-action a,
-.homepage-grid article > p:last-child > a,
-.homepage-editor-actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.homepage-action a:first-child {
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
-}
-
-.homepage-action a:first-child:hover {
-  background: var(--vp-button-brand-hover-bg);
-  color: var(--vp-button-brand-hover-text);
-}
-
-.homepage-action a:focus-visible,
-.homepage-grid article > p:last-child > a:focus-visible,
-.homepage-editor-actions a:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: 4px;
-}
-
-.homepage-panel {
-  width: min(100%, 560px);
-  justify-self: center;
-}
-
-.homepage-panel img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-}
-
-.homepage-features h2,
-.homepage-editor h2,
-.homepage-section h2 {
-  font-size: clamp(40px, 5vw, 64px);
-  line-height: 1;
-}
-
-.homepage-features h2 {
-  margin: 0 0 24px;
-  padding-top: 24px;
-}
-
-.homepage-grid {
-  display: grid;
-  gap: 1px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-divider);
-}
-
-.homepage-grid article {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: clamp(20px, 3vw, 36px);
-  background: var(--vp-c-bg-soft);
-}
-
-.homepage-feature-icon {
-  display: block;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  padding: 9px;
-  border-radius: 10px;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.homepage-grid h3,
-.homepage-grid p {
-  margin: 0;
-}
-
-.homepage-grid h3 {
-  font-size: clamp(30px, 3.1vw, 42px);
-  line-height: 1.03;
-  text-wrap: balance;
-}
-
-.homepage-grid p {
-  max-width: 38ch;
-  color: var(--vp-c-text-2);
-}
-
-.homepage-grid p:last-child {
-  margin-top: auto;
-  padding-top: 6px;
-  font-size: 14px;
-}
-
-.homepage-grid article > p:last-child > a,
-.homepage-action a + a,
-.homepage-editor-actions a {
-  background: var(--vp-button-alt-bg);
-  color: var(--vp-button-alt-text);
-}
-
-.homepage-grid article > p:last-child > a:hover,
-.homepage-action a + a:hover,
-.homepage-editor-actions a:hover {
-  background: var(--vp-button-alt-hover-bg);
-  color: var(--vp-button-alt-hover-text);
-}
-
-.homepage-editor,
-.homepage-section {
-  margin-top: clamp(48px, 8vw, 96px);
-}
-
-.homepage-editor {
-  scroll-margin-top: calc(var(--vp-nav-height) + 24px);
-}
-
-.homepage-editor-actions p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 14px;
-}
-
-.homepage-editor h2,
-.homepage-section h2 {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.homepage-demo {
-  width: min(100%, 560px);
-  margin: 0;
-  justify-self: center;
-}
-
-.homepage-demo iframe {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 18px;
-  color-scheme: only light;
-}
-
-.homepage-section {
-  border-top: 1px solid var(--vp-c-divider);
-  padding-top: 32px;
-}
-
-.homepage-section > p {
-  color: var(--vp-c-text-2);
-}
-
-.homepage-steps ol {
-  display: grid;
-  gap: 20px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: setup-step;
-}
-
-.homepage-steps li {
-  margin: 0;
-  padding: clamp(18px, 2.6vw, 32px);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-2);
-  counter-increment: setup-step;
-}
-
-.homepage-steps li::before {
-  content: counter(setup-step) / "";
-  display: grid;
-  place-items: center;
-  width: 32px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  font-weight: 700;
-}
-
-.homepage-steps li > strong {
-  display: block;
-  margin: 16px 0 8px;
-  font-size: 32px;
-  line-height: 1.05;
-  color: var(--vp-c-text-1);
-}
-
-@media (min-width: 620px) {
-  .homepage-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 768px) {
-  .homepage-hero,
-  .homepage-editor {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .homepage-editor {
-    gap: clamp(32px, 6vw, 80px);
-  }
-
-  .homepage-steps ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 960px) {
-  .homepage-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-</style>
+<style scoped src="./.vitepress/theme/homepage.css"></style>

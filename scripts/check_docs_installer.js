@@ -167,10 +167,10 @@ async function checkBrowser() {
 
       const demo = page.locator(demoSelector);
       if (width >= 768) {
-        const copy = await demoSection.locator(':scope > div:first-child').boundingBox();
+        const copy = await demoSection.locator('.homepage-editor-layout > div:first-child').boundingBox();
         const mock = await demoSection.locator('.homepage-demo').boundingBox();
-        assert(copy && mock && Math.abs(copy.width - mock.width) < 1,
-          'Homepage demo and copy must use equal desktop columns');
+        assert(copy && mock && copy.x + copy.width <= mock.x,
+          'Homepage demo and copy must fit side by side on larger screens');
       }
       assert.equal(await demo.getAttribute('loading'), 'lazy');
       assert.equal(await demo.getAttribute('src'), './editor/index.html');

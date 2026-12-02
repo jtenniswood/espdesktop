@@ -55,7 +55,7 @@ const testimonials = [
   margin: 0 0 16px;
   padding: clamp(20px, 3vw, 34px);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 18px;
+  border-radius: 8px;
   background: var(--vp-c-bg-soft);
 }
 
