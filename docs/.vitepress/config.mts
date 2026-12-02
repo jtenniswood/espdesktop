@@ -25,6 +25,8 @@ function shareImage(file: string, width: number, height: number, alt: string) {
 const defaultImage = shareImage('espdesktop-home-share.jpg', 1200, 630,
   'EspDesktop: A touchscreen controller for Mac and Windows. The touchscreen shows colourful app tiles on a desk.')
 const pageImages: Record<string, typeof defaultImage> = {
+  'index.md': shareImage('espdesktop-desk.jpg', 1320, 1093,
+    'The 4-inch EspDesktop touchscreen with colourful app tiles beside a keyboard'),
   'screens/4848s040.md': shareImage('espdesktop-desk.jpg', 1320, 1093,
     'EspDesktop touchscreen with buttons for Mac apps next to a keyboard'),
   'screens/4848s040-stand.md': shareImage('4848s040-stand-printed.jpg', 1000, 1000,
