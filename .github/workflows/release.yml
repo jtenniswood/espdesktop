@@ -77,6 +77,15 @@ jobs:
           echo "PYTHONPATH=${PYTHON_SITE_PACKAGES}${PYTHONPATH:+:${PYTHONPATH}}" >> "${GITHUB_ENV}"
           echo "${PYTHON_VENV}/bin" >> "${GITHUB_PATH}"
 
+      - name: Require stable ESPHome toolchain for release
+        shell: bash
+        run: |
+          pin=$(<.github/esphome.env)
+          if [[ ! "$pin" =~ ^ESPHOME_VERSION=20[0-9]{2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+            echo "::error::Release firmware requires a stable ESPHome version."
+            exit 1
+          fi
+
       - name: Install pinned ESPHome test dependency
         shell: bash
         run: |
