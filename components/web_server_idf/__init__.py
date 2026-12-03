@@ -16,6 +16,10 @@ CONFIG_SCHEMA = cv.All(
 AUTO_LOAD = ["web_server"]
 
 
+def require_plain_http(_consumer: str) -> None:
+    """ESPHome 2026.12 calls this hook. This server only serves plain HTTP."""
+
+
 def FILTER_SOURCE_FILES():
     # ESPHome 2026.11 handles interrupted uploads through onDisconnect().
     return [] if USE_LEGACY_WEB_OTA else ["ota_web_server.cpp"]
