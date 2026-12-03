@@ -53,6 +53,7 @@ static const char *const TAG = "web_server_idf";
 extern "C" void espdesktop_register_web_server_handlers(
     AsyncWebServer *server) __attribute__((weak));
 extern "C" bool espdesktop_native_configuration_generation(uint32_t *generation) __attribute__((weak));
+extern "C" bool espdesktop_is_unassigned_card_button(const void *source) __attribute__((weak));
 
 // Global instance to avoid guard variable (saves 8 bytes)
 // This is initialized at program startup before any threads
@@ -1454,6 +1455,8 @@ void AsyncEventSourceResponse::deferrable_send_state(void *source, bool detail_a
   }
   // Let the entity listing finish before publishing bare state events.
   if (!detail_all && !this->entities_iterator_.completed())
+    return;
+  if (detail_all && espdesktop_is_unassigned_card_button && espdesktop_is_unassigned_card_button(source))
     return;
 
   if (source == nullptr)
