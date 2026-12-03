@@ -76,7 +76,7 @@ EXT_RAM_NOINIT_ATTR NativeCardButtonStorage native_card_button_storage[ESPDESKTO
 void initialize_native_card_buttons() {
   for (auto &slot : native_card_button_storage) {
     auto *button = new (slot.bytes) NativeCardButton();
-    button->configure({}, "Unassigned EspDesktop card", 0);
+    button->configure({}, {}, 0);
   }
 }
 #endif

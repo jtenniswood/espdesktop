@@ -148,7 +148,7 @@ class NativeCardButtons {
     }
 #ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
     for (; index < entries_.size(); ++index)
-      native_card_button_slot(index).configure({}, "Unassigned EspDesktop card", 0);
+      native_card_button_slot(index).configure({}, {}, 0);
 #else
     for (; index < buttons_.size(); ++index)
       buttons_[index]->configure({}, "Unassigned EspDesktop card", 0);

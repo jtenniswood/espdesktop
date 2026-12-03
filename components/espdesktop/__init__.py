@@ -7,8 +7,13 @@ device-specific wiring.
 """
 from esphome import automation
 import esphome.codegen as cg
-from esphome.components.esp32 import VARIANT_ESP32P4, VARIANT_ESP32S3, add_idf_sdkconfig_option, get_esp32_variant
 from esphome.components import ota, switch, text
+from esphome.components.esp32 import (
+    VARIANT_ESP32P4,
+    VARIANT_ESP32S3,
+    add_idf_sdkconfig_option,
+    get_esp32_variant,
+)
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, __version__
 from esphome.core import CORE, CoroPriority, coroutine_with_priority
