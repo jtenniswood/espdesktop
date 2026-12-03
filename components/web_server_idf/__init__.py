@@ -40,19 +40,17 @@ def _web_ota_source_filter(previous):
     return excluded_sources
 
 
-
 def _add_event_source_compatibility():
     """Keep the editor's layout updates and hide unused card slots in ESPHome's SSE."""
     from esphome.components import web_server
 
-    source = Path(web_server.__file__).with_name("event_source.cpp").read_text(encoding="utf-8")
-    changes = (
+    web_server_dir = Path(web_server.__file__).parent
+    _stage_web_source(web_server_dir, "event_source.cpp", (
         (
             "namespace esphome::web_server {\n",
             """namespace esphome::web_server {
 
 extern "C" bool espdesktop_native_configuration_generation(uint32_t *generation) __attribute__((weak));
-extern "C" bool espdesktop_is_unassigned_card_button(const void *source) __attribute__((weak));
 """,
         ),
         (
@@ -72,21 +70,43 @@ extern "C" bool espdesktop_is_unassigned_card_button(const void *source) __attri
   // One step per loop; refusals retry next pass
 """,
         ),
+    ))
+    _stage_web_source(web_server_dir, "list_entities.cpp", (
         (
-            "  // Let the detail_all listing finish before bare state events,",
-            """  if (detail_all && espdesktop_is_unassigned_card_button && espdesktop_is_unassigned_card_button(source))
-    return;
-  // Let the detail_all listing finish before bare state events,""",
+            "namespace esphome::web_server {\n",
+            """namespace esphome::web_server {
+
+extern "C" bool espdesktop_is_unassigned_card_button(const void *source) __attribute__((weak));
+""",
         ),
-    )
+        (
+            "bool ListEntitiesIterator::on_button(button::Button *obj) {\n",
+            """bool ListEntitiesIterator::on_button(button::Button *obj) {
+  if (espdesktop_is_unassigned_card_button && espdesktop_is_unassigned_card_button(obj)) {
+    // Reserved positions are consecutive. Skip them in one iteration so the
+    // editor can receive the remaining entities without waiting for each slot.
+    const auto buttons = App.get_buttons();
+    while (size_t(this->at_) + 1 < buttons.size() &&
+           espdesktop_is_unassigned_card_button(buttons[this->at_ + 1])) {
+      ++this->at_;
+    }
+    return true;
+  }
+""",
+        ),
+    ))
+
+
+def _stage_web_source(source_dir, filename, changes):
+    source = (source_dir / filename).read_text(encoding="utf-8")
     for before, after in changes:
         if source.count(before) != 1:
-            raise cv.Invalid("ESPHome's event source changed. Review the EspDesktop SSE compatibility patch.")
+            raise cv.Invalid(f"ESPHome changed {filename}. Review the EspDesktop SSE compatibility patch.")
         source = source.replace(before, after)
     # ESPHome copies extra build files after staging the original sources.
-    staged = Path(CORE.relative_build_path("espdesktop_event_source.cpp"))
+    staged = Path(CORE.relative_build_path(f"espdesktop_{filename}"))
     write_file_if_changed(staged, source)
-    add_extra_build_file("src/esphome/components/web_server/event_source.cpp", staged)
+    add_extra_build_file(f"src/esphome/components/web_server/{filename}", staged)
 
 
 async def to_code(config):
