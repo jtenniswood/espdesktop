@@ -234,6 +234,16 @@ export async function runNativePanelConfigBackupTests(): Promise<void> {
   equal(decodePanelConfig((await snapshot)!).settings.button_order, "1d", "the snapshot includes the preceding saved change");
   equal(await later, "saved", "later edits resume after the snapshot");
   deepEqual(events, ["save:1d", "snapshot-start", "snapshot-end", "save:1w"], "snapshot and saves remain ordered");
+  const backupWithoutAccess = { ...current, settings: { ...current.settings } };
+  equal(await controller.writeAiLayoutAccess(true), "saved", "the display can opt in");
+  equal(current.settings.ai_layout_access, "1", "the MCP opt-in is saved");
+  const backupWithAccess = { ...current, settings: { ...current.settings } };
+  equal(await controller.writeDocument(backupWithoutAccess), "saved", "restore a layout without MCP access");
+  equal(current.settings.ai_layout_access, "1", "the display keeps its own opt-in");
+  equal(await controller.writeAiLayoutAccess(false), "saved", "the display can revoke access");
+  equal(await controller.writeDocument(backupWithAccess), "saved", "restore a layout from a display with MCP access");
+  equal(Object.hasOwn(current.settings, "ai_layout_access"), false, "an imported layout cannot grant access");
+
   failRead = true;
   await rejects(controller.readForBackup(), "a failed snapshot is reported");
   failRead = false;
