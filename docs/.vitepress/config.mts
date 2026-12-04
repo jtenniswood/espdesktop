@@ -100,6 +100,7 @@ const obsStudioSidebar = {
 }
 const screenSettingsLink = { text: 'Screen settings', link: '/settings/screen' }
 const systemSettingsLink = { text: 'System settings', link: '/settings/system' }
+const diagnosticsLink = { text: 'Diagnostics', link: '/settings/diagnostics' }
 
 export default defineConfig({
   title: 'EspDesktop',
@@ -340,7 +341,7 @@ export default defineConfig({
       },
       {
         text: 'Customise',
-        items: [...customiseLinks, ...cardLinks, obsStudioLink, screenSettingsLink, systemSettingsLink],
+        items: [...customiseLinks, ...cardLinks, obsStudioLink, screenSettingsLink, systemSettingsLink, diagnosticsLink],
       },
       { text: 'Docs', link: '/screens/4848s040#supported-display-4-inch-guition-4848s040' },
     ],
@@ -369,6 +370,7 @@ export default defineConfig({
         items: [
           screenSettingsLink,
           systemSettingsLink,
+          diagnosticsLink,
           { text: 'Mac app settings', link: '/settings/mac-app' },
           { text: 'Display connections (USB & IP)', link: '/settings/display-connections' },
           { text: 'Backup & restore', link: '/settings/backup' },
