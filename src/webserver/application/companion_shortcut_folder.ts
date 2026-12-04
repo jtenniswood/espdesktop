@@ -1,3 +1,4 @@
+import { preserveArtworkApplication } from "../model/config_primitives";
 import { preserveGeneratedCardExclusions } from "../model/generated_page_cards";
 import { COMPANION_SHORTCUT_APPS as BUNDLED_SHORTCUT_APPS, SHORTCUT_CATALOGUE_STARTER_ONLY } from "../generated/app_shortcuts";
 import { bundledExpandedShortcuts, SCOPED_SHORTCUT_PREFIX } from "./companion_shortcut_data";
@@ -229,8 +230,8 @@ export function normalizeCompanionCardOptions(card: any): string {
     }
     if (mode === "url") {
         const behavior = configOptionValue(card.options, COMPANION_URL_OPEN_BEHAVIOR);
-        return preserveCardColorOptions(card.options, setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR,
-            behavior === "new_window" ? behavior : ""));
+        return preserveCardColorOptions(card.options, preserveArtworkApplication(card.options,
+            setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR, behavior === "new_window" ? behavior : "")));
     }
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);
@@ -242,6 +243,7 @@ export function normalizeCompanionCardOptions(card: any): string {
         for (const key of ["confirm_message", "confirm_yes", "confirm_no"])
             options = setConfigOptionValue(options, key, configOptionValue(card.options, key));
     }
+    if (mode === "shortcut") return preserveArtworkApplication(card.options, options);
     if (mode !== "app") return options;
 
     // App launch cards now always use the Mac app icon. Drop the legacy opt-out

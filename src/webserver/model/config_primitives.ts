@@ -108,6 +108,19 @@ export function preserveCardIconSize(options: unknown, normalized: unknown): str
   return setConfigOptionValue(normalized, "icon_size", cardIconSizeOverride(options));
 }
 
+export function validArtworkApplicationId(id: string): boolean {
+  return /^[a-zA-Z0-9._-]{1,96}$/.test(id);
+}
+
+export function artworkApplication(options: unknown): string {
+  const id = configOptionValue(options, "artwork_app");
+  return validArtworkApplicationId(id) ? id : "";
+}
+
+export function preserveArtworkApplication(options: unknown, normalized: unknown): string {
+  return setConfigOptionValue(normalized, "artwork_app", artworkApplication(options));
+}
+
 export function preserveCardColorOptions(options: unknown, normalized: unknown): string {
   // Preserve legacy app icon sizes when editing colours so older firmware can still read them.
   return preserveCardIconSize(options,
