@@ -60,6 +60,35 @@ static void assert_finder_folder_projection() {
 }
 
 int main() {
+  {  // One artwork source can be shared by different actions, including inside folders.
+    const std::string id = "windows.Editor_app";
+    const std::string artwork = "artwork_app=" + id;
+    for (const auto &card : {parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom," + artwork),
+                             parse_cfg("system.default_browser;Docs;Web;Auto;url.https%3A%2F%2Fexample.com%2F;;companion;;url_open_behavior=new_window," + artwork),
+                             parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork)}) {
+      assert(configured_card_artwork(card) == id);
+      assert(companion_shortcut_app_icon_id(card).empty());
+      assert(!companion_app_shortcuts_enabled(card));
+      SubpageBtn child{};
+      child.entity = card.entity;
+      child.sensor = card.sensor;
+      child.type = card.type;
+      child.options = card.options;
+      const auto nested = parsed_cfg_from_subpage_btn(normalize_subpage_btn(child));
+      assert(configured_card_artwork(nested) == id);
+      assert(nested.options == card.options);
+      if (card.entity.rfind("shortcut.", 0) == 0) {
+        assert(companion_shortcut_preset_normalized(nested) == "custom");
+        assert(companion_shortcut_preset_app(companion_shortcut_preset_normalized(nested)).empty());
+      }
+      if (card.entity == "system.default_browser") assert(companion_url_opens_new_window(nested));
+    }
+    const auto invalid = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;artwork_app=bad%2Fapp");
+    assert(configured_card_artwork(invalid).empty());
+    const auto detached = parse_cfg(";Workspaces;View Grid;Auto;;;subpage");
+    assert(configured_card_artwork(detached).empty());
+  }
+
   {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
     assert(apple_shortcut_workflow_icon(parse_cfg(base)));

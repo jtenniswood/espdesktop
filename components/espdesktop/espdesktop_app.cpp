@@ -110,7 +110,8 @@ static void sync_app_icons_from_panel_config(const uint8_t *document,
 #ifdef USE_COMPANION
   std::vector<std::string> application_ids;
   auto collect_card = [&application_ids](const ParsedCfg &card) {
-    const std::string id = (apple_shortcuts_navigation_card(card) ||
+    const std::string override_id = configured_card_artwork(card);
+    const std::string id = !override_id.empty() ? override_id : (apple_shortcuts_navigation_card(card) ||
         (card.type == "companion" && companion_apple_shortcut_action(card.entity))) ? APPLE_SHORTCUTS_APP_ID :
         companion_app_icon_enabled(card) ? card.entity : companion_shortcut_app_icon_id(card);
     if (!id.empty() && std::find(application_ids.begin(), application_ids.end(), id) == application_ids.end())

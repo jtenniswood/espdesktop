@@ -1,9 +1,10 @@
+import { renderArtworkAppField } from "./artwork_app";
 import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
 import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
-import { configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
+import { artworkApplication, preserveArtworkApplication, configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
 export type { CompanionAction } from "../api/companion_catalogue";
@@ -224,8 +225,8 @@ function shortcutSearchKeys(value: string): string[] {
 }
 
 export function companionShortcutCatalogSelection(card: any) {
-    const options = setConfigOption(withoutCardColorOptions(card?.options),
-        COMPANION_SHORTCUT_APP_ICON_OPTION, false);
+    const presentationRemoved = setConfigOptionValue(withoutCardColorOptions(card?.options), "artwork_app", "");
+    const options = setConfigOption(presentationRemoved, COMPANION_SHORTCUT_APP_ICON_OPTION, false);
     const marker = configOptionValue(options, COMPANION_SHORTCUT_PRESET_OPTION);
     const separator = marker.lastIndexOf(":");
     if (separator < 0 || !/^(0|[1-9][0-9]{0,2})$/.test(marker.slice(separator + 1))) return undefined;
@@ -1413,6 +1414,9 @@ export function registerCompanionCardTypes(
             const shortcutField = document.createElement("div");
             shortcutField.className = "sp-field sp-shortcut-settings";
             if (initialMode === "shortcut") panel?.classList.add("sp-shortcut-card-settings");
+            // Replacing the shortcut target must preserve its independent appearance.
+            const shortcutOptions = (options: string) =>
+                preserveCardColorOptions(card.options, preserveArtworkApplication(card.options, options));
             const savedCatalogShortcut = companionShortcutCatalogSelection(card);
             const isNewShortcut = initialMode === "shortcut" && !!state.settingsDraft?.isNew;
             const owner = (key: number | null) => previewSubpageOwner(key, state.buttons, page => state.subpages[page]);
@@ -1449,7 +1453,7 @@ export function registerCompanionCardTypes(
                     !String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX)) {
                     card.entity = SCOPED_SHORTCUT_PREFIX + card.entity.slice(COMPANION_SHORTCUT_PREFIX.length);
                 }
-                card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
+                card.options = shortcutOptions("app_shortcut_preset=custom");
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
                 renderButtonSettings();
@@ -1573,7 +1577,7 @@ export function registerCompanionCardTypes(
                 const selected = modifiers.map(([modifier]) => modifier).filter((modifier) => selectedModifiers.has(modifier));
                 const prefix = scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
                 card.entity = prefix + [...selected, selectedKey].join("+");
-                card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
+                card.options = shortcutOptions("app_shortcut_preset=custom");
                 helpers.clearFieldError(keySelect);
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
@@ -1695,7 +1699,7 @@ export function registerCompanionCardTypes(
                         card.icon = companionGeneratedIcon(card.icon || "", savedCatalogShortcut?.icon || companionSubtypeDefaultIcon("shortcut"), preset.icon);
                         card.entity = preset.entity;
                         card._shortcutAppIcon = useShortcutAppIcon;
-                        card.options = preserveCardColorOptions(card.options, setConfigOption(
+                        card.options = shortcutOptions(setConfigOption(
                             preset.options, COMPANION_SHORTCUT_APP_ICON_OPTION, useShortcutAppIcon));
                         for (const field of ["entity", "options", "label", "icon"]) helpers.saveField(field, card[field]);
                         const scrollTop = list.scrollTop;
@@ -1761,7 +1765,7 @@ export function registerCompanionCardTypes(
                 card._shortcutCatalogApp = catalogApp.value;
                 card._shortcutAppIcon = useShortcutAppIcon;
                 card.entity = COMPANION_SHORTCUT_PREFIX;
-                card.options = normalizedCardColorOptions(card.options);
+                card.options = shortcutOptions("");
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
                 renderButtonSettings();
@@ -2241,6 +2245,9 @@ export function registerCompanionCardTypes(
                     helpers.saveField("icon", icon);
                 });
             }
+            if (initialMode === "shortcut" || initialMode === "url") {
+                renderArtworkAppField(panel!, card, helpers, loadCompanionActions);
+            }
             if (canAddSubpage && companionShortcutFolderEditorAvailable(card, savedParent)) {
                 const editButton = document.createElement("button");
                 editButton.className = "sp-action-btn sp-edit-subpage-btn";
@@ -2376,8 +2383,9 @@ export function registerCompanionCardTypes(
                 iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
                 badge: COMPANION_CARD_METADATA.preview.badge,
             });
-            const shortcutAppIcon = mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
-                ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" ? companionShortcutAppIconId(card) : "";
+            const override = mode === "shortcut" || mode === "url" ? artworkApplication(card.options) : "";
+            const shortcutAppIcon = override || (mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
+                ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" ? companionShortcutAppIconId(card) : "");
             if (shortcutAppIcon || companionAppIconEnabled(card)) {
                 preview.appIconId = shortcutAppIcon || card.entity;
                 if (shortcutAppIcon) preview.appIconSize = "small";
