@@ -9675,6 +9675,114 @@ async function assertFirstRunSetup(browser, testCase) {
   } finally { await context.close(); }
 }
 
+async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
+  const fixture = nativeConfigState(testCase.slug);
+  const portrait = testCase.slug === "guition-esp32-p4-jc8012p4a1-v3";
+  if (portrait) fixture.document.buttons[19] = "url;Hidden Card;Open In New;Auto;;;url";
+  const initialOrder = portrait ? ["19", "2", ...Array(16).fill(""), "1"].join(",") : "1,2";
+  fixture.document.settings.button_order = initialOrder;
+  const profile = readManifest().devices[testCase.slug];
+  const grid = portrait ? { order: "2,1", columns: 3, cells: 18, configuredSlots: 24 }
+    : { order: initialOrder, columns: profile.layout.cols,
+        cells: testCase.slots, configuredSlots: testCase.slots };
+  const target = 4 % grid.columns === 0 ? 3 : 4;
+  const expectedMove = `Copy: cell ${portrait ? 1 : 2} → ${target}, 2 × 1`;
+  const savedOrder = portrait ? ["", "1", "", "2w", ...Array(14).fill(""), "19"].join(",")
+    : ["1", ...Array(target - 2).fill(""), "2w"].join(",");
+  const context = await browser.newContext({ viewport: { width: 450, height: 810 } });
+  await installRoutes(context, testCase.slug, { nativeState: fixture, nativeV2 });
+  const page = await context.newPage();
+  await installFakeEventSource(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    document.execCommand = command => {
+      if (command !== "copy") return false;
+      window.copiedText = document.querySelector("textarea[readonly]:focus")?.value ??
+        [...document.querySelectorAll("textarea")].at(-1)?.value;
+      return true;
+    };
+  });
+  const id = "1234567890abcdef".repeat(2);
+  const url = `http://espdesktop.test/${testCase.slug}?events=1`;
+  let draftGeneration = 0;
+  let draftAvailable = true;
+  let changes = [{ slot: 2, position: target, size: 3 }];
+  await page.route("**/api/v1/espdesktop/mcp/status", route =>
+    route.fulfill({ json: { enabled: fixture.document.settings.ai_layout_access === "1" } }));
+  await page.route("**/api/v1/espdesktop/draft", route => {
+    assert.strictEqual(route.request().headers()["x-espdesktop-draft"], id);
+    return draftAvailable && fixture.document.settings.ai_layout_access === "1"
+      ? route.fulfill({ json: { generation: draftGeneration, ...grid, changes } })
+      : route.fulfill({ status: 404 });
+  });
+
+  try {
+    await page.goto(url);
+    async function openSetup() {
+      await page.getByRole("tab", { name: "System", exact: true }).click();
+      await page.getByRole("heading", { name: "MCP Server", exact: true }).click();
+      await page.waitForFunction(() => !document.querySelector("#sp-set-ai-layout-access")?.disabled);
+    }
+    await openSetup();
+    const toggle = page.getByLabel("Allow AI layout access");
+    const track = page.locator("#sp-set-ai-layout-access + .sp-toggle-track");
+    assert.strictEqual(await toggle.isChecked(), false);
+    assert.strictEqual(await page.getByLabel("Server URL").isVisible(), false);
+    assert.strictEqual(fixture.puts.length, 0);
+
+    await track.click();
+    await waitForNativeState(fixture, () => fixture.document.settings.ai_layout_access === "1", "opt in to layout access");
+    await page.getByRole("button", { name: "Manual setup" }).click();
+    const serverUrl = "http://espdesktop.test/api/v1/espdesktop/mcp";
+    assert.strictEqual(await page.getByLabel("Server URL").inputValue(), serverUrl);
+    await page.getByRole("button", { name: "Copy URL" }).click();
+    assert.strictEqual(await page.evaluate(() => window.copiedText), serverUrl);
+
+    draftGeneration = fixture.generation;
+    await page.goto(`${url}#layout-draft=${id}`);
+    const review = page.getByRole("dialog", { name: "Review AI layout" });
+    const apply = review.getByRole("button", { name: "Apply layout" });
+    await review.getByText(expectedMove).waitFor();
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "review never applies a draft itself");
+    if (portrait) assert(await review.getByText("Applying this portrait layout can also move cards in landscape.").isVisible());
+    assert.strictEqual(new URL(page.url()).hash, "", "the draft token is cleared from the address");
+    draftAvailable = false;
+    await apply.click();
+    await review.getByText("The layout could not be saved. Ask for a new draft.").waitFor();
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "expired drafts cannot be applied");
+
+    draftAvailable = true;
+    await page.goto(`${url}#layout-draft=${id}`);
+    await review.getByText(expectedMove).waitFor();
+    await apply.click();
+    await waitForNativeState(fixture, () => fixture.document.settings.button_order === savedOrder, "apply the reviewed order");
+    await review.waitFor({ state: "hidden" });
+    if (!portrait) {
+      await page.waitForFunction(() => document.readyState === "complete");
+      grid.order = savedOrder;
+      draftGeneration = fixture.generation;
+      changes = [{ slot: 1, position: target, size: 1 }, { slot: 2, position: 1, size: 3 }];
+      await page.goto(`${url}#layout-draft=${id}`);
+      await review.getByText(`Copy: cell ${target} → 1, 2 × 1`).waitFor();
+      assert.strictEqual(fixture.document.settings.button_order, savedOrder, "review never applies a swap itself");
+      await apply.click();
+      const swapped = ["2w", ...Array(target - 2).fill(""), "1"].join(",");
+      await waitForNativeState(fixture, () => fixture.document.settings.button_order === swapped, "apply the reviewed swap");
+      await review.waitFor({ state: "hidden" });
+    }
+    await openSetup();
+    assert.strictEqual(await toggle.isChecked(), true);
+    await track.click();
+    await waitForNativeState(fixture, () => !("ai_layout_access" in fixture.document.settings), "revoke layout access");
+    await page.goto(`${url}#layout-draft=${id}`);
+    await review.getByText("This draft is no longer valid. Ask for a new draft.").waitFor();
+    assert.strictEqual(await apply.isEnabled(), false);
+    console.log(`${testCase.slug}: MCP opt-in, setup, draft review, expiry and revocation passed.`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function assertDisplayDiagnostics(browser, testCase) {
   const context = await browser.newContext({ viewport: { width: 480, height: 800 } });
   await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
@@ -9757,6 +9865,10 @@ async function assertDisplayDiagnostics(browser, testCase) {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_LAYOUT_MCP_ONLY === "1") {
+      await assertLayoutMcp(browser, ACTIVE_CASES[0], process.env.ESPDESKTOP_LAYOUT_MCP_V2 === "1");
+      return;
+    }
     if (process.env.ESPDESKTOP_DIAGNOSTICS_ONLY === "1") {
       await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
       return;
@@ -9982,6 +10094,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertPreviewOutlines(browser, testCase);
     }
     if (process.env.ESPDESKTOP_CORNERS_ONLY === "1") { console.log(`Continuous preview checks passed for ${ACTIVE_CASES.length} generated layouts.`); return; }
+    await assertLayoutMcp(browser, ACTIVE_CASES[0]);
     await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
     await assertScreensaverPinRemoval(browser);
     if (process.env.ESPDESKTOP_PIN_ONLY === "1") { console.log("PIN removal and legacy backup restore browser checks passed."); return; }

@@ -1,5 +1,6 @@
 #include "espdesktop_app.h"
 #include "device_reset.h"
+#include "espdesktop_mcp_endpoint.h"
 #include "esphome/components/artwork_image/transfer_observer.h"
 
 #include <algorithm>
@@ -73,6 +74,9 @@ extern "C" void espdesktop_register_web_server_handlers(
 #ifdef USE_WEBSERVER
   if (server == nullptr) return;
   espdesktop::reset::register_handlers(*server);
+#ifdef ESPDESKTOP_DEVICE_UI_SLOT_COUNT
+  espdesktop::mcp::register_endpoint(*server);
+#endif
   espdesktop::register_panel_identity_endpoint(*server);
   espdesktop::register_panel_diagnostics_endpoint(*server);
   espdesktop::register_display_capture_endpoint(*server);

@@ -100,6 +100,7 @@ const obsStudioSidebar = {
 }
 const screenSettingsLink = { text: 'Screen settings', link: '/settings/screen' }
 const systemSettingsLink = { text: 'System settings', link: '/settings/system' }
+const aiLayoutLink = { text: 'AI layout setup', link: '/settings/ai-layout' }
 const diagnosticsLink = { text: 'Diagnostics', link: '/settings/diagnostics' }
 
 export default defineConfig({
@@ -341,7 +342,7 @@ export default defineConfig({
       },
       {
         text: 'Customise',
-        items: [...customiseLinks, ...cardLinks, obsStudioLink, screenSettingsLink, systemSettingsLink, diagnosticsLink],
+        items: [...customiseLinks, ...cardLinks, obsStudioLink, screenSettingsLink, systemSettingsLink, aiLayoutLink, diagnosticsLink],
       },
       { text: 'Docs', link: '/screens/4848s040#supported-display-4-inch-guition-4848s040' },
     ],
@@ -370,6 +371,7 @@ export default defineConfig({
         items: [
           screenSettingsLink,
           systemSettingsLink,
+          aiLayoutLink,
           diagnosticsLink,
           { text: 'Mac app settings', link: '/settings/mac-app' },
           { text: 'Display connections (USB & IP)', link: '/settings/display-connections' },
