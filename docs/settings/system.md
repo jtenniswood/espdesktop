@@ -62,6 +62,10 @@ If an update leaves the display unpaired or unavailable, see [update and compati
 
 In EspDesktop, open **Updates → Check for updates** or enable **Automatically check for updates**. Choose **Release downloads** and run the newer installer. It keeps your settings and display pairing.
 
+### Diagnostics
+
+Open **System > Diagnostics** to capture the physical display or export recent device logs. [Enable and use Diagnostics](/settings/diagnostics).
+
 ### Reset the display
 
 Open **Factory Reset** in the **System** tab.

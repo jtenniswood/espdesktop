@@ -9675,10 +9675,92 @@ async function assertFirstRunSetup(browser, testCase) {
   } finally { await context.close(); }
 }
 
+async function assertDisplayDiagnostics(browser, testCase) {
+  const context = await browser.newContext({ viewport: { width: 480, height: 800 } });
+  await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
+  const page = await context.newPage();
+  await page.route(/^blob:/, route => route.continue());
+  await installFakeEventSource(page);
+  let enabled = false;
+  let supported = true;
+  let badFrame = true;
+  await page.route("**/api/v1/diagnostics/tools", route => supported
+    ? route.fulfill({ json: { screen_capture: true, log_export: true, enabled } })
+    : route.fulfill({ status: 404 }));
+  await page.route(/\/switch\/diagnostics\/turn_(on|off)$/i, route => {
+    assert.strictEqual(route.request().method(), "POST");
+    enabled = route.request().url().endsWith("turn_on");
+    return route.fulfill({ status: 200 });
+  });
+  await page.route("**/display-test/frame", route => {
+    assert(enabled, "capture must follow explicit enablement");
+    return badFrame
+      ? route.fulfill({ status: 503, contentType: "text/plain", body: "Wake the panel and try again." })
+      : route.fulfill({
+          contentType: "application/octet-stream",
+          headers: { "X-Frame-Geometry": "2,1,90" },
+          body: Buffer.from([0xf8, 0, 0, 0x1f]),
+        });
+  });
+  const logText = "[I][test] Display is ready.\n";
+  await page.route("**/api/v1/diagnostics/logs", route => {
+    assert(enabled, "log export must follow explicit enablement");
+    return route.fulfill({ contentType: "text/plain; charset=utf-8", body: logText });
+  });
+
+  try {
+    const url = `http://espdesktop.test/${testCase.slug}?events=1#diagnostics`;
+    await page.goto(url);
+    const card = page.locator("#sp-diagnostics-card");
+    const toggle = card.getByLabel("Enable Diagnostics");
+    const capture = card.getByRole("button", { name: "Capture current frame" });
+    const toggleTrack = card.locator(".sp-toggle-track");
+    await toggleTrack.waitFor();
+    assert.strictEqual(await toggle.isChecked(), false);
+    assert.strictEqual(await capture.isVisible(), false);
+    await toggleTrack.click();
+    await card.getByText("Wake the panel and open the view you want to capture.").waitFor();
+    await capture.click();
+    await card.getByText("Wake the panel and try again.").waitFor();
+    badFrame = false;
+    await capture.click();
+    const image = card.getByRole("img", { name: "Captured panel screen" });
+    await card.getByText("1 × 2 pixels").waitFor();
+    await page.waitForFunction(() => document.querySelector("#sp-diagnostics-card img")?.naturalWidth === 1);
+    assert.deepStrictEqual(await image.evaluate(img => [img.naturalWidth, img.naturalHeight]), [1, 2]);
+
+    const save = card.getByRole("link", { name: "Download capture" });
+    assert.strictEqual(await save.getAttribute("href"), await image.getAttribute("src"));
+    const [png] = await Promise.all([page.waitForEvent("download"), save.click()]);
+    assert.strictEqual(png.suggestedFilename(), "espdesktop-screen.png");
+    assert.strictEqual(fs.readFileSync(await png.path()).subarray(1, 4).toString(), "PNG");
+    const [logs] = await Promise.all([
+      page.waitForEvent("download"), card.getByRole("button", { name: "Export device logs" }).click(),
+    ]);
+    assert.strictEqual(logs.suggestedFilename(), "espdesktop-device-logs.txt");
+    assert.strictEqual(fs.readFileSync(await logs.path(), "utf8"), logText);
+
+    await toggleTrack.click();
+    await capture.waitFor({ state: "hidden" });
+    assert.strictEqual(enabled, false);
+    assert.strictEqual(await image.isVisible(), false);
+
+    supported = false;
+    await page.reload();
+    await card.getByText("Update the display firmware to use Diagnostics.").waitFor();
+    assert.strictEqual(await toggleTrack.isVisible(), false);
+    console.log("Display Diagnostics opt-in, PNG capture, log export, and firmware fallback passed.");
+  } finally { await context.close(); }
+}
+
 (async function main() {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_DIAGNOSTICS_ONLY === "1") {
+      await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
+      return;
+    }
     if (process.env.ESPDESKTOP_FIRMWARE_FEEDBACK_ONLY === "1") {
       await assertHostedCompatibility(browser);
       await assertFirmwareRetryFeedback(browser);
@@ -9900,6 +9982,7 @@ async function assertFirstRunSetup(browser, testCase) {
       await assertPreviewOutlines(browser, testCase);
     }
     if (process.env.ESPDESKTOP_CORNERS_ONLY === "1") { console.log(`Continuous preview checks passed for ${ACTIVE_CASES.length} generated layouts.`); return; }
+    await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
     await assertScreensaverPinRemoval(browser);
     if (process.env.ESPDESKTOP_PIN_ONLY === "1") { console.log("PIN removal and legacy backup restore browser checks passed."); return; }
 
