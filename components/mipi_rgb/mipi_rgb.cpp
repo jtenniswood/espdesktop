@@ -358,7 +358,7 @@ void MipiRgb::resync_scanout() {
 }
 #endif
 
-#ifdef ESPDESKTOP_S3_DISPLAY_RESET_TEST
+#if defined(USE_ESP32_VARIANT_ESP32S3) || defined(ESPDESKTOP_S3_DISPLAY_RESET_TEST)
 bool MipiRgb::copy_presented_frame(uint16_t *pixels, size_t pixel_count) const {
 #ifdef ESPDESKTOP_S3_ASYNC_SCANOUT
   if (this->frame_pending_) return false;
