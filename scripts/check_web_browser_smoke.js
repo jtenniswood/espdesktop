@@ -5249,11 +5249,15 @@ async function assertShortcutIconSettings(browser, testCase) {
   } }));
   await context.route("**/companion/actions", route => route.fulfill({ json: [
     { id: "com.apple.Safari", label: "Safari" },
+    { id: "com.apple.Notes", label: "Notes" },
+    { id: "com.apple.finder", label: "Finder" },
   ] }));
   await mockCompanionAppIcon(context, "com.apple.Safari");
+  await mockCompanionAppIcon(context, "com.apple.finder");
   const page = await context.newPage();
   await installFakeEventSource(page);
 
+  const artwork = page.getByLabel("Artwork app", { exact: true });
   const app = page.locator('[id$="shortcut-catalog-app"]');
   const cardSettings = page.getByRole("button", { name: "Card Settings", exact: true });
   const iconMode = page.getByRole("group", { name: "Icon", exact: true });
@@ -5309,6 +5313,11 @@ async function assertShortcutIconSettings(browser, testCase) {
     await selectShortcut("Open Reader");
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "changing presets keeps the app mode");
     assert.equal(await picker.isVisible(), false);
+    await artwork.selectOption("com.apple.finder");
+    await app.selectOption("com.apple.Notes");
+    assert.equal(await artwork.inputValue(), "com.apple.finder", "changing the shortcut target retains independent artwork");
+    await app.selectOption("com.apple.Safari");
+    await selectShortcut("Open Reader");
     await saveCard();
 
     const standalone = page.locator(".sp-main [data-slot]").filter({
@@ -5318,6 +5327,11 @@ async function assertShortcutIconSettings(browser, testCase) {
     assert.equal(await standalone.getAttribute("data-icon-size"), "small");
     await editTile(standalone);
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "saved app artwork is restored");
+    assert.equal(await artwork.inputValue(), "com.apple.finder");
+    const reader = page.getByRole("radio", { name: /^Open Reader / });
+    assert.equal(await reader.count(), 1, "the catalogue contains the original preset once when reopened");
+    assert(await reader.isChecked());
+    await artwork.selectOption("");
     await customIcon.click();
     assert.equal(await picker.inputValue(), "Timer", "the custom glyph survives saving app artwork");
     await saveCard();

@@ -238,7 +238,8 @@ inline void grid_update_companion_app_icon_palette(
     connection_observer_registered = true;
   }
   companion_update_app_icon_card_palette(
-      *source, slot.btn, companion_app_icon_enabled(config) || !companion_shortcut_app_icon_id(config).empty(),
+      *source, slot.btn, companion_app_icon_enabled(config) || !configured_card_artwork(config).empty() ||
+          !companion_shortcut_app_icon_id(config).empty(),
       palette.off_val,
       palette.on_val,
       display.color.red_percent, display.color.green_percent,
@@ -504,6 +505,9 @@ inline void setup_card_visual(BtnSlot &s, const ParsedCfg &p,
   }
   if (espdesktop::cards::navigation_driver_setup_visual(
         s, p, context, cfg, display)) {
+#ifdef USE_COMPANION
+    if (!configured_card_artwork(p).empty()) grid_update_companion_app_icon_palette(s, p, palette, display);
+#endif
     espdesktop::cards::navigation_driver_attach_interaction(s, p, context);
     espdesktop::cards::navigation_driver_refresh_layout(s, p, context, cfg);
     return;

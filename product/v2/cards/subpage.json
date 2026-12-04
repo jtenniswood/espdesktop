@@ -3,6 +3,7 @@
   "allowInSubpage": true,
   "domains": [],
   "options": [
+    { "name": "artwork_app", "label": "Artwork app", "kind": "text", "omitDefault": true },
     { "name": "generated_card_exclusions", "label": "Customized automatic cards", "kind": "text", "omitDefault": true, "hidden": true, "docsHidden": true },
     {
       "name": "subpage_connector", "label": "Subpage Connector", "kind": "choice",
@@ -34,7 +35,7 @@
       "options": { "policy": "hook", "hook": "normalize_subpage_options" }
     },
     "unknownOptions": "drop",
-    "canonicalOptionOrder": ["subpage_connector", "subpage_kind", "apple_shortcuts_hidden", "obs_transition_order", "obs_source_order", "obs_audio_order", "obs_scene_order", "generated_card_exclusions", "large_numbers"],
+    "canonicalOptionOrder": ["subpage_connector", "subpage_kind", "apple_shortcuts_hidden", "obs_transition_order", "obs_source_order", "obs_audio_order", "obs_scene_order", "generated_card_exclusions", "large_numbers", "artwork_app"],
     "optionHook": "normalize_subpage_options"
   },
   "default": {

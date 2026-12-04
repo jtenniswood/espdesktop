@@ -3569,6 +3569,12 @@
       "domains": [],
       "options": [
         {
+          "name": "artwork_app",
+          "label": "Artwork app",
+          "kind": "text",
+          "omitDefault": true
+        },
+        {
           "name": "generated_card_exclusions",
           "label": "Customized automatic cards",
           "kind": "text",
@@ -3732,7 +3738,8 @@
           "large_numbers",
           "stat_labels_off",
           "app_bg_color",
-          "app_hide_label"
+          "app_hide_label",
+          "artwork_app"
         ],
         "optionHook": "normalize_date_time_options"
       },
@@ -3809,6 +3816,12 @@
       "allowInSubpage": true,
       "domains": [],
       "options": [
+        {
+          "name": "artwork_app",
+          "label": "Artwork app",
+          "kind": "text",
+          "omitDefault": true
+        },
         {
           "name": "generated_card_exclusions",
           "label": "Customized automatic cards",
@@ -3947,7 +3960,8 @@
           "obs_audio_order",
           "obs_scene_order",
           "generated_card_exclusions",
-          "large_numbers"
+          "large_numbers",
+          "artwork_app"
         ],
         "optionHook": "normalize_subpage_options"
       },

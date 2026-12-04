@@ -1,5 +1,4 @@
-import { createCompanionCatalogue, type CompanionAction } from "../api/companion_catalogue";
-import { APPLE_SHORTCUT_PREFIX } from "../model/companion_card_codec";
+import { createCompanionCatalogue, launchableCompanionApplications as firstRunApplications, type CompanionAction } from "../api/companion_catalogue";
 import { APPLE_SHORTCUTS_APP_ID } from "../model/companion_shortcut_page";
 import type { NativeLayoutDraft } from "../model/native_layout_draft";
 import type { NativePanelConfigGraph } from "../model/panel_config_conversion";
@@ -26,6 +25,8 @@ import {
 } from "../model/settings";
 import { configOptionEnabled, setConfigOptionValue } from "../model/config_primitives";
 
+export { firstRunApplications };
+
 export const FIRST_RUN_COMPLETE = "web_onboarding_complete";
 
 /** Only offer setup for an empty display, never over an existing layout. */
@@ -36,17 +37,6 @@ export function needsFirstRunSetup({ document: { settings }, layout }: NativePan
 
 function hasNativeLayout(snapshot: NativePanelConfigSnapshot | null): snapshot is NativePanelConfigSnapshot & NativePanelConfigGraph {
     return !!snapshot?.layout;
-}
-
-export function firstRunApplications(actions: readonly CompanionAction[]): CompanionAction[] {
-    const unique = new Map<string, CompanionAction>();
-    for (const action of actions) {
-        if (!action.id.startsWith(APPLE_SHORTCUT_PREFIX) && !action.id.startsWith("folder.") && !action.id.startsWith("shortcut.") &&
-            !action.id.startsWith("media.") && !action.id.startsWith("system.") &&
-            !action.id.startsWith("window.") && !action.id.startsWith("webapp.") &&
-            !action.id.startsWith("obs.") && !action.id.startsWith("input.level.")) unique.set(action.id, action);
-    }
-    return [...unique.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function supportsSetupShortcuts(id: string, workflows: readonly CompanionAction[] = []): boolean {
