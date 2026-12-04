@@ -21,7 +21,8 @@ prelude = r'''
 #define USE_WEBSERVER_AUTH
 #define ESPDESKTOP_UI_PROFILE_GUITION_ESP32_P4_JC8012P4A1_V3
 #include "device_ui_limits.h"
-#include "panel_config_projection.h"
+#include "button_grid_order_parser.h"
+#include "panel_config_representation.h"
 #include "panel_config_http_context.h"
 
 constexpr int HTTP_GET = 1, HTTP_POST = 2;
@@ -103,6 +104,7 @@ enum class ConfigurationDispatchStatus { COMPLETED };
 class ConfigurationMainLoop {
  public:
   bool enabled = false;
+  bool native_v2 = false;
   uint32_t generation = 1;
   auto load(uint8_t *output, size_t capacity) {
     PanelConfigWriter writer(output, capacity);
@@ -112,7 +114,11 @@ class ConfigurationMainLoop {
     const std::string_view card = "private-url;Wi-Fi password;Wifi;Auto;;;wifi_qr";
     assert(writer.append_device_profile(bytes(profile), profile.size()) == PanelConfigStatus::OK);
     assert(writer.append_button(1, bytes(card), card.size()) == PanelConfigStatus::OK);
-    assert(writer.append_setting(bytes("button_order"), 12, bytes("1"), 1) == PanelConfigStatus::OK);
+    const std::string_view switch_card = "switch.work;;Auto;Auto;;;";
+    assert(writer.append_button(2, bytes(switch_card), switch_card.size()) == PanelConfigStatus::OK);
+    assert(writer.append_button(19, bytes(card), card.size()) == PanelConfigStatus::OK);
+    const std::string order = "19d,2" + std::string(17, ',') + "1";
+    assert(writer.append_setting(bytes("button_order"), 12, bytes(order), order.size()) == PanelConfigStatus::OK);
     assert(writer.append_setting(bytes("screen_rotation"), 15, bytes("90"), 2) == PanelConfigStatus::OK);
     if (enabled)
       assert(writer.append_setting(bytes("ai_layout_access"), 16, bytes("1"), 1) == PanelConfigStatus::OK);
@@ -125,7 +131,14 @@ class ConfigurationMainLoop {
       bool ok() const { return true; }
     };
     struct Result { ConfigurationDispatchStatus dispatch; Loaded result; };
-    return Result{ConfigurationDispatchStatus::COMPLETED, {size, PANEL_CONFIG_DOCUMENT_VERSION, generation}};
+    if (native_v2) {
+      PanelConfigRepresentation converted(ConfigurationBuffer::allocate_host, ConfigurationBuffer::release_host);
+      assert(converted.convert(1, 2, output, size, capacity) == PanelConfigRepresentationStatus::OK);
+      size = converted.size();
+      std::memcpy(output, converted.data(), size);
+    }
+    const uint16_t version = native_v2 ? 2 : 1;
+    return Result{ConfigurationDispatchStatus::COMPLETED, {size, version, generation}};
   }
 };
 }
@@ -139,7 +152,7 @@ int main() {
   context.transactions = &transactions;
   context.allocate = ConfigurationBuffer::allocate_host;
   context.release = ConfigurationBuffer::release_host;
-  context.document_capacity = 1024;
+  context.document_capacity = 4096;
   context.ready = true;
 
   Handler handler(8080);
@@ -173,15 +186,23 @@ int main() {
   assert(payload["result"]["serverInfo"]["name"] == "espdesktop");
   assert(post(R"({"jsonrpc":"2.0","method":"notifications/initialized"})").status == "202 Accepted");
 
-  response = post(R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"espdesktop_read_layout"}})");
-  assert(response.status == "200 OK" && !deserializeJson(payload, response.body));
-  const auto data = payload["result"]["structuredContent"];
-  assert(data["cells"] == 18 && data["columns"] == 3 && data["rotation"] == 90);
-  assert(data["cards"][0]["label"] == "Wi-Fi Sharing");
-  assert(response.body.find("private-url") == std::string::npos);
-  assert(response.body.find("Wi-Fi password") == std::string::npos);
+  for (bool version_two : {false, true}) {
+    transactions.native_v2 = version_two;
+    response = post(R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"espdesktop_read_layout"}})");
+    assert(response.status == "200 OK" && !deserializeJson(payload, response.body));
+    const auto data = payload["result"]["structuredContent"];
+    assert(data["cells"] == 18 && data["columns"] == 3 && data["rotation"] == 90);
+    assert(data["cards"].size() == 2);
+    assert(data["cards"][0]["slot"] == 2 && data["cards"][0]["position"] == 1);
+    assert(data["cards"][0]["label"] == "Card 2" && data["cards"][0]["type"] == "switch");
+    assert(data["cards"][1]["slot"] == 1 && data["cards"][1]["position"] == 2);
+    assert(data["cards"][1]["label"] == "Wi-Fi Sharing");
+    assert(response.body.find("private-url") == std::string::npos);
+    assert(response.body.find("Wi-Fi password") == std::string::npos);
+    assert(response.body.find("switch.work") == std::string::npos);
+  }
 
-  response = post(R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"espdesktop_draft_layout","arguments":{"changes":[{"slot":1,"position":2}]}}})");
+  response = post(R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"espdesktop_draft_layout","arguments":{"changes":[{"slot":2,"position":4}]}}})");
   assert(response.status == "200 OK" && !deserializeJson(payload, response.body));
   const std::string token = std::string("dededededededededededededededede");
   assert(payload["result"]["structuredContent"]["reviewUrl"] ==
@@ -197,7 +218,9 @@ int main() {
   assert(read_draft("nonsense").status == "404 Not Found");
   response = read_draft(token);
   assert(response.status == "200 OK" && !deserializeJson(payload, response.body));
-  assert(payload["changes"][0]["position"] == 2 && payload["generation"] == 1);
+  assert(payload["changes"][0]["position"] == 4 && payload["generation"] == 1);
+  assert(payload["configuredSlots"] == 24 && payload["cells"] == 18 && payload["columns"] == 3);
+  assert(payload["order"] == "2,1" + std::string(16, ','));
   ++transactions.generation;
   assert(read_draft(token).status == "404 Not Found");
   --transactions.generation;

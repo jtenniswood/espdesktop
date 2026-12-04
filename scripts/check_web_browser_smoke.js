@@ -9677,7 +9677,18 @@ async function assertFirstRunSetup(browser, testCase) {
 
 async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
   const fixture = nativeConfigState(testCase.slug);
-  fixture.document.settings.button_order = "1,2";
+  const portrait = testCase.slug === "guition-esp32-p4-jc8012p4a1-v3";
+  if (portrait) fixture.document.buttons[19] = "url;Hidden Card;Open In New;Auto;;;url";
+  const initialOrder = portrait ? ["19", "2", ...Array(16).fill(""), "1"].join(",") : "1,2";
+  fixture.document.settings.button_order = initialOrder;
+  const profile = readManifest().devices[testCase.slug];
+  const grid = portrait ? { order: "2,1", columns: 3, cells: 18, configuredSlots: 24 }
+    : { order: initialOrder, columns: profile.layout.cols,
+        cells: testCase.slots, configuredSlots: testCase.slots };
+  const target = 4 % grid.columns === 0 ? 3 : 4;
+  const expectedMove = `Copy: cell ${portrait ? 1 : 2} → ${target}, 2 × 1`;
+  const savedOrder = portrait ? ["", "1", "", "2w", ...Array(14).fill(""), "19"].join(",")
+    : ["1", ...Array(target - 2).fill(""), "2w"].join(",");
   const context = await browser.newContext({ viewport: { width: 450, height: 810 } });
   await installRoutes(context, testCase.slug, { nativeState: fixture, nativeV2 });
   const page = await context.newPage();
@@ -9700,7 +9711,7 @@ async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
   await page.route("**/api/v1/espdesktop/draft", route => {
     assert.strictEqual(route.request().headers()["x-espdesktop-draft"], id);
     return draftAvailable && fixture.document.settings.ai_layout_access === "1"
-      ? route.fulfill({ json: { generation: draftGeneration, rotation: 0, changes: [{ slot: 2, position: 4, size: 3 }] } })
+      ? route.fulfill({ json: { generation: draftGeneration, ...grid, changes: [{ slot: 2, position: target, size: 3 }] } })
       : route.fulfill({ status: 404 });
   });
 
@@ -9730,19 +9741,20 @@ async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
     await page.goto(`${url}#layout-draft=${id}`);
     const review = page.getByRole("dialog", { name: "Review AI layout" });
     const apply = review.getByRole("button", { name: "Apply layout" });
-    await review.getByText("Copy: cell 2 → 4, 2 × 1").waitFor();
-    assert.strictEqual(fixture.document.settings.button_order, "1,2", "review never applies a draft itself");
+    await review.getByText(expectedMove).waitFor();
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "review never applies a draft itself");
+    if (portrait) assert(await review.getByText("Applying this portrait layout can also move cards in landscape.").isVisible());
     assert.strictEqual(new URL(page.url()).hash, "", "the draft token is cleared from the address");
     draftAvailable = false;
     await apply.click();
     await review.getByText("The layout could not be saved. Ask for a new draft.").waitFor();
-    assert.strictEqual(fixture.document.settings.button_order, "1,2", "expired drafts cannot be applied");
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "expired drafts cannot be applied");
 
     draftAvailable = true;
     await page.goto(`${url}#layout-draft=${id}`);
-    await review.getByText("Copy: cell 2 → 4, 2 × 1").waitFor();
+    await review.getByText(expectedMove).waitFor();
     await apply.click();
-    await waitForNativeState(fixture, () => fixture.document.settings.button_order === "1,,,2w", "apply the reviewed order");
+    await waitForNativeState(fixture, () => fixture.document.settings.button_order === savedOrder, "apply the reviewed order");
     await review.waitFor({ state: "hidden" });
     await openSetup();
     assert.strictEqual(await toggle.isChecked(), true);

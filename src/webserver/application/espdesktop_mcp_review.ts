@@ -2,7 +2,7 @@ import type { NativePanelConfigController } from "../controllers/native_panel_co
 import { PageTransferConflict } from "../model/page_card_transfer";
 import { aiLayoutAccessEnabled } from "../model/ai_layout_access";
 import { cardSizeDefinition } from "../model/grid";
-import { inspectLayoutForGrid, planLayoutForGrid, type LayoutChange } from "../features/ai_layout_plan";
+import { planLayoutForGrid, type LayoutChange, type VisibleLayout } from "../features/ai_layout_plan";
 import type { ApplicationContext } from "./application_context";
 
 export async function reviewEspDesktopDraft(context: ApplicationContext, id: string): Promise<void> {
@@ -38,20 +38,20 @@ export async function reviewEspDesktopDraft(context: ApplicationContext, id: str
     });
     const response = await fetchDraft();
     if (!response.ok) throw new Error("This draft is no longer valid. Ask for a new draft.");
-    const draft = await response.json() as { generation: number; rotation: number; changes: LayoutChange[] };
+    const draft = await response.json() as VisibleLayout & { generation: number; changes: LayoutChange[] };
     const snapshot = await native.readSnapshot();
     if (!snapshot || !aiLayoutAccessEnabled(snapshot.document) ||
         !/^"(?:v2-)?\d+"$/.test(snapshot.etag) ||
         Number(snapshot.etag.replace(/^"(?:v2-)?|"$/g, "")) !== draft.generation) {
       throw new Error("The saved layout changed. Ask for a new draft.");
     }
-    const { config, totalSlots } = context.layout;
-    const portrait = context.core.isPortraitRotation(draft.rotation) ? config.portrait : undefined;
-    const gridCols = portrait?.cols ?? config.cols;
-    const cells = portrait?.slots ?? totalSlots;
-    const proposed = planLayoutForGrid(snapshot.document, draft.changes, gridCols, cells);
-    const current = inspectLayoutForGrid(snapshot.document, gridCols, cells).cards;
-    const changed = inspectLayoutForGrid(proposed, gridCols, cells).cards;
+    const { totalSlots } = context.layout;
+    if (draft.configuredSlots !== totalSlots || !Number.isInteger(draft.cells) ||
+        !Number.isInteger(draft.columns) || draft.columns < 1 ||
+        draft.cells < draft.columns || draft.cells > draft.configuredSlots || typeof draft.order !== "string") {
+      throw new Error("This draft uses an unsupported display layout.");
+    }
+    const { document: proposed, compactedPortrait, before: current, after: changed } = planLayoutForGrid(snapshot.document, draft.changes, draft);
     const list = document.createElement("ul");
     for (const after of changed) {
       const before = current.find(card => card.slot === after.slot)!;
@@ -63,6 +63,11 @@ export async function reviewEspDesktopDraft(context: ApplicationContext, id: str
     }
     if (!list.childElementCount) throw new Error("The draft has no changes.");
     details.replaceChildren(list);
+    if (compactedPortrait) {
+      const note = document.createElement("p");
+      note.textContent = "Applying this portrait layout can also move cards in landscape. Hidden cards are kept.";
+      details.append(note);
+    }
     apply.disabled = false;
     apply.addEventListener("click", async () => {
       apply.disabled = true;

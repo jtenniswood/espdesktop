@@ -19,4 +19,6 @@ Use a client that runs on a computer that can reach the display over your local 
 
 Ask for a specific change, such as “Move the Calendar card to cell 3” or “Make the Music card two cells wide.” Open the returned review link, check the proposed placements, and choose **Apply layout**. To add a new card or change what it does, use the usual layout editor.
 
+On displays with fewer cells in portrait, applying a draft can also move cards in landscape. Hidden cards are kept.
+
 A review link expires after 15 minutes, when the saved layout changes, or when you switch off **Allow AI layout access**. The setting starts off, remembers your choice across reboots, and stays with the display when you restore a layout backup.

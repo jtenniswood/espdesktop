@@ -1,11 +1,17 @@
 import { parseRawButtonConfig } from "../model/card";
-import { coveredCells, parseGridOrder, serializeGridOrder, sizeToken } from "../model/grid";
+import { coveredCells, parseGridOrder, serializeGridOrder, sizeFromToken } from "../model/grid";
 import type { PanelConfigDocument } from "../model/panel_config";
 import { canPlaceSlotAt, placeSlotAt } from "./preview_grid";
 
-export function inspectLayoutForGrid(document: PanelConfigDocument, columns: number, cells: number) {
-  const tokens = (document.settings.button_order ?? "").split(",");
-  const { grid, sizes } = parseGridOrder(tokens.slice(0, cells).join(","), 32, columns, {}, cells);
+export interface VisibleLayout {
+  order: string;
+  columns: number;
+  cells: number;
+  configuredSlots: number;
+}
+
+export function inspectLayoutForGrid(document: PanelConfigDocument, { order, columns, cells }: VisibleLayout) {
+  const { grid, sizes } = parseGridOrder(order, cells, columns);
   const cards = grid.slice(0, cells).flatMap((slot, position) => {
     if (slot <= 0) return [];
     const card = parseRawButtonConfig(document.buttons[slot]);
@@ -17,18 +23,50 @@ export function inspectLayoutForGrid(document: PanelConfigDocument, columns: num
       label: privateCard ? "Wi-Fi Sharing" : card.label || entityLabel || `Card ${slot}`,
     }];
   });
-  return { columns, cells, grid, sizes, cards, tokens };
+  return { columns, cells, grid, sizes, cards };
 }
 
 export type LayoutChange = { slot: number; position: number; size?: number | undefined };
 
-export function planLayoutForGrid(document: PanelConfigDocument, changes: LayoutChange[], columns: number, cells: number) {
-  const before = inspectLayoutForGrid(document, columns, cells);
-  // Decline malformed or overlapping saved layouts rather than normalize away cards.
-  if (before.tokens.slice(0, before.cells).some((token, index) =>
-    token.trim() && token.trim() !== `${before.grid[index]}${sizeToken(before.sizes[before.grid[index]!])}`) ||
-    new Set(before.cards.map(card => card.slot)).size !== before.cards.length) {
-    throw new Error("The saved home screen has conflicting placements. Review it in the panel editor first.");
+export function planLayoutForGrid(document: PanelConfigDocument, changes: LayoutChange[], layout: VisibleLayout) {
+  const before = inspectLayoutForGrid(document, layout);
+  const malformed = () => new Error("The saved home screen has conflicting placements. Review it in the panel editor first.");
+  const visibleOrder = serializeGridOrder(before.grid, before.sizes);
+  if (visibleOrder !== layout.order.replace(/,+$/, "")) throw malformed();
+
+  const savedTokens = (document.settings.button_order ?? "").split(",");
+  const compactedPortrait = layout.cells < layout.configuredSlots &&
+    savedTokens.slice(0, layout.cells).join(",").replace(/,+$/, "") !== visibleOrder;
+  const saved = new Map<number, string>();
+  const inactive = Array<string>(layout.configuredSlots - layout.cells).fill("");
+  const displaced: string[] = [];
+  // Keep inactive card tokens intact. A portrait edit writes the reviewed
+  // arrangement into the active cells, so hidden entries there move to the tail.
+  for (const [index, value] of savedTokens.entries()) {
+    const token = value.trim();
+    if (!token) continue;
+    const match = /^(\d+)([dwbtxqhvplu]?)$/.exec(token);
+    const slot = Number(match?.[1]);
+    if (!match || !slot || slot > layout.configuredSlots || index >= layout.configuredSlots || saved.has(slot))
+      throw malformed();
+    saved.set(slot, match[2]!);
+    if (slot <= layout.cells) continue;
+    if (index < layout.cells) displaced.push(token);
+    else inactive[index - layout.cells] = token;
+  }
+  for (const token of displaced) {
+    const index = inactive.indexOf("");
+    if (index < 0) throw malformed();
+    inactive[index] = token;
+  }
+
+  const proposedSizes = new Map(changes.map(change => [change.slot, change.size]));
+  for (const [slot, token] of saved) {
+    if (slot > layout.cells) continue;
+    const card = before.cards.find(item => item.slot === slot);
+    if (!card) throw malformed();
+    if (card.size !== sizeFromToken(token) && proposedSizes.get(slot) === undefined)
+      throw new Error(`Card ${slot} uses a different saved size. Resize it explicitly or use the layout editor.`);
   }
   const { grid, sizes } = before;
   for (const change of changes) {
@@ -54,11 +92,15 @@ export function planLayoutForGrid(document: PanelConfigDocument, changes: Layout
     placeSlotAt(grid, change.slot, position, size, before.columns);
     sizes[change.slot] = size;
   }
-  const visibleOrder = serializeGridOrder(grid, sizes);
-  const inactive = before.tokens.slice(before.cells);
-  const active = visibleOrder.split(",");
-  while (inactive.length && active.length < before.cells) active.push("");
-  const order = inactive.length ? [...active, ...inactive].join(",") : visibleOrder;
-  if (order === (document.settings.button_order ?? "")) throw new Error("The draft has no changes.");
-  return { ...document, settings: { ...document.settings, button_order: order } };
+  const activeOrder = serializeGridOrder(grid, sizes);
+  if (activeOrder === visibleOrder) throw new Error("The draft has no changes.");
+  const parts = activeOrder.split(",");
+  while (parts.length < layout.cells) parts.push("");
+  const order = [...parts, ...inactive].join(",").replace(/,+$/, "");
+  return {
+    document: { ...document, settings: { ...document.settings, button_order: order } },
+    compactedPortrait,
+    before: before.cards,
+    after: inspectLayoutForGrid(document, { ...layout, order: activeOrder }).cards,
+  };
 }

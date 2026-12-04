@@ -14,6 +14,7 @@
 
 #include <esp_random.h>
 
+#include "button_grid_order_parser.h"
 #include "configuration_main_loop.h"
 #include "device_reset.h"
 #include "esphome/components/json/json_util.h"
@@ -83,7 +84,10 @@ inline bool draft_id_matches(View left, View right) {
 
 struct Layout {
   View profile, order;
-  struct Card { View value, type; };
+  struct Card {
+    View value, type;
+    bool present{false};
+  };
   std::array<Card, PANEL_CONFIG_MAX_SLOT_COUNT> cards{};
   uint32_t generation{0};
   uint16_t rotation{DEVICE_UI_LIMITS.default_rotation};
@@ -101,7 +105,7 @@ struct Layout {
       const View value(reinterpret_cast<const char *>(record.value), record.value_size);
       if (record.type == PanelConfigRecordType::DEVICE_PROFILE) profile = value;
       if (record.type == PanelConfigRecordType::BUTTON && record.slot && record.slot <= cards.size())
-        cards[record.slot - 1].value = value;
+        cards[record.slot - 1] = {value, {}, !value.empty()};
       if (record.type != PanelConfigRecordType::SETTING) continue;
       const View key(reinterpret_cast<const char *>(record.key), record.key_size);
       if (key == "button_order") order = value;
@@ -133,27 +137,49 @@ struct Layout {
       }
       if (row.kind == Kind::CARD && row.first == 0 && row.second && row.second <= cards.size())
         cards[row.second - 1] = {reader.string(row.fields[size_t(Field::LABEL)]),
-                                 reader.string(row.fields[size_t(Field::TYPE)])};
+                                 reader.string(row.fields[size_t(Field::TYPE)]), true};
     }
     v2 = true;
     return true;
   }
 
-  template<typename Visit> void visit(unsigned cells, Visit visit) const {
-    View remaining = order;
-    for (unsigned position = 1; position <= cells && !remaining.empty(); ++position) {
-      const auto comma = remaining.find(',');
-      auto token = remaining.substr(0, comma);
-      unsigned slot = 0;
-      while (!token.empty() && token.front() >= '0' && token.front() <= '9' && slot <= 32) {
-        slot = slot * 10 + unsigned(token.front() - '0');
-        token.remove_prefix(1);
-      }
-      if (slot && slot <= cards.size() &&
-          (!cards[slot - 1].value.empty() || !cards[slot - 1].type.empty())) visit(slot, position, token, cards[slot - 1]);
-      if (comma == View::npos) break;
-      remaining.remove_prefix(comma + 1);
+  OrderResult visible_order(Grid grid) const {
+    OrderResult parsed, visible;
+    parse_order_for_layout(std::string(order), DEVICE_UI_LIMITS.slot_count,
+                           grid.cells, parsed, grid.columns);
+    clear_spanned_cells(parsed, grid.cells, grid.columns, visible);
+    return visible;
+  }
+
+  template<typename Visit> void visit(const OrderResult &visible, Grid grid, Visit visit_card) const {
+    for (unsigned position = 0; position < grid.cells; ++position) {
+      const int slot = visible.positions[position];
+      if (slot > 0 && cards[slot - 1].present)
+        visit_card(slot, position + 1, size_token(visible, slot), cards[slot - 1]);
     }
+  }
+
+  static char size_token(const OrderResult &visible, int slot) {
+    if (card_span_is_single(visible.row_span[slot - 1], visible.col_span[slot - 1])) return '\0';
+    for (const char token : View("dwbtxqhvplu")) {
+      int rows, columns;
+      grid_token_spans(token, rows, columns);
+      if (card_span_matches(rows, columns, visible.row_span[slot - 1], visible.col_span[slot - 1]))
+        return token;
+    }
+    return '\0';
+  }
+
+  static std::string visible_csv(const OrderResult &visible, Grid grid) {
+    std::string csv;
+    for (int position = 0; position < grid.cells; ++position) {
+      if (position) csv += ',';
+      if (const int slot = visible.positions[position]) {
+        csv += std::to_string(slot);
+        if (const char token = size_token(visible, slot)) csv += token;
+      }
+    }
+    return csv;
   }
 };
 
@@ -248,6 +274,10 @@ class Handler final : public esphome::web_server_idf::AsyncWebHandler {
       respond(request, "200 OK", esphome::json::build_json([&](JsonObject root) {
         root["generation"] = draft_.generation;
         root["rotation"] = draft_.rotation;
+        root["columns"] = grid.columns;
+        root["cells"] = grid.cells;
+        root["configuredSlots"] = DEVICE_UI_LIMITS.slot_count;
+        root["order"] = Layout::visible_csv(layout.visible_order(grid), grid);
         JsonArray rows = root["changes"].to<JsonArray>();
         for (size_t i = 0; i < draft_.count; ++i) {
           const auto &change = draft_.changes[i];
@@ -388,7 +418,7 @@ class Handler final : public esphome::web_server_idf::AsyncWebHandler {
       data["columns"] = grid.columns;
       data["cells"] = grid.cells;
       JsonArray cards = data["cards"].to<JsonArray>();
-      layout.visit(grid.cells, [&](unsigned slot, unsigned position, View size, const Layout::Card &source) {
+      layout.visit(layout.visible_order(grid), grid, [&](unsigned slot, unsigned position, char size, const Layout::Card &source) {
         // Decode only bounded records and never export entity URLs, options or secrets.
         std::array<char, 256> scratch{};
         View label = source.value, type = source.type;
@@ -403,7 +433,7 @@ class Handler final : public esphome::web_server_idf::AsyncWebHandler {
         JsonObject card = cards.add<JsonObject>();
         card["slot"] = slot;
         card["position"] = position;
-        card["sizeToken"] = std::string(size);
+        card["sizeToken"] = size ? std::string(1, size) : std::string{};
         card["label"] = label.empty() ? "Card " + std::to_string(slot) : std::string(label);
         card["type"] = std::string(type.empty() ? "switch" : type);
       });
@@ -432,7 +462,7 @@ class Handler final : public esphome::web_server_idf::AsyncWebHandler {
     pending.created = esphome::millis();
     pending.rotation = grid.rotation;
     uint32_t slots = 0;
-    layout.visit(grid.cells, [&](unsigned slot, unsigned, View, const Layout::Card &) {
+    layout.visit(layout.visible_order(grid), grid, [&](unsigned slot, unsigned, char, const Layout::Card &) {
       slots |= uint32_t{1} << (slot - 1);
     });
     for (JsonVariantConst row : changes) {
