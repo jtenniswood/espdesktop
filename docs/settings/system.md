@@ -66,6 +66,10 @@ In EspDesktop, open **Updates → Check for updates** or enable **Automatically 
 
 Open **MCP Server** to connect a local AI assistant that can propose moves and resizes for existing home-screen cards. [Set up AI layout access](/settings/ai-layout).
 
+### Diagnostics
+
+Open **System > Diagnostics** to capture the physical display or export recent device logs. [Enable and use Diagnostics](/settings/diagnostics).
+
 ### Reset the display
 
 Open **Factory Reset** in the **System** tab.

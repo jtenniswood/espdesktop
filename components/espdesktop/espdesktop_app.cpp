@@ -37,6 +37,7 @@
 #include "panel_config_write_endpoint.h"
 #include "panel_identity_endpoint.h"
 #include "panel_diagnostics_endpoint.h"
+#include "display_capture_endpoint.h"
 #include "companion_app_icon_endpoint.h"
 #include "button_grid.h"
 #include "grid_page_runtime.h"
@@ -78,6 +79,7 @@ extern "C" void espdesktop_register_web_server_handlers(
 #endif
   espdesktop::register_panel_identity_endpoint(*server);
   espdesktop::register_panel_diagnostics_endpoint(*server);
+  espdesktop::register_display_capture_endpoint(*server);
   register_companion_actions_endpoint(*server);
   server->addHandler(new LiveSubpagePreviewHandler());
 #ifdef USE_COMPANION
