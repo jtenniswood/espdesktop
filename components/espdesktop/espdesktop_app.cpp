@@ -581,7 +581,7 @@ std::optional<std::string> EspDesktopApp::read_committed_boot_rotation() const {
 
   if (rotation.empty()) return std::string(fallback);
   if (!rule.valid(rotation)) return std::nullopt;
-  return std::string(rotation);
+  return std::string(panel_settings::effective_rotation(rotation, panel_config_device_profile_ ? panel_config_device_profile_ : ""));
 }
 
 void EspDesktopApp::record_first_visible_boot_frame(int rotation) {
@@ -607,6 +607,8 @@ void EspDesktopApp::bind_panel_scalar(ScalarSetting setting, ScalarPublisher pub
 
 void EspDesktopApp::edit_panel_scalar(ScalarSetting setting, std::string_view value) {
   const auto &rule = panel_settings::SCALAR_RULES[size_t(setting)];
+  if (setting == ScalarSetting::SCREEN_ROTATION &&
+      value != panel_settings::effective_rotation(value, panel_config_device_profile_ ? panel_config_device_profile_ : "")) return;
   if (rule.valid(value) && value != panel_scalar_value(setting) && !save_panel_setting(rule.key, value))
     ESP_LOGW(TAG, "Could not save panel setting %.*s", int(rule.key.size()), rule.key.data());
 }

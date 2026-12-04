@@ -878,6 +878,7 @@ def slot_device(profile: dict[str, Any]) -> dict[str, Any]:
     rotation = profile["rotation"]
     slot = {
         "slug": profile["slug"],
+        "rotation_options": rotation.get("options", []),
         "slots": profile["slots"],
         "cols": layout["cols"],
         "grid": layout["firmwareGrid"],

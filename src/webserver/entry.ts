@@ -768,6 +768,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       updateFrequency: state.updateFrequency,
       updateFrequencyOptions: state.updateFreqOptions,
       screenRotationOptions: screenRotation.allOptions(),
+      screenRotationDefault: layout.config.features?.screenRotationDefault ?? "0",
     });
   };
   const gridColsForImportedSettings = (importedSettings: any): number => {

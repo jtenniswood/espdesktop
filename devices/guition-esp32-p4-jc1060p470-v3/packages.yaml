@@ -9,6 +9,7 @@
 substitutions:
   device_slug: "guition-esp32-p4-jc1060p470-v3"
   firmware_manifest_slug: "guition-esp32-p4-jc1060p470-v3"
+  screen_rotation_options: ["0", "90", "180", "270"]
   firmware_version: "dev"
   screen_width: "1024"
   screen_height: "600"

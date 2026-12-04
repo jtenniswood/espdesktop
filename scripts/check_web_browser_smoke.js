@@ -1348,6 +1348,16 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
   assert.strictEqual(settingsPlacement.Backlight, "Display", `${label}: Backlight is under Screen > Display`);
   if (settingsPlacement.Rotation) {
     assert.strictEqual(settingsPlacement.Rotation, "Display", `${label}: Rotation is under Screen > Display`);
+    if (options.slug === "guition-esp32-s3-4848s040") {
+      const rotation = page.locator("#sp-set-screen-rotation");
+      for (const angle of ["90", "270"]) {
+        await page.evaluate(value => window.__seedEspState([{
+          id: "select-screen__rotation", state: value, value, option: ["0", "90", "180", "270"],
+        }]), angle);
+        assert.deepStrictEqual(await rotation.locator("option").allTextContents(), ["0 deg", "180 deg"]);
+        assert.strictEqual(await rotation.inputValue(), "180", "old S3 rotations display as upright");
+      }
+    }
   }
   assert(!devicePlacement.Backlight && !devicePlacement.Rotation, `${label}: System does not duplicate display controls`);
   assert.strictEqual(devicePlacement.Language, "Preferences", `${label}: Language is under System > Preferences`);
@@ -3363,7 +3373,8 @@ async function assertBackupImportSmoke(page, posts, testCase) {
   );
   await waitForPost(
     posts,
-    { domain: "select", name: "screen__rotation", action: "set", option: "90" },
+    { domain: "select", name: "screen__rotation", action: "set",
+      option: testCase.slug === "guition-esp32-s3-4848s040" ? "180" : "90" },
     "backup rotation import",
     before,
   );

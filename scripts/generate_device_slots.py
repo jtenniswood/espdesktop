@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -37,6 +38,8 @@ def package_substitution_lines(device: dict) -> list[str]:
         f'  device_slug: "{device["slug"]}"',
         f'  firmware_manifest_slug: "{device["slug"]}"',
     ]
+    if device["rotation_options"]:
+        lines.append(f'  screen_rotation_options: {json.dumps(device["rotation_options"])}')
     if package.get("firmwareVersion"):
         lines.append(f'  firmware_version: "{package["firmwareVersion"]}"')
     for key, value in package["substitutions"].items():
