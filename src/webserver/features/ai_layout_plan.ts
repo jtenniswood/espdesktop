@@ -61,6 +61,7 @@ export function planLayoutForGrid(document: PanelConfigDocument, changes: Layout
   }
 
   const proposedSizes = new Map(changes.map(change => [change.slot, change.size]));
+  if (proposedSizes.size !== changes.length) throw new Error("Each card can only appear once in a draft.");
   for (const [slot, token] of saved) {
     if (slot > layout.cells) continue;
     const card = before.cards.find(item => item.slot === slot);
@@ -69,7 +70,7 @@ export function planLayoutForGrid(document: PanelConfigDocument, changes: Layout
       throw new Error(`Card ${slot} uses a different saved size. Resize it explicitly or use the layout editor.`);
   }
   const { grid, sizes } = before;
-  for (const change of changes) {
+  const placements = changes.map(change => {
     const card = before.cards.find(card => card.slot === change.slot);
     if (!card) throw new Error(`Card ${change.slot} is not on the home screen.`);
     if (!Number.isInteger(change.position) || change.position < 1 || change.position > before.cells) {
@@ -83,14 +84,19 @@ export function planLayoutForGrid(document: PanelConfigDocument, changes: Layout
     if (size !== currentSize && ["wifi_qr", "wifi_qr_card"].includes(card.type)) {
       throw new Error("Resize Wi-Fi Sharing from the panel editor.");
     }
-    const oldPosition = grid.indexOf(change.slot);
-    for (const cell of coveredCells(oldPosition, currentSize, before.cells, before.columns, true)) grid[cell] = 0;
-    const position = change.position - 1;
-    if (!canPlaceSlotAt(grid, position, size, before.cells, before.columns)) {
-      throw new Error(`Card ${change.slot} does not fit in cell ${change.position}. Clear the destination first.`);
+    return { slot: change.slot, destination: change.position - 1, source: card.position - 1, currentSize, size };
+  });
+  // A draft can swap cards or move them in a cycle. Clear every old footprint
+  // before checking the final positions against each other and stationary cards.
+  for (const { source, currentSize } of placements) {
+    for (const cell of coveredCells(source, currentSize, before.cells, before.columns, true)) grid[cell] = 0;
+  }
+  for (const { slot, destination, size } of placements) {
+    if (!canPlaceSlotAt(grid, destination, size, before.cells, before.columns)) {
+      throw new Error(`Card ${slot} does not fit in cell ${destination + 1}. Clear the destination first.`);
     }
-    placeSlotAt(grid, change.slot, position, size, before.columns);
-    sizes[change.slot] = size;
+    placeSlotAt(grid, slot, destination, size, before.columns);
+    sizes[slot] = size;
   }
   const activeOrder = serializeGridOrder(grid, sizes);
   if (activeOrder === visibleOrder) throw new Error("The draft has no changes.");

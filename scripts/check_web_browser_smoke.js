@@ -9706,12 +9706,13 @@ async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
   const url = `http://espdesktop.test/${testCase.slug}?events=1`;
   let draftGeneration = 0;
   let draftAvailable = true;
+  let changes = [{ slot: 2, position: target, size: 3 }];
   await page.route("**/api/v1/espdesktop/mcp/status", route =>
     route.fulfill({ json: { enabled: fixture.document.settings.ai_layout_access === "1" } }));
   await page.route("**/api/v1/espdesktop/draft", route => {
     assert.strictEqual(route.request().headers()["x-espdesktop-draft"], id);
     return draftAvailable && fixture.document.settings.ai_layout_access === "1"
-      ? route.fulfill({ json: { generation: draftGeneration, ...grid, changes: [{ slot: 2, position: target, size: 3 }] } })
+      ? route.fulfill({ json: { generation: draftGeneration, ...grid, changes } })
       : route.fulfill({ status: 404 });
   });
 
@@ -9756,6 +9757,19 @@ async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
     await apply.click();
     await waitForNativeState(fixture, () => fixture.document.settings.button_order === savedOrder, "apply the reviewed order");
     await review.waitFor({ state: "hidden" });
+    if (!portrait) {
+      await page.waitForFunction(() => document.readyState === "complete");
+      grid.order = savedOrder;
+      draftGeneration = fixture.generation;
+      changes = [{ slot: 1, position: target, size: 1 }, { slot: 2, position: 1, size: 3 }];
+      await page.goto(`${url}#layout-draft=${id}`);
+      await review.getByText(`Copy: cell ${target} → 1, 2 × 1`).waitFor();
+      assert.strictEqual(fixture.document.settings.button_order, savedOrder, "review never applies a swap itself");
+      await apply.click();
+      const swapped = ["2w", ...Array(target - 2).fill(""), "1"].join(",");
+      await waitForNativeState(fixture, () => fixture.document.settings.button_order === swapped, "apply the reviewed swap");
+      await review.waitFor({ state: "hidden" });
+    }
     await openSetup();
     assert.strictEqual(await toggle.isChecked(), true);
     await track.click();
