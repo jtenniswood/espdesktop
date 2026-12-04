@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "appId": "com.granola.app",
+  "label": "Granola",
+  "catalog": false,
+  "defaultShortcutIds": [
+    "0",
+    "1",
+    "2",
+    "3"
+  ],
+  "shortcuts": [
+    {
+      "id": "0",
+      "label": "Search",
+      "shortcut": "command+k",
+      "icon": "Search"
+    },
+    {
+      "id": "1",
+      "label": "Open Granola Chat",
+      "shortcut": "command+j",
+      "icon": "Chat"
+    },
+    {
+      "id": "2",
+      "label": "Toggle Sidebar",
+      "shortcut": "command+s",
+      "icon": "Dock Left"
+    },
+    {
+      "id": "3",
+      "label": "New Note",
+      "shortcut": "command+shift+n",
+      "icon": "Note Plus"
+    },
+    {
+      "id": "4",
+      "label": "Settings",
+      "shortcut": "command+keycomma",
+      "icon": "Settings"
+    },
+    {
+      "id": "5",
+      "label": "Reload",
+      "shortcut": "command+r",
+      "icon": "Refresh"
+    }
+  ]
+}

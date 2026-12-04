@@ -351,6 +351,16 @@
     ],
     "tip": "Install Google Meet as a web app in Safari or Chrome and approve it in EspDesktop. Join a meeting in that app, then try Toggle Microphone and check the microphone icon in Meet."
   },
+  "granola": {
+    "appId": "com.granola.app",
+    "workflow": "finding meeting notes and opening Granola Chat",
+    "shortcuts": [
+      "Search",
+      "Open Granola Chat",
+      "New Note"
+    ],
+    "tip": "Choose Search to find an existing meeting. New Note can start transcribing an ad-hoc meeting."
+  },
   "hermes": {
     "appId": "com.nousresearch.hermes",
     "workflow": "opening and finding work sessions in Hermes",
