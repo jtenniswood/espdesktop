@@ -455,11 +455,10 @@ export function createAppStateEventHandlersFeature(
                 syncNtpServerUi(runtime, syncInput);
             },
             "select-screen__rotation": function (this: any, val?: any, d?: any) {
-                state.screenRotation = normalizeScreenRotation(d.value || val || state.screenRotation);
-                if (d.option && Array.isArray(d.option)) {
+                if (Array.isArray(d.option)) {
                     state.screenRotationDeviceOptions = d.option;
-                    state.screenRotationOptions = d.option;
                 }
+                state.screenRotation = normalizeScreenRotation(d.value || val || state.screenRotation);
                 syncScreenRotationSelect();
                 var preservePendingGrid: any = state.screenRotationInitialFallbackActive ||
                     state.pendingButtonOrderRaw !== null;

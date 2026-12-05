@@ -21,7 +21,7 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 ## Display
 
 - **Backlight** controls brightness. Choose **Manual** for a fixed level, **Automatic** to follow sunrise and sunset, or **Timed** to set your own dawn and dusk times. Automatic and Timed let you set separate day and night levels.
-- **Rotation** turns the interface by 0°, 90°, 180° or 270° to match how the display is mounted.
+- **Rotation** turns the interface by 0°, 90°, 180° or 270° to match how the display is mounted. The 4-inch Guition S3 offers 0° and 180°. On that panel, a saved 90° or 270° setting opens at the standard 0° mounting orientation after an upgrade.
 
 ## Sleep & Schedule
 

@@ -34,15 +34,14 @@ export function createScreenRotationFeature(
     // ── Screen Rotation State ──────────────────────────────────────────────
     const startupFallbackMs = 1200;
     function normalize(value?: any) {
-        value = String(value == null ? "" : value);
-        return allOptions().indexOf(value) !== -1 ? value : "0";
+        return EspDesktopModel.normalizeScreenRotationValue(value, allOptions(), layout.config.features?.screenRotationDefault);
     }
     function activeOptions() {
-        return sortOptions(uniqueOptions(state.screenRotationOptions || []));
+        return sortOptions(allOptions());
     }
     function allOptions() {
-        return uniqueOptions((state.screenRotationOptions || [])
-            .concat(state.screenRotationDeviceOptions || []));
+        const supported = state.screenRotationDeviceOptions;
+        return uniqueOptions(state.screenRotationOptions || []).filter(angle => !supported || supported.includes(angle));
     }
     function syncSelect() {
         if (!els.setScreenRotation)

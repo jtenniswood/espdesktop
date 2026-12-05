@@ -253,6 +253,12 @@ inline constexpr std::string_view scalar_setting_default(ScalarSetting setting, 
   return SCALAR_RULES[size_t(setting)].default_value;
 }
 
+// Keep legacy rotation records readable when a panel supports fewer angles.
+inline constexpr std::string_view effective_rotation(std::string_view value, std::string_view profile) {
+  if (profile == "guition-esp32-s3-4848s040" && value != "0" && value != "180") return scalar_setting_default(ScalarSetting::SCREEN_ROTATION, profile);
+  return value;
+}
+
 inline size_t scalar_setting_index(std::string_view key) {
   for (size_t i = 0; i < SCALAR_RULES.size(); ++i)
     if (SCALAR_RULES[i].key == key) return i;
