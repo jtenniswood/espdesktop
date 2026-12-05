@@ -107,6 +107,8 @@ inline bool write_requires_epoch(const std::string &uri) {
   // ESPHome owns these forms. They do not edit the panel configuration and
   // cannot supply EspDesktop's editing-session header.
   if (path == "/wifisave" || path == "/update") return false;
+  // MCP can only keep an ephemeral draft. Applying it uses the editor's epoch.
+  if (path == "/api/v1/espdesktop/mcp") return false;
   // Standard ESPHome control clients do not participate in web editing
   // sessions. Keep operational entity actions usable without an epoch.
   // Text, number, select and switch routes contain the panel's settings and

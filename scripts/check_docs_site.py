@@ -398,6 +398,10 @@ def check_build(dist):
     missing = Page((dist / '404.html').read_text())
     if 'noindex' not in missing.meta.get('robots', '') or missing.canonicals:
         errors.append('The 404 page must stay out of search and have no canonical URL')
+    for path in ('editor/index.html', 'editor-demo/index.html'):
+        page = Page((dist / path).read_text())
+        if 'noindex' not in page.meta.get('robots', ''):
+            errors.append(f'The editor must stay out of search: {path}')
 
     faq_answers_verified = 0
     for url, page in pages.items():
@@ -477,8 +481,16 @@ def check_build(dist):
             errors.append(f'Missing retired-page redirect: {path}')
             continue
         page = Page(file.read_text())
-        if page.canonicals != [destination.split('#')[0]] or 'noindex' not in page.meta.get('robots', '') or page.meta.get('refresh') != f'0; url={destination}' or destination not in page.links:
+        if (
+            page.canonicals != [destination.split('#')[0]]
+            or page.meta.get('refresh') != f'0; url={destination}'
+            or destination not in page.links
+        ):
             errors.append(f'Broken retired-page redirect: {path}')
+        for crawler in ('robots', 'googlebot'):
+            directives = page.meta.get(crawler, '').lower().split(',')
+            if any(value.strip() in {'noindex', 'none'} for value in directives):
+                errors.append(f'Retired-page redirect blocks indexing with {crawler}: {path}')
         if destination.startswith(BASE):
             target = urlsplit(destination)
             target_page = pages.get(target._replace(fragment='').geturl())

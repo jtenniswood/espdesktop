@@ -82,8 +82,9 @@ class CompanionCatalogueLimits {
     const bool obs = id.rfind("obs.", 0) == 0;
     const bool obs_source = id == "obs.sources" || id.rfind("obs.source.", 0) == 0;
     auto &count = input_device ? inputs_ : obs_source ? obs_sources_ : obs ? obs_ : mac_;
-    // 48 scene items, up to 48 visibility markers, and one list marker.
-    const size_t limit = input_device ? 16 : obs_source ? 97 : 256;
+    // OBS sources use 48 scene items, up to 48 visibility markers, and one list marker.
+    // Leave room for large application libraries and their companion actions.
+    const size_t limit = input_device ? 16 : obs_source ? 97 : obs ? 256 : 1024;
     if (count >= limit) return false;
     ++count;
     return true;

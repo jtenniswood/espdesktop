@@ -23,8 +23,8 @@ const oldObsPaths = {
   'mac-controls/obs-studio/audio-controls': `${hostname}obs-studio/audio-controls`,
 }
 
-// GitHub Pages cannot configure HTTP redirects. These HTML fallbacks preserve
-// published links while keeping retired pages out of search and the sitemap.
+// GitHub Pages cannot configure HTTP redirects. Use immediate HTML redirects
+// so browsers and search engines can follow retired URLs to their replacements.
 export const redirects: Record<string, string> = {
   ...oldObsPaths,
   'windows-preview': windowsSetup,
@@ -153,7 +153,6 @@ if (target) location.replace(target)
     await writeFile(file, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Page moved | EspDesktop</title>
-<meta name="robots" content="noindex,follow">
 <link rel="canonical" href="${destination.split('#')[0]}">
 ${fragmentRedirect}
 <meta http-equiv="refresh" content="0; url=${destination}">
