@@ -741,8 +741,12 @@ int main() {
   for (int index = 0; index < 16; ++index)
     assert(catalogue_limits.retain("input.level." + std::to_string(index), true));
   assert(!catalogue_limits.retain("input.level.overflow", true));
-  for (int index = 0; index < 256; ++index)
+  assert(catalogue_limits.retain("folder.Projects", false));
+  for (int index = 0; index < 519; ++index)
     assert(catalogue_limits.retain("com.example.App" + std::to_string(index), false));
+  assert(catalogue_limits.retain("com.example.Zenith", false));
+  for (int index = 521; index < 1024; ++index)
+    assert(catalogue_limits.retain("com.example.Extra" + std::to_string(index), false));
   assert(!catalogue_limits.retain("com.example.Overflow", false));
 
   const char *system_controls[] = {"media.output_volume", "media.input_volume",
