@@ -9347,10 +9347,12 @@ async function assertFirstRunSetup(browser, testCase) {
     if (new URL(route.request().url()).searchParams.get("show_on_display") === "1") displayCodeRequests++;
     return pairingUnavailable ? route.fulfill({ status: 503, body: "" }) : route.fulfill({ json: pairingState });
   });
+  const lateApp = { id: "org.example.zenith", label: "Zenith Studio" };
   const actions = [
     { id: "com.apple.Safari", label: "Safari" },
     { id: "com.apple.Notes", label: "Notes" },
-    ...Array.from({ length: testCase.slots + 1 }, (_, i) => ({ id: `org.example.app${i}`, label: `App ${i}` })),
+    ...Array.from({ length: 517 }, (_, i) => ({ id: `org.example.app${i}`, label: `App ${i}` })),
+    lateApp,
   ];
   let catalogueReady = false;
   await context.route("**/companion/actions", route => route.fulfill({ status: 200, json: catalogueReady ? actions : [] }));
@@ -9417,12 +9419,18 @@ async function assertFirstRunSetup(browser, testCase) {
     catalogueReady = true;
     const addPages = dialog.getByRole("radio", { name: "Add keyboard shortcut pages", exact: true });
     const launchOnly = dialog.getByRole("radio", { name: "Launch apps only", exact: true });
-    await setChecked(dialog.getByLabel("App 0", { exact: true }), true);
+    const search = dialog.getByRole("searchbox", { name: "Search apps" });
+    await search.fill("zenith");
+    const zenith = dialog.getByLabel(lateApp.label, { exact: true });
+    await setChecked(zenith, true);
+    assert.equal(await dialog.getByLabel("App 0", { exact: true }).count(), 0);
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     assert(await addPages.isDisabled(), "apps without presets cannot add shortcut pages");
     assert(await launchOnly.isChecked(), "setup falls back to launch-only when no selected apps have presets");
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
-    await setChecked(dialog.getByLabel("App 0", { exact: true }), false);
+    await search.fill("zenith");
+    await setChecked(zenith, false);
+    await search.clear();
     await setChecked(dialog.getByLabel("Safari", { exact: true }), true);
     // The selection cap disables remaining apps while allowing deselection.
     for (let i = 0; i < appLimit - 1; i++) await setChecked(dialog.getByLabel(`App ${i}`, { exact: true }), true);
@@ -9479,6 +9487,16 @@ async function assertFirstRunSetup(browser, testCase) {
     await open();
     await page.waitForTimeout(200);
     assert.equal(await dialog.count(), 0, "completion survives page reload");
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.getByRole("tab", { name: "Layout", exact: true }).click();
+    await page.locator(".sp-main .sp-empty-cell").first().click();
+    await chooseCardType(page, "Applications");
+    const application = page.getByRole("combobox", { name: "Application", exact: true });
+    const lateOption = application.getByRole("option", { name: lateApp.label, exact: true });
+    await lateOption.waitFor({ state: "attached" });
+    await application.selectOption(lateApp.id);
+    await application.locator(`option[value="${lateApp.id}"]:checked`).waitFor({ state: "attached" });
+    await page.locator(".sp-settings-modal .sp-settings-close").click();
     const beforeSetupLink = JSON.stringify(fixture.document);
     await open("&setup=1");
     await title.waitFor();

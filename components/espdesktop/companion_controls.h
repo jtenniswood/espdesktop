@@ -1826,7 +1826,8 @@ class CompanionActionsHandler : public esphome::web_server_idf::AsyncWebHandler 
 
   void handleRequest(esphome::web_server_idf::AsyncWebServerRequest *request) override {
     if (!companion_authorize_web_request(request)) return;
-    std::string json = "[";
+    // A large application list can produce a sizeable response alongside TLS buffers.
+    std::basic_string<char, std::char_traits<char>, EspDesktopExternalAllocator<char>> json = "[";
     bool first = true;
     char url_buf[esphome::web_server_idf::AsyncWebServerRequest::URL_BUF_SIZE];
     const std::string requested_url = request->url_to(url_buf);
