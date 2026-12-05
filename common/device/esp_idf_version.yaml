@@ -1,0 +1,3 @@
+# ESPHome 2026.12 defaults to ESP-IDF 6 and Mbed TLS 4. Keep the stable SDK
+# until the Companion certificate and authentication code supports that API.
+"5.5.6"

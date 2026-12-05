@@ -3,7 +3,7 @@
 #ifdef USE_ESPDESKTOP_NATIVE_CARD_BUTTONS
 #include <memory>
 #include "esphome/components/api/api_server.h"
-#include "esphome/components/button/button.h"
+#include "native_card_button.h"
 #include "native_api_setting.h"
 #include "device_ui_limits.h"
 
@@ -69,25 +69,6 @@ inline std::string native_card_name(const SharedCard &card, const pages::PageSto
   return name;
 }
 
-class NativeCardButton final : public esphome::button::Button {
- public:
-  void configure(std::string id, std::string name, uint32_t key) {
-    id_ = std::move(id);
-    name_storage_ = std::move(name);
-    configure_entity_(name_storage_.c_str(), key,
-                      id_.empty() ? (1U << esphome::ENTITY_FIELD_INTERNAL_SHIFT) : 0);
-  }
-
- protected:
-  void press_action() override {
-    if (native_api_actions_available() && !id_.empty()) press_card(id_);
-  }
-
- private:
-  std::string id_;
-  std::string name_storage_;
-};
-
 static_assert(ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY == espdesktop::DEVICE_UI_LIMITS.max_cards());
 
 class NativeCardButtons {
@@ -128,7 +109,11 @@ class NativeCardButtons {
         const auto key = esphome::fnv1a_hash(card.id);
         if (!key || std::any_of(esphome::App.get_buttons().begin(), esphome::App.get_buttons().end(),
                                [&](const auto *button) {
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+                                 return !is_card(button) && button->get_entity_key() == key;
+#else
                                  return !is_card(button) && button->get_object_id_hash() == key;
+#endif
                                })) continue;
         entries.push_back({card.id, native_card_name(card, *store, mac), key});
       }
@@ -147,6 +132,9 @@ class NativeCardButtons {
     if (entries == entries_) return;
     size_t index = 0;
     for (const auto &entry : entries) {
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+      native_card_button_slot(index).configure(entry.id, entry.name, entry.key);
+#else
       if (index >= buttons_.size()) {
         auto button = std::make_unique<NativeCardButton>();
         button->configure(entry.id, entry.name, entry.key);
@@ -155,16 +143,26 @@ class NativeCardButtons {
       } else {
         buttons_[index]->configure(entry.id, entry.name, entry.key);
       }
+#endif
       ++index;
     }
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+    for (; index < entries_.size(); ++index)
+      native_card_button_slot(index).configure({}, {}, 0);
+#else
     for (; index < buttons_.size(); ++index)
       buttons_[index]->configure({}, "Unassigned EspDesktop card", 0);
+#endif
     entries_ = std::move(entries);
   }
 
   bool is_card(const esphome::button::Button *button) const {
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+    return is_native_card_button_slot(button);
+#else
     return std::any_of(buttons_.begin(), buttons_.end(),
                        [&](const auto &entry) { return entry.get() == button; });
+#endif
   }
 
  private:
@@ -175,8 +173,10 @@ class NativeCardButtons {
     bool operator==(const Entry &) const = default;
   };
   using EntryList = std::vector<Entry, EspDesktopExternalAllocator<Entry>>;
+#ifndef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
   // Keep registered addresses stable and only allocate as the layout grows.
   std::vector<std::unique_ptr<NativeCardButton>> buttons_;
+#endif
   EntryList entries_;
   uint32_t generation_{0};
   uint32_t catalogue_generation_{0};

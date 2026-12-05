@@ -21,11 +21,7 @@ esp32:
   engineering_sample: false
   framework:
     type: esp-idf
-    # stick to recommended version, currently 5.5.4, 55.03.39 with tool-esptoolpy 5.3.0. No issues
-    #version: 5.5.2
-    # pioarduino 55.03.38-1 pulls tool-esptoolpy 5.2.0, which can install
-    # incompletely in ESPHome containers and then fail while creating .bin files.
-    #platform_version: 55.03.37
+    version: !include ../../../common/device/esp_idf_version.yaml
     advanced:
       # Live layout saves rebuild cards and subpages on ESPHome's application loop.
       loop_task_stack_size: 16384
