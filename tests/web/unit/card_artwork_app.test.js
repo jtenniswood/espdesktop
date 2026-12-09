@@ -10,7 +10,7 @@ const { registerSubpageCardTypes } = loadTypescriptTest("src/webserver/cards/sub
 const { normalizeSubpageOptions } = loadTypescriptTest("src/webserver/application/config_subpage_options.ts");
 const { artworkApplication, setConfigOptionValue } = loadTypescriptTest("src/webserver/model/config_primitives.ts");
 
-const art = "windows.example_Editor";
+const art = "com.example.Editor";
 const option = "artwork_app=" + art;
 const base = {
   type: "companion", label: "Control", entity: "", sensor: "", icon: "Auto",
@@ -23,13 +23,13 @@ const website = {
 };
 const folder = { ...base, type: "subpage" };
 
-test("editing old cards removes shortcut artwork overrides and uses the browser for websites", () => {
+test("custom shortcut artwork is kept and legacy website artwork uses the browser", () => {
   const card = { ...shortcut, options: shortcut.options + "," + option };
   normalizeCompanionCard(card);
   normalizeCompanionCard(card);
   assert.equal(card.entity, shortcut.entity);
   assert.equal(card.sensor, shortcut.sensor);
-  assert.equal(card.options, shortcut.options);
+  assert.equal(card.options, shortcut.options + "," + option);
   const oldWebsite = { ...website, options: website.options + "," + option };
   normalizeCompanionCard(oldWebsite);
   assert.equal(oldWebsite.entity, website.entity);
@@ -46,6 +46,7 @@ test("reopening a shortcut with legacy artwork restores its genuine catalogue pr
   const card = { ...base, ...preset, options: preset.options + "," + option, label: "My label" };
   normalizeCompanionCard(card);
   assert.deepEqual(companionShortcutCatalogSelection(card), { ...preset, appId });
+  assert.equal(artworkApplication(card.options), "");
 });
 
 test("the artwork picker retains offline selections and respects Default while loading the catalogue", async () => {
@@ -85,7 +86,7 @@ test("the artwork picker retains offline selections and respects Default while l
   assert.equal(select.options[1].textContent, "Approved Editor");
 });
 
-test("previews use the shortcut target, default browser, or folder artwork", () => {
+test("previews use custom artwork, the preset target, or the default browser as appropriate", () => {
   const definitions = {};
   const registry = { definitions, register(key, value) { return definitions[key] = value; } };
   const document = domino.createDocument();
@@ -110,12 +111,13 @@ test("previews use the shortcut target, default browser, or folder artwork", () 
     card.options = original.options;
     assert.equal(definitions[card.type].renderPreview(card, helpers).appIconId, undefined);
   }
-  const scoped = { ...shortcut, options: shortcut.options + ",shortcut_app_icon," + option };
+  const customWithArtwork = { ...shortcut, options: shortcut.options + "," + option };
+  assert.equal(definitions.companion.renderPreview(customWithArtwork, helpers).appIconId, art);
+  const scoped = { ...shortcut, options: shortcut.options + ",shortcut_app_icon" };
   assert.equal(definitions.companion.renderPreview(scoped, helpers).appIconId, undefined);
   const subpage = { ...helpers, shortcutOwner: "com.apple.Notes" };
   assert.equal(definitions.companion.renderPreview(scoped, subpage).appIconId, "com.apple.Notes");
-  normalizeCompanionCard(scoped);
-  assert.equal(scoped.options, shortcut.options + ",shortcut_app_icon");
+  assert.equal(definitions.companion.renderPreview(customWithArtwork, subpage).appIconId, art);
   const [preset] = companionShortcutPresetCards("com.apple.Safari");
   const appShortcut = { ...base, ...preset, options: preset.options + ",shortcut_app_icon," + option };
   assert.equal(definitions.companion.renderPreview(appShortcut, subpage).appIconId, "com.apple.Safari");

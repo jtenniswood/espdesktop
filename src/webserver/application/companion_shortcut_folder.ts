@@ -85,6 +85,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
 import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, companionWebsiteIconId, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
+    artworkApplication,
     configOptionEnabled,
     configOptionValue,
     setConfigOption,
@@ -243,7 +244,7 @@ export function normalizeCompanionCardOptions(card: any): string {
             options = setConfigOptionValue(options, key, configOptionValue(card.options, key));
     }
     if (mode === "shortcut") {
-        options = setConfigOptionValue(options, "artwork_app", "");
+        options = setConfigOptionValue(options, "artwork_app", companionCustomShortcutArtwork(card));
         return setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
             companionShortcutActionIdValid(card.entity) && configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION));
     }
@@ -475,6 +476,12 @@ function companionShortcutPresetIdentity(card: any, preserveUnavailablePreset = 
         /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(bundleIdentifier) &&
         /^(0|[1-9][0-9]{0,2})$/.test(id)) return raw;
     return companionShortcutChoices(bundleIdentifier).some(item => item.id === id) ? raw : "";
+}
+
+export function companionCustomShortcutArtwork(card: Partial<CardConfig>): string {
+    const preset = configOptionValue(card.options, COMPANION_SHORTCUT_PRESET_OPTION);
+    return card.type === "companion" && !card.sensor && (!preset || preset === COMPANION_SHORTCUT_CUSTOM_PRESET) &&
+        companionShortcutActionIdValid(card.entity) ? artworkApplication(card.options) : "";
 }
 
 export function companionShortcutAppIconId(card: any, subpageApplication = ""): string {

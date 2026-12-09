@@ -5341,7 +5341,7 @@ async function assertShortcutIconSettings(browser, testCase) {
     await editTile(address);
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
     await appIcon.click();
-    assert.equal(await artwork.count(), 0);
+    assert.equal(await artwork.isVisible(), true, "custom shortcuts in app subpages can pick other artwork");
     await saveCard();
     await address.locator("img.sp-companion-app-icon").waitFor();
     await addReaderShortcut();
@@ -5374,6 +5374,7 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     { id: "com.openai.codex", label: "ChatGPT" },
     { id: "com.example.NoShortcuts", label: "No Shortcuts" },
   ] }));
+  await mockCompanionAppIcon(context, "com.example.NoShortcuts");
   const page = await context.newPage();
   await installFakeEventSource(page);
   const toggles = ["Keyboard Shortcut", "Card Settings", "Custom Colours"].map(name => page.getByRole("button", { name, exact: true }));
@@ -5554,8 +5555,15 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     const key = page.locator('[id$="shortcut-key"]');
     await settingsToggle.click();
     const icon = settingsPanel.getByRole("textbox", { name: "Choose an icon", exact: true });
-    assert.equal(await settingsPanel.getByRole("button", { name: "App Icon", exact: true }).count(), 0,
-      "global shortcuts offer only the symbol picker");
+    const appIcon = settingsPanel.getByRole("button", { name: "App Icon", exact: true });
+    const customIcon = settingsPanel.getByRole("button", { name: "Custom Icon", exact: true });
+    const artwork = settingsPanel.getByLabel("Artwork app", { exact: true });
+    assert.equal(await artwork.isVisible(), false);
+    await appIcon.click();
+    await artwork.selectOption("com.example.NoShortcuts");
+    assert.equal(await icon.isVisible(), false);
+    await customIcon.click();
+    assert.equal(await artwork.isVisible(), false);
     await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
@@ -5566,6 +5574,9 @@ async function assertShortcutCatalogSettings(browser, testCase) {
       await assertPanelSpacing();
       await assertPanelBottomPadding(shortcutPanel, key, "Key field");
       await assertPanelBottomPadding(settingsPanel, icon, "Custom icon field");
+      await appIcon.click();
+      await assertPanelBottomPadding(settingsPanel, artwork, "Artwork app field");
+      await customIcon.click();
       await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");
@@ -5575,11 +5586,18 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     await coloursToggle.click();
     assert.strictEqual(await command.getAttribute("aria-pressed"), "true", "saved shortcut restores modifier buttons");
     assert.strictEqual(await key.inputValue(), "a", "saved shortcut restores key selector");
+    await appIcon.click();
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts");
     await key.selectOption("w");
     assert.strictEqual(await key.inputValue(), "w");
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts", "changing the shortcut preserves the artwork");
     await saveCard();
+    assert.match(nativeState.document.buttons[1], /artwork_app=com\.example\.NoShortcuts/);
+    await page.locator('.sp-main [data-slot="1"] img.sp-companion-app-icon').waitFor();
     await openCard();
     assert.strictEqual(await key.inputValue(), "w", "click-built Command-W survives save");
+    if (await settingsToggle.getAttribute("aria-expanded") !== "true") await settingsToggle.click();
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts", "artwork survives reopening");
     assert.strictEqual(await command.getAttribute("aria-pressed"), "true");
     await command.click();
     await shift.click();

@@ -61,7 +61,7 @@ static void assert_finder_folder_projection() {
 
 int main() {
   {
-    const std::string id = "windows.Editor_app";
+    const std::string id = "com.example.Editor";
     const std::string artwork = "artwork_app=" + id;
     const auto folder = parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork);
     const auto nested_folder = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
@@ -70,12 +70,13 @@ int main() {
     assert(configured_card_artwork(folder) == id);
     assert(configured_card_artwork(nested_folder) == id);
     const auto shortcut = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom,shortcut_app_icon," + artwork);
-    assert(configured_card_artwork(shortcut).empty());
+    assert(configured_card_artwork(shortcut) == id);
     assert(companion_shortcut_app_icon_id(shortcut).empty());
-    assert(shortcut.options == "app_shortcut_preset=custom,shortcut_app_icon");
+    assert(shortcut.options == "app_shortcut_preset=custom,shortcut_app_icon," + artwork);
     const auto nested_shortcut = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
         {shortcut.entity, shortcut.label, shortcut.icon, shortcut.icon_on, shortcut.sensor,
          shortcut.unit, shortcut.type, shortcut.precision, shortcut.options}));
+    assert(configured_card_artwork(nested_shortcut) == id);
     const auto owner = parse_cfg("com.apple.Notes;Notes;Auto;Auto;;;companion;;app_shortcuts");
     assert(companion_shortcut_app_icon_id(nested_shortcut,
         companion_subpage_shortcut_application(nested_shortcut, &owner)) == "com.apple.Notes");
