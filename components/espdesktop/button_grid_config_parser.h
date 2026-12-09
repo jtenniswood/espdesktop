@@ -1385,7 +1385,12 @@ inline std::string companion_subpage_shortcut_application(const ParsedCfg &card,
 template<typename Card>
 inline std::string configured_card_artwork(const Card &card) {
   const bool folder = card.type == "subpage" && cfg_option_value(card.options, "subpage_kind").empty();
-  if (!folder && !companion_website_card(card)) return {};
+  bool custom_shortcut = false;
+  if (companion_keyboard_shortcut_card(card)) {
+    const auto preset = cfg_option_value(card.options, "app_shortcut_preset");
+    custom_shortcut = preset.empty() || preset == "custom";
+  }
+  if (!folder && !companion_website_card(card) && !custom_shortcut) return {};
   const std::string id = cfg_option_value(card.options, "artwork_app");
   if (id.empty() || id.size() > 96 ||
       id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
