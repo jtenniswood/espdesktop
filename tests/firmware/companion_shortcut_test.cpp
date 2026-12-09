@@ -60,27 +60,28 @@ static void assert_finder_folder_projection() {
 }
 
 int main() {
-  {  // One artwork source can be shared by different actions, including inside folders.
+  {
     const std::string id = "windows.Editor_app";
     const std::string artwork = "artwork_app=" + id;
-    for (const auto &card : {parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom," + artwork),
-                             parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork)}) {
-      assert(configured_card_artwork(card) == id);
-      assert(companion_shortcut_app_icon_id(card).empty());
-      assert(!companion_app_shortcuts_enabled(card));
-      SubpageBtn child{};
-      child.entity = card.entity;
-      child.sensor = card.sensor;
-      child.type = card.type;
-      child.options = card.options;
-      const auto nested = parsed_cfg_from_subpage_btn(normalize_subpage_btn(child));
-      assert(configured_card_artwork(nested) == id);
-      assert(nested.options == card.options);
-      if (card.entity.rfind("shortcut.", 0) == 0) {
-        assert(companion_shortcut_preset_normalized(nested) == "custom");
-        assert(companion_shortcut_preset_app(companion_shortcut_preset_normalized(nested)).empty());
-      }
-    }
+    const auto folder = parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork);
+    const auto nested_folder = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {folder.entity, folder.label, folder.icon, folder.icon_on, folder.sensor, folder.unit,
+         folder.type, folder.precision, folder.options}));
+    assert(configured_card_artwork(folder) == id);
+    assert(configured_card_artwork(nested_folder) == id);
+    const auto shortcut = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom,shortcut_app_icon," + artwork);
+    assert(configured_card_artwork(shortcut).empty());
+    assert(companion_shortcut_app_icon_id(shortcut).empty());
+    assert(shortcut.options == "app_shortcut_preset=custom,shortcut_app_icon");
+    const auto nested_shortcut = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {shortcut.entity, shortcut.label, shortcut.icon, shortcut.icon_on, shortcut.sensor,
+         shortcut.unit, shortcut.type, shortcut.precision, shortcut.options}));
+    const auto owner = parse_cfg("com.apple.Notes;Notes;Auto;Auto;;;companion;;app_shortcuts");
+    assert(companion_shortcut_app_icon_id(nested_shortcut,
+        companion_subpage_shortcut_application(nested_shortcut, &owner)) == "com.apple.Notes");
+    const auto preset = parse_cfg("shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2,shortcut_app_icon," + artwork);
+    assert(companion_shortcut_app_icon_id(preset, owner.entity) == "com.apple.Safari");
+    assert(configured_card_artwork(preset).empty());
     const auto website = parse_cfg("system.default_browser;Docs;Web;Auto;url.https%3A%2F%2Fexample.com%2F;;companion;;url_open_behavior=new_window," + artwork);
     assert(configured_card_artwork(website) == espdesktop::DEFAULT_BROWSER_APP_ICON_ID);
     assert(website.options == "url_open_behavior=new_window,artwork_app=system.default_browser");
@@ -564,7 +565,7 @@ int main() {
   edited_preset.options = "app_shortcut_preset=custom";
   assert(companion_shortcut_preset_normalized(edited_preset) == "custom");
   edited_preset.options += ",shortcut_app_icon";
-  assert(companion_card_options_normalized(edited_preset) == "app_shortcut_preset=custom");
+  assert(companion_card_options_normalized(edited_preset) == "app_shortcut_preset=custom,shortcut_app_icon");
   assert(companion_shortcut_app_icon_id(edited_preset).empty());
   safari_launch.sensor = "url.https%3A%2F%2Fexample.com";
   assert(!companion_app_shortcuts_enabled(safari_launch));

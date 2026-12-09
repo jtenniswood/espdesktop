@@ -235,7 +235,7 @@ inline SubpageBtn normalize_subpage_btn(SubpageBtn b) {
   ParsedCfg p;
   p.type = b.type;
   p.precision = b.precision;
-  if (companion_card_supports_artwork(b)) {
+  if (companion_keyboard_shortcut_card(b) || companion_website_card(b)) {
     p.entity = b.entity;
     p.sensor = b.sensor;
     p.options = b.options;

@@ -23,14 +23,13 @@ const website = {
 };
 const folder = { ...base, type: "subpage" };
 
-test("independent artwork survives editing without becoming a shortcut scope or a website target", () => {
+test("editing old cards removes shortcut artwork overrides and uses the browser for websites", () => {
   const card = { ...shortcut, options: shortcut.options + "," + option };
   normalizeCompanionCard(card);
   normalizeCompanionCard(card);
   assert.equal(card.entity, shortcut.entity);
   assert.equal(card.sensor, shortcut.sensor);
-  assert.equal(artworkApplication(card.options), art);
-  assert.ok(card.options.includes(shortcut.options));
+  assert.equal(card.options, shortcut.options);
   const oldWebsite = { ...website, options: website.options + "," + option };
   normalizeCompanionCard(oldWebsite);
   assert.equal(oldWebsite.entity, website.entity);
@@ -40,7 +39,7 @@ test("independent artwork survives editing without becoming a shortcut scope or 
   assert.equal(artworkApplication(normalizeSubpageOptions("artwork_app=not%2Fa%2Fbundle")), "");
 });
 
-test("reopening a shortcut with independent artwork restores its genuine catalogue preset", () => {
+test("reopening a shortcut with legacy artwork restores its genuine catalogue preset", () => {
   const appId = "com.apple.Safari";
   const [preset] = companionShortcutPresetCards(appId);
   assert.ok(preset);
@@ -86,7 +85,7 @@ test("the artwork picker retains offline selections and respects Default while l
   assert.equal(select.options[1].textContent, "Approved Editor");
 });
 
-test("previews use independent artwork for shortcuts and folders and the default browser for websites", () => {
+test("previews use the shortcut target, default browser, or folder artwork", () => {
   const definitions = {};
   const registry = { definitions, register(key, value) { return definitions[key] = value; } };
   const document = domino.createDocument();
@@ -99,7 +98,7 @@ test("previews use independent artwork for shortcuts and folders and the default
     { companionPlatform() { return "macos"; } }, () => false, {});
   registerSubpageCardTypes(registry, {}, {}, {}, {}, {}, () => false, async () => []);
   const helpers = { escHtml: String, subpageBadgeLabelHtml: (_helpers, value) => value };
-  for (const original of [shortcut, website, folder]) {
+  for (const original of [website, folder]) {
     const card = { ...original, options: setConfigOptionValue(original.options, "artwork_app", art) };
     const preview = definitions[card.type].renderPreview(card, helpers);
     const expectedIcon = original === website ? "system.default_browser" : art;
@@ -111,6 +110,15 @@ test("previews use independent artwork for shortcuts and folders and the default
     card.options = original.options;
     assert.equal(definitions[card.type].renderPreview(card, helpers).appIconId, undefined);
   }
+  const scoped = { ...shortcut, options: shortcut.options + ",shortcut_app_icon," + option };
+  assert.equal(definitions.companion.renderPreview(scoped, helpers).appIconId, undefined);
+  const subpage = { ...helpers, shortcutOwner: "com.apple.Notes" };
+  assert.equal(definitions.companion.renderPreview(scoped, subpage).appIconId, "com.apple.Notes");
+  normalizeCompanionCard(scoped);
+  assert.equal(scoped.options, shortcut.options + ",shortcut_app_icon");
+  const [preset] = companionShortcutPresetCards("com.apple.Safari");
+  const appShortcut = { ...base, ...preset, options: preset.options + ",shortcut_app_icon," + option };
+  assert.equal(definitions.companion.renderPreview(appShortcut, subpage).appIconId, "com.apple.Safari");
   const unencryptedWebsite = { ...website, sensor: "url.http%3A%2F%2Fexample.com%2F", options: option };
   assert.equal(definitions.companion.renderPreview(unencryptedWebsite, helpers).appIconId, "system.default_browser.http");
 });

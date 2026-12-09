@@ -5239,7 +5239,7 @@ async function assertWindowsShortcutSettings(browser, testCase) {
 async function assertShortcutIconSettings(browser, testCase) {
   if (testCase.slug !== "guition-esp32-s3-4848s040") return;
   const nativeState = nativeConfigState(testCase.slug);
-  nativeState.document.buttons[1] = "shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2";
+  nativeState.document.buttons[1] = "shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2,artwork_app=com.apple.finder";
   nativeState.document.buttons[4] = "com.apple.Safari;Safari;Auto;Auto;;;companion;;app_shortcuts";
   nativeState.document.subpages[4] = "~B,1|companion,shortcut.command%2Bl,Address,Keyboard";
   const context = await browser.newContext({ viewport: testCase.viewport });
@@ -5253,7 +5253,6 @@ async function assertShortcutIconSettings(browser, testCase) {
     { id: "com.apple.finder", label: "Finder" },
   ] }));
   await mockCompanionAppIcon(context, "com.apple.Safari");
-  await mockCompanionAppIcon(context, "com.apple.finder");
   const page = await context.newPage();
   await installFakeEventSource(page);
 
@@ -5298,7 +5297,7 @@ async function assertShortcutIconSettings(browser, testCase) {
 
     await editTile(page.locator('.sp-main [data-slot="1"]'));
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true", "existing presets keep their glyph");
-    assert.equal(await artwork.isVisible(), false);
+    assert.equal(await artwork.count(), 0);
     await page.locator(".sp-settings-close").click();
 
     await addReaderShortcut();
@@ -5314,11 +5313,7 @@ async function assertShortcutIconSettings(browser, testCase) {
     await selectShortcut("Open Reader");
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "changing presets keeps the app mode");
     assert.equal(await picker.isVisible(), false);
-    await artwork.selectOption("com.apple.finder");
-    await app.selectOption("com.apple.Notes");
-    assert.equal(await artwork.inputValue(), "com.apple.finder", "changing the shortcut target retains independent artwork");
-    await app.selectOption("com.apple.Safari");
-    await selectShortcut("Open Reader");
+    assert.equal(await artwork.count(), 0, "preset artwork follows its app without an independent picker");
     await saveCard();
 
     const standalone = page.locator(".sp-main [data-slot]").filter({
@@ -5328,21 +5323,27 @@ async function assertShortcutIconSettings(browser, testCase) {
     assert.equal(await standalone.getAttribute("data-icon-size"), "small");
     await editTile(standalone);
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "saved app artwork is restored");
-    assert.equal(await artwork.inputValue(), "com.apple.finder");
+    assert.equal(await artwork.count(), 0);
     const reader = page.getByRole("radio", { name: /^Open Reader / });
     assert.equal(await reader.count(), 1, "the catalogue contains the original preset once when reopened");
     assert(await reader.isChecked());
     await customIcon.click();
-    assert.equal(await artwork.isVisible(), false, "Custom Icon hides the artwork list");
+    assert.equal(await artwork.count(), 0);
     assert.equal(await picker.inputValue(), "Timer", "the custom glyph survives saving app artwork");
-    await appIcon.click();
-    assert.equal(await artwork.inputValue(), "com.apple.finder", "switching back restores the draft artwork");
-    await customIcon.click();
     await saveCard();
     await standalone.locator(".sp-btn-icon.mdi-timer-outline").waitFor();
     assert.equal(await standalone.locator("img.sp-companion-app-icon").count(), 0);
 
     await page.locator('.sp-main [data-slot="4"] .sp-subpage-badge').click();
+    const address = page.locator(".sp-main [data-slot]").filter({
+      has: page.getByText("Address", { exact: true }),
+    });
+    await editTile(address);
+    assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
+    await appIcon.click();
+    assert.equal(await artwork.count(), 0);
+    await saveCard();
+    await address.locator("img.sp-companion-app-icon").waitFor();
     await addReaderShortcut();
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true", "app subpage presets start with the glyph");
     assert.equal(await picker.isVisible(), true);
@@ -5553,9 +5554,8 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     const key = page.locator('[id$="shortcut-key"]');
     await settingsToggle.click();
     const icon = settingsPanel.getByRole("textbox", { name: "Choose an icon", exact: true });
-    const appIcon = settingsPanel.getByRole("button", { name: "App Icon", exact: true });
-    const customIcon = settingsPanel.getByRole("button", { name: "Custom Icon", exact: true });
-    const artwork = settingsPanel.getByLabel("Artwork app", { exact: true });
+    assert.equal(await settingsPanel.getByRole("button", { name: "App Icon", exact: true }).count(), 0,
+      "global shortcuts offer only the symbol picker");
     await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
@@ -5566,9 +5566,6 @@ async function assertShortcutCatalogSettings(browser, testCase) {
       await assertPanelSpacing();
       await assertPanelBottomPadding(shortcutPanel, key, "Key field");
       await assertPanelBottomPadding(settingsPanel, icon, "Custom icon field");
-      await appIcon.click();
-      await assertPanelBottomPadding(settingsPanel, artwork, "Artwork app field");
-      await customIcon.click();
       await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");

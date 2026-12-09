@@ -499,7 +499,8 @@ inline void setup_toggle_visual(BtnSlot &s, const ParsedCfg &p) {
 
 
 inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
-                                 uint32_t sensor_color = theme_display_color(current_theme().surface_secondary)) {
+                                 uint32_t sensor_color,
+                                 const std::string &subpage_application) {
   lv_obj_clear_flag(s.text_lbl, LV_OBJ_FLAG_HIDDEN);
   if (companion_metric_key_valid(p.entity)) {
     lv_label_set_display_text(s.icon_lbl, find_icon(companion_metric_icon(p.entity)));
@@ -554,7 +555,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   }
   const std::string artwork = configured_card_artwork(p);
   const std::string shortcut_app_icon = !artwork.empty() ? artwork : apple_shortcut_workflow_icon(p)
-      ? APPLE_SHORTCUTS_APP_ID : companion_shortcut_app_icon_id(p);
+      ? APPLE_SHORTCUTS_APP_ID : companion_shortcut_app_icon_id(p, subpage_application);
   const char *icon = (p.icon.empty() || p.icon == "Auto")
     ? find_icon(companion_apple_shortcut_action(p.entity) ? "Flash" : obs_mute ? "Microphone" : p.entity == "obs.brb" ? "Coffee to Go" :
                 p.entity == "obs.studio" ? "Split Vertical" : p.entity == "obs.multiview" ? "View Grid" :
