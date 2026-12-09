@@ -27,7 +27,7 @@ concurrency:
 jobs:
   detect-changes:
     name: Detect Firmware Changes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       compile_required: ${{ steps.filter.outputs.compile_required }}
       recovery_required: ${{ steps.filter.outputs.recovery_required }}
@@ -74,7 +74,7 @@ jobs:
     name: Prepare Device Matrix
     needs: detect-changes
     if: needs.detect-changes.outputs.compile_required == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -141,7 +141,7 @@ jobs:
     name: Compile Firmware (${{ matrix.slug }})
     needs: [detect-changes, device-matrix, editor]
     if: needs.detect-changes.outputs.compile_required == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
       # Run PR display builds side by side. Keep manual full-matrix runs serialized.
@@ -295,7 +295,7 @@ jobs:
     name: Firmware Compile Gate
     needs: [detect-changes, device-matrix, editor, compile]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - name: Verify firmware compile result
         run: |
