@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 27,
+  "catalogueVersion": 28,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -342,6 +342,9 @@
     {
       "path": "xcode.json",
       "offline": true
+    },
+    {
+      "path": "yogurt.json"
     },
     {
       "path": "zoom.json",
