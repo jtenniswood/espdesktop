@@ -1,4 +1,4 @@
-import { renderArtworkAppField } from "./artwork_app";
+import { renderArtworkIconSettings } from "./artwork_app";
 import { companionPresetPageKind, MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { companionMetricForEntity } from "../model/companion_card_codec";
 import { OBS_SUBPAGES, type OBSSubpageKind, obsSubpageKind, orderedOBSTiles, obsSubpageTileKey, setOBSSubpagePreferences, obsSubpageCatalogue } from "../model/obs_live_subpage";
@@ -281,8 +281,8 @@ export function registerSubpageCardTypes(
                 panel.appendChild(notice);
             }
             helpers.renderCardTextField(panel, b, helpers, SUBPAGE_CARD_METADATA.labelField);
-            helpers.renderCardIconPicker(panel, b, helpers, SUBPAGE_CARD_METADATA.icon);
-            if (!savedKind) renderArtworkAppField(panel, b, helpers, loadActions);
+            if (savedKind) helpers.renderCardIconPicker(panel, b, helpers, SUBPAGE_CARD_METADATA.icon);
+            else renderArtworkIconSettings(panel, b, helpers, loadActions, () => cardUi.renderPreview());
             appendEditSubpageButton(panel, slot);
         },
         renderPreview: function (this: any, b?: any, helpers?: any) {

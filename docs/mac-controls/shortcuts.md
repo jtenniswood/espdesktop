@@ -28,7 +28,7 @@ The **Application** tab lists apps that have presets, are installed on the paire
 
 New app presets outside an app subpage use the app's icon. In **Card Settings → Icon**, choose **Custom Icon** to reveal the icon picker. Shortcuts inside an app subpage start with the preset's symbol. If the app's artwork is unavailable, the tile shows its selected custom icon.
 
-In **Card Settings → Artwork app**, select an approved installed app to use its icon on a keyboard shortcut, website or ordinary subpage. A global shortcut still sends its keys to the current app. Websites open their saved address and subpages open their saved layout. Choose **Default icon** to restore the card’s normal icon.
+In **Card Settings → Icon**, choose **App Icon** to reveal **Artwork app**, then select an approved installed app for your keyboard shortcut, website or ordinary subpage. Choose **Custom Icon** to use the icon picker. A global shortcut still sends its keys to the current app. Websites open their saved address and subpages open their saved layout. Choose **Default icon** to restore the card’s normal icon.
 
 Custom shortcuts need **Command**, **Control**, or **Option** plus a key on macOS, or **Ctrl** or **Alt** plus a key on Windows. **Shift** is optional on either platform. When moving a preset card between platforms, reopen its settings and choose the app and shortcut again.
 
