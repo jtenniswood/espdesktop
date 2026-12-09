@@ -110,7 +110,8 @@ class CompanionService final : public Component {
   void save_focus_targets_();
   bool invoke_(const std::string &action_id, const std::string &request_id,
                const std::string &folder_open_behavior, const std::string &shortcut_app_id);
-  bool invoke_url_(const std::string &encoded_url, const std::string &request_id, bool new_window);
+  bool invoke_url_(const std::string &encoded_url, const std::string &request_id,
+                   bool new_window, const std::string &browser_id);
   bool invoke_value_(const std::string &control_id, int value,
                      const std::string &request_id);
   using PairingCode = std::array<char, COMPANION_PAIRING_CODE_LENGTH>;

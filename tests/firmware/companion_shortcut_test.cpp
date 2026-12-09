@@ -1004,9 +1004,12 @@ int main() {
   assert(!companion_toggle_mute("media.input_mute"));
   companion_set_connected(true);
 
-  assert(companion_url_available("com.apple.Safari", url_config));
+  assert(companion_url_available("", url_config));
+  assert(!companion_url_available("com.apple.Safari", url_config));
+  CompanionAction chrome{"com.google.Chrome", "Google Chrome"};
+  chrome.website_browser = true;
+  companion_set_actions({{"com.apple.Safari", "Safari"}, {folder_action, "Folder"}, chrome});
   assert(companion_url_available("com.google.Chrome", url_config));
-  assert(companion_url_available("system.default_browser", url_config));
   // A valid URL card can be matched against the active tab by its configured URL.
   companion_set_focused_application("com.apple.Safari");
   assert(companion_application_focused("com.apple.Safari"));
@@ -1014,9 +1017,11 @@ int main() {
   assert(companion_card_focus_allowed(""));
   assert(companion_action_available(folder_action));
   bool invoked = false;
-  register_companion_url_sender([&invoked](const std::string &url, const std::string &request, bool new_window) {
+  register_companion_url_sender([&invoked](const std::string &url, const std::string &request,
+                                             bool new_window, const std::string &browser_id) {
     invoked = url.rfind("https%3A%2F%2F", 0) == 0 &&
-              (new_window ? request == "test-window" : request == "test-tab");
+              (new_window ? request == "test-window" && browser_id == "com.google.Chrome" :
+                            request == "test-tab" && browser_id.empty());
     return invoked;
   });
   ParsedCfg url_card;
@@ -1024,9 +1029,16 @@ int main() {
   url_card.sensor = url_config;
   assert(invoke_companion_url(url_config, "test-tab", companion_url_opens_new_window(url_card)));
   assert(invoked);
-  url_card.options = "url_open_behavior=new_window";
+  url_card.options = "url_open_behavior=new_window,url_browser=com.google.Chrome,artwork_app=system.default_browser";
   url_card = normalize_parsed_cfg(url_card);
-  assert(invoke_companion_url(url_config, "test-window", companion_url_opens_new_window(url_card)));
+  assert(companion_website_browser(url_card) == "com.google.Chrome");
+  assert(configured_card_artwork(url_card) == "com.google.Chrome");
+  invoked = false;
+  assert(!invoke_companion_url(url_config, "test-window", true, "com.apple.Safari"));
+  assert(!invoked);
+  assert(invoke_companion_url(url_config, "test-window", companion_url_opens_new_window(url_card),
+                             companion_website_browser(url_card)));
+  assert(invoked);
   bool navigated = false;
   companion_expect_action_result("launch-1", [&navigated]() { navigated = true; });
   companion_deliver_action_result("another-request", "performed");
@@ -1102,7 +1114,7 @@ int main() {
   assert(companion_take_timezone_changed());
   assert(!companion_timezone_changed());
   companion_set_connected(false);
-  assert(!companion_url_available("system.default_browser", url_config));
+  assert(!companion_url_available("", url_config));
   assert(!invoke_companion_url(url_config, "offline-url"));
   assert(companion_consume_subpage_return_request());
   companion_set_timezone_id("");

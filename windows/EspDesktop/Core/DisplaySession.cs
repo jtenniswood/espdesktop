@@ -11,7 +11,7 @@ using static EspDesktop.Core.Protocol;
 namespace EspDesktop.Core;
 
 internal sealed record Pairing(string Address, string Fingerprint, byte[] Key, uint Sequence = 0, string? DisplayName = null);
-internal sealed record CatalogueItem(string Id, string Label, string? ObsState = null, string? ObsDetail = null, bool? ObsAvailable = null);
+internal sealed record CatalogueItem(string Id, string Label, string? ObsState = null, string? ObsDetail = null, bool? ObsAvailable = null, bool WebsiteBrowser = false);
 
 internal readonly record struct AudioValue(string Id, int? Value, bool NoInputDevice = false);
 
@@ -327,6 +327,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 if (item.ObsState != null) fields["obsState"] = item.ObsState;
                 if (item.ObsDetail != null) fields["obsDetail"] = CatalogueLabel(item.ObsDetail);
                 if (item.ObsAvailable is { } available) fields["obsAvailable"] = available;
+                if (item.WebsiteBrowser) fields["websiteBrowser"] = true;
                 return fields;
             }).ToArray();
             var pages = entries.Chunk(48).ToArray();

@@ -16,10 +16,11 @@ private final class SessionFixture: CompanionSessionPreferences, CompanionSessio
     func rememberPairingAccount(_ account: String) { pairingAccount = account }
     func folderActions() -> [ApprovedFolder] { [] }
     func launchableApps() -> [LaunchableApp] { [] }
+    func websiteBrowserIDs() -> Set<String> { [] }
     func appIconPixels(bundleIdentifier: String, pixelSide: Int) -> Data? { nil }
     func focusedCompanionActionIdentifier() -> String { "" }
     func performResultStatus(actionIdentifier: String, folderOpenBehavior: String, shortcutAppID: String?) async -> String { "not_allowed" }
-    func openURL(encodedURL: String, newWindow: Bool) async -> Bool { false }
+    func openURL(encodedURL: String, newWindow: Bool, browserID: String?) async -> Bool { false }
     func setMediaControlValue(_ value: Int, controlIdentifier: String) async -> Bool { false }
     func load(account: String) -> Data? { credentialReads += 1; return nil }
     func save(_ credential: Data, account: String) -> Bool { false }

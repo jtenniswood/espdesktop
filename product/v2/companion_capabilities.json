@@ -175,6 +175,10 @@
                   "minLength": 1,
                   "maxLength": 96
                 },
+                "websiteBrowser": {
+                  "type": "boolean",
+                  "optional": true
+                },
                 "obsState": {
                   "type": "string",
                   "minLength": 1,

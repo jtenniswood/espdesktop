@@ -423,6 +423,12 @@ final class CompanionStore: NSObject, ObservableObject {
         availableApps.filter { approvedApplicationIdentifiers.contains($0.bundleIdentifier) }
     }
 
+    func websiteBrowserIDs() -> Set<String> {
+        let urls = ["https", "http"].compactMap { URL(string: "\($0)://example.invalid") }
+        return Set(urls.flatMap { NSWorkspace.shared.urlsForApplications(toOpen: $0) }
+            .compactMap { Bundle(url: $0)?.bundleIdentifier })
+    }
+
     func appIconPixels(bundleIdentifier: String, pixelSide: Int) -> Data? {
         let applicationURL: URL?
         if let website = CompanionBrowserOpen.urlForIcon(bundleIdentifier) {
@@ -1553,7 +1559,7 @@ final class CompanionStore: NSObject, ObservableObject {
         }
     }
 
-    func openURL(encodedURL: String, newWindow: Bool) async -> Bool {
+    func openURL(encodedURL: String, newWindow: Bool, browserID: String?) async -> Bool {
         guard !sessionLock.refresh() else { return false }
         guard encodedURL.utf8.count <= 128,
               let value = encodedURL.removingPercentEncoding,
@@ -1567,9 +1573,23 @@ final class CompanionStore: NSObject, ObservableObject {
             updateStatus("Blocked an invalid URL")
             return false
         }
-        let browserURL = NSWorkspace.shared.urlForApplication(toOpen: url)
-        let browserID = browserURL.flatMap { Bundle(url: $0)?.bundleIdentifier }
-        if let script = CompanionBrowserOpen.script(browserID: browserID, newWindow: newWindow) {
+        let explicitBrowser: LaunchableApp?
+        if let browserID, browserID != CompanionBrowserOpen.systemDefaultID {
+            guard let approved = launchableApps().first(where: { $0.bundleIdentifier == browserID }),
+                  NSWorkspace.shared.urlsForApplications(toOpen: url).contains(where: {
+                      Bundle(url: $0)?.bundleIdentifier == browserID
+                  }) else {
+                updateStatus("The selected browser is unavailable. Check the approved apps in EspDesktop.")
+                return false
+            }
+            explicitBrowser = approved
+        } else {
+            explicitBrowser = nil
+        }
+
+        let browserURL = explicitBrowser?.url ?? NSWorkspace.shared.urlForApplication(toOpen: url)
+        let resolvedID = explicitBrowser?.bundleIdentifier ?? browserURL.flatMap { Bundle(url: $0)?.bundleIdentifier }
+        if let script = CompanionBrowserOpen.script(browserID: resolvedID, newWindow: newWindow) {
             let result = await CompanionAppleScript.run(script, arguments: [url.absoluteString], timeout: 20)
             if result == "opened" { return true }
             if newWindow || result != "denied" {
@@ -1577,11 +1597,21 @@ final class CompanionStore: NSObject, ObservableObject {
                 return false
             }
         } else if newWindow {
-            updateStatus("Opening a link in a new window requires Safari or Google Chrome as the default browser")
+            updateStatus("Opening a link in a new window requires Safari or Google Chrome")
             return false
         }
 
         guard !sessionLock.refresh(), !Task.isCancelled else { return false }
+        if let explicitBrowser {
+            do {
+                _ = try await NSWorkspace.shared.open([url], withApplicationAt: explicitBrowser.url,
+                                                      configuration: NSWorkspace.OpenConfiguration())
+                return true
+            } catch {
+                updateStatus("macOS could not open this URL in the selected browser")
+                return false
+            }
+        }
         let opened = NSWorkspace.shared.open(url)
         if !opened {
             updateStatus("macOS could not open this URL in the default browser")

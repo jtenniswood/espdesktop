@@ -1376,6 +1376,16 @@ inline bool companion_website_card(const Card &card) {
   return card.type == "companion" && card.sensor.rfind("url.", 0) == 0;
 }
 
+template<typename Card>
+inline std::string companion_website_browser(const Card &card) {
+  if (!companion_website_card(card)) return {};
+  const auto id = cfg_option_value(card.options, "url_browser");
+  if (id.empty() || id.size() > 96 || espdesktop::is_browser_app_icon(id) ||
+      id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
+    return {};
+  return id;
+}
+
 inline std::string companion_subpage_shortcut_application(const ParsedCfg &card, const ParsedCfg *parent) {
   return companion_keyboard_shortcut_card(card) && parent && companion_app_shortcuts_enabled(*parent)
       ? parent->entity : std::string{};
@@ -1396,6 +1406,8 @@ inline std::string configured_card_artwork(const Card &card) {
       id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
     return {};
   if (companion_website_card(card)) {
+    const auto browser = companion_website_browser(card);
+    if (!browser.empty()) return browser;
     const auto url = decode_compact_field(card.sensor.substr(4));
     return url.rfind("http:", 0) == 0 ? espdesktop::HTTP_BROWSER_APP_ICON_ID :
         espdesktop::DEFAULT_BROWSER_APP_ICON_ID;
@@ -1411,8 +1423,14 @@ inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p, const std:
 }
 
 inline std::string companion_card_options_normalized(const ParsedCfg &p) {
-  if (p.sensor.rfind("url.", 0) == 0) {
-    return companion_url_opens_new_window(p) ? "url_open_behavior=new_window" : "";
+  if (companion_website_card(p)) {
+    std::string options = companion_url_opens_new_window(p) ? "url_open_behavior=new_window" : "";
+    const auto browser = companion_website_browser(p);
+    if (!browser.empty()) {
+      if (!options.empty()) options += ",";
+      options += "url_browser=" + browser;
+    }
+    return options;
   }
   std::string out;
   const std::string preset = companion_shortcut_preset_normalized(p);

@@ -3,9 +3,11 @@ import Foundation
 /// Commands target the Mac's default browser. The validated URL is passed as
 /// data to osascript so characters in the link cannot alter the script.
 enum CompanionBrowserOpen {
+    static let systemDefaultID = "system.default_browser"
+
     static func urlForIcon(_ identifier: String) -> URL? {
         switch identifier {
-        case "system.default_browser": return URL(string: "https://example.invalid")
+        case systemDefaultID: return URL(string: "https://example.invalid")
         case "system.default_browser.http": return URL(string: "http://example.invalid")
         default: return nil
         }

@@ -138,8 +138,9 @@ void CompanionService::setup() {
                                           const std::string &shortcut_app_id) {
     return this->invoke_(action, request, folder_open_behavior, shortcut_app_id);
   });
-  register_companion_url_sender([this](const std::string &url, const std::string &request, bool new_window) {
-    return this->invoke_url_(url, request, new_window);
+  register_companion_url_sender([this](const std::string &url, const std::string &request,
+                                      bool new_window, const std::string &browser_id) {
+    return this->invoke_url_(url, request, new_window, browser_id);
   });
   register_companion_value_sender([this](const std::string &control, int value,
                                          const std::string &request) {
@@ -778,7 +779,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           const auto detail = item.obsDetail && safe_utf8_field(*item.obsDetail, 96) ? *item.obsDetail : std::string{};
           const auto state = item.obsState ? obs_card_state(*item.obsState) : OBSCardState::unknown;
           const auto shortcut_color = companion_apple_shortcut_action(id) ? item.shortcutColor : std::nullopt;
-          this->catalogue_actions_.push_back({id, label, state, detail, item.obsAvailable, shortcut_color});
+          this->catalogue_actions_.push_back({id, label, state, detail, item.obsAvailable, shortcut_color,
+                                               item.websiteBrowser.value_or(false)});
         }
         // Keep icon eligibility for configured cards even when their app is
         // outside the bounded browser catalogue. The reference set is bounded
@@ -1348,13 +1350,14 @@ bool CompanionService::invoke_(const std::string &action_id, const std::string &
 }
 
 bool CompanionService::invoke_url_(const std::string &encoded_url, const std::string &request_id,
-                                   bool new_window) {
+                                   bool new_window, const std::string &browser_id) {
   const int socket_fd = this->session_.authenticated_socket();
-  if (socket_fd < 0 || !safe_field(encoded_url, 128) || !safe_field(request_id, 64)) return false;
+  if (socket_fd < 0 || !safe_field(encoded_url, 128) || !safe_field(request_id, 64) ||
+      (!browser_id.empty() && !safe_application_id(browser_id))) return false;
   companion_protocol::ActionInvoke payload;
   payload.requestId = request_id;
   payload.kind = "url";
-  payload.appId = espdesktop::DEFAULT_BROWSER_APP_ICON_ID;  // Required by older Companion versions.
+  payload.appId = browser_id.empty() ? espdesktop::DEFAULT_BROWSER_APP_ICON_ID : browser_id;
   payload.encodedUrl = encoded_url;
   if (new_window) payload.urlOpenBehavior = "new_window";
   return this->send_(socket_fd, json::build_json([&payload](JsonObject root) {
