@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Security;
 using System.Text.Json;
 
 namespace EspDesktop.Core;
@@ -21,20 +22,41 @@ internal readonly record struct PairingPrompt(PairingPromptKind Kind, int? CodeL
 
 internal static class DisplayPairingPrompt
 {
-    public static async Task<PairingPrompt> Request(Uri settings, CancellationToken token)
+    public static Task<PairingPrompt> Request(DisplayEndpoint endpoint, string? expectedFingerprint, CancellationToken token) =>
+        endpoint.UsbPort is { } port ? RequestUsb(port, expectedFingerprint, UsbDisplayStream.Connect, token) :
+        endpoint.Settings is { } settings ? Request(settings, token) : Task.FromResult(PairingPrompt.Unavailable);
+
+    internal static Task<PairingPrompt> Request(Uri settings, CancellationToken token) =>
+        Request(HttpMethod.Get, new Uri(settings, "/companion/pairing?show_on_display=1"), DisplayEndpoint.ConnectLocal, token);
+
+    internal static Task<PairingPrompt> RequestUsb(string port, string? expectedFingerprint,
+        Func<string, CancellationToken, ValueTask<Stream>> connect, CancellationToken token) =>
+        Request(HttpMethod.Post, new Uri("https://localhost/companion/usb-pairing"), (_, cancellation) => connect(port, cancellation),
+            token, new SslClientAuthenticationOptions
+            {
+                RemoteCertificateValidationCallback = (_, certificate, _, _) => certificate is not null &&
+                    (expectedFingerprint is null || Protocol.Hash(certificate.GetRawCertData())
+                        .Equals(expectedFingerprint, StringComparison.OrdinalIgnoreCase))
+            });
+
+    private static async Task<PairingPrompt> Request(HttpMethod method, Uri url,
+        Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>> connect, CancellationToken token,
+        SslClientAuthenticationOptions? tls = null)
     {
-        var url = new Uri(settings, "/companion/pairing?show_on_display=1");
-        using var client = new HttpClient(new SocketsHttpHandler
+        var handler = new SocketsHttpHandler
         {
             UseProxy = false,
             AllowAutoRedirect = false,
             UseCookies = false,
-            ConnectCallback = DisplayEndpoint.ConnectLocal
-        }) { Timeout = TimeSpan.FromSeconds(5), MaxResponseContentBufferSize = 8192 };
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            ConnectCallback = connect
+        };
+        if (tls is not null) handler.SslOptions = tls;
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5), MaxResponseContentBufferSize = 8192 };
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.Accept.ParseAdd("application/json");
         try
         {
-            using var response = await client.GetAsync(url, token);
+            using var response = await client.SendAsync(request, token);
             if (response.StatusCode != HttpStatusCode.OK) return PairingPrompt.Unavailable;
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
             var status = json.RootElement;

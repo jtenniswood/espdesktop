@@ -1260,6 +1260,36 @@
     }
   },
   {
+    "name": "companion_window_subpage: picker_alias",
+    "input": "~,Window,Window%20Open,Auto,,,subpage,,subpage_connector%3Dmac_companion%2Csubpage_kind%3Dwindow_management",
+    "expected": {
+      "entity": "",
+      "label": "Window",
+      "icon": "Window Open",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "subpage",
+      "precision": "",
+      "options": "subpage_connector=mac_companion,subpage_kind=window_management"
+    }
+  },
+  {
+    "name": "companion_mac_window_subpage: picker_alias",
+    "input": "~,Window,Window%20Open,Auto,,,subpage,,subpage_connector%3Dmac_companion%2Csubpage_kind%3Dwindow_management_mac",
+    "expected": {
+      "entity": "",
+      "label": "Window",
+      "icon": "Window Open",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "subpage",
+      "precision": "",
+      "options": "subpage_connector=mac_companion,subpage_kind=window_management_mac"
+    }
+  },
+  {
     "name": "companion_obs_audio: picker_alias",
     "input": "~,Audio,Microphone,Auto,,,subpage,,subpage_connector%3Dmac_companion%2Csubpage_kind%3Dobs_audio",
     "expected": {

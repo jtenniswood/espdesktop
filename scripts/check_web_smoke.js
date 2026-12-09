@@ -62,13 +62,6 @@ function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function assertGeneratedRotationOptions(slug, generated, key, options) {
-  assert(
-    generated.includes(`${key}:${JSON.stringify(options)}`),
-    `${slug}: generated web UI must include ${key} ${JSON.stringify(options)}`
-  );
-}
-
 function assertGeneratedConfigValue(slug, generated, key, value) {
   assert(
     generated.includes(`${key}:${JSON.stringify(value)}`),
@@ -232,6 +225,15 @@ for (const [slug, device] of Object.entries(manifest.devices || {})) {
   );
   assertRequiredHookGroups(sandbox.__ESPDESKTOP_TEST_HOOKS__.groups, `${slug}: generated web UI`);
   const generatedHooks = sandbox.__ESPDESKTOP_TEST_HOOKS__.config;
+  if (device.rotation?.enabled) {
+    assert.strictEqual(device.rotation.experimentalOptions, undefined, slug);
+    const expected = slug === "guition-esp32-s3-4848s040" ? ["0", "180"] : ALL_ROTATIONS;
+    assert.deepStrictEqual(Array.from(generatedHooks.screenRotationOptions()).sort(), [...expected].sort(), slug);
+    for (const angle of expected) {
+      assert.strictEqual(generatedHooks.screenRotationLabel(angle),
+        String((Number(angle) + (device.rotation.displayOffset || 0)) % 360), slug);
+    }
+  }
   const expectedScreenSize = String(device.public.screenSize)
     .toLowerCase()
     .replace(/\binches\b/g, "inch")
@@ -318,28 +320,6 @@ for (const [slug, device] of Object.entries(manifest.devices || {})) {
   assert(
     sandbox.__domEvents.some((event) => event.type === "DOMContentLoaded" && typeof event.listener === "function"),
     `${slug}: generated web UI must register DOMContentLoaded startup wiring`
-  );
-}
-
-for (const [slug, device] of Object.entries(manifest.devices || {})) {
-  if (!device.rotation || !device.rotation.enabled) continue;
-  const featureConfig = generated.match(/features:\{[^}]*\}/)?.[0] || "";
-  assert(
-    /features:\{[^}]*screenRotation:!0/.test(generated),
-    `${slug}: generated web UI must expose screen rotation when rotation is enabled`
-  );
-  assert.deepStrictEqual(device.rotation.options, ALL_ROTATIONS, `${slug}: normal rotation options`);
-  assert.strictEqual(device.rotation.experimentalOptions, undefined, `${slug}: no hidden rotation options`);
-  assertGeneratedRotationOptions(slug, featureConfig, "screenRotationOptions", ALL_ROTATIONS);
-  if (Object.prototype.hasOwnProperty.call(device.rotation, "displayOffset")) {
-    assert(
-      featureConfig.includes(`screenRotationDisplayOffset:${device.rotation.displayOffset}`),
-      `${slug}: generated web UI must include screen rotation display offset ${device.rotation.displayOffset}`
-    );
-  }
-  assert(
-    !featureConfig.includes("screenRotationExperimentalOptions"),
-    `${slug}: generated web UI must not hide rotation options behind the dev flag`
   );
 }
 

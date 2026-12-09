@@ -20,6 +20,7 @@ import type { NativePanelConfigGraph } from "../model/panel_config_conversion";
 import { DISPLAY_THEME_PREFERENCES, decodeDisplayThemePreferences, encodeDisplayThemePreferences,
   type DisplayThemePreferences } from "../model/display_theme_preferences";
 import { pageDepth, parentPageKey } from "../model/page_keys";
+import { AI_LAYOUT_ACCESS_SETTING, aiLayoutAccessEnabled } from "../model/ai_layout_access";
 import { validPanelScalarSetting } from "../generated/panel_settings";
 
 export type { NativePanelConfigUpdate } from "../features/native_panel_config";
@@ -310,6 +311,12 @@ export class NativePanelConfigController {
     }) : update);
   }
 
+  writeAiLayoutAccess(enabled: boolean): Promise<NativePanelConfigSaveOutcome> | null {
+    return this.schedule(current => updateNativePanelConfigDocument(
+      current, this.dependencies.deviceProfile(), "settings", AI_LAYOUT_ACCESS_SETTING, enabled ? "1" : "",
+    ), true);
+  }
+
   writeDocument(document: PanelConfigDocument, nativeBackup?: Uint8Array,
       theme?: { legacy: DisplayThemePreferences; patch: Partial<DisplayThemePreferences> }): Promise<NativePanelConfigSaveOutcome> | null {
     if (!this.client_) return null;
@@ -322,6 +329,9 @@ export class NativePanelConfigController {
         throw new NativePanelConfigCompatibilityError(NATIVE_BACKUP_UPDATE_REQUIRED_MESSAGE);
       }
       const settings = { ...document.settings };
+      // Restoring a layout keeps this display's own MCP opt-in.
+      if (aiLayoutAccessEnabled(current)) settings[AI_LAYOUT_ACCESS_SETTING] = "1";
+      else delete settings[AI_LAYOUT_ACCESS_SETTING];
       const savedSchedule = current.settings[SCREEN_SCHEDULE_PREFERENCES];
       if (!Object.hasOwn(settings, SCREEN_SCHEDULE_PREFERENCES) && savedSchedule &&
           decodeScreenSchedulePreferences(savedSchedule)) {

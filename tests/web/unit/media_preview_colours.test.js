@@ -41,7 +41,16 @@ function mediaPreviewFixtures(homeAssistantSupported = true) {
   function element() {
     const node = { className: "", children: [], style: { setProperty(name, value) { this[name] = value; } },
       querySelector() { return null; }, setAttribute() {}, removeAttribute() {}, appendChild(child) { this.children.push(child); } };
-    node.classList = { contains(name) { return node.className.split(" ").includes(name); } };
+    node.insertBefore = child => node.appendChild(child);
+    node.classList = {
+      contains(name) { return node.className.split(" ").includes(name); },
+      toggle(name, force) {
+        const classes = new Set(node.className.split(" ").filter(Boolean));
+        if (force) classes.add(name);
+        else classes.delete(name);
+        node.className = [...classes].join(" ");
+      },
+    };
     return node;
   }
   const fixtures = [];

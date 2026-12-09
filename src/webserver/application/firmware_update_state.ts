@@ -157,8 +157,11 @@ export function createFirmwareUpdateFeature(
     }
     function syncPreviousFirmwareUi(this: any) {
         var show: any = firmwareUpdateControlsVisible() && firmwareVersionSelectorVisible();
-        if (els.fwPreviousPanel)
+        if (els.fwPreviousPanel) {
+            if (!show && els.fwStatus && els.fwPreviousPanel.contains(els.fwStatus))
+                els.fwPreviousPanel.after(els.fwStatus);
             els.fwPreviousPanel.style.display = show ? "" : "none";
+        }
         var busy: any = state.firmwareUpdateState === "INSTALLING" || state.firmwareChecking;
         if (els.fwVersionSelect)
             els.fwVersionSelect.disabled = busy || !show;
@@ -257,11 +260,17 @@ export function createFirmwareUpdateFeature(
             status = escHtml(state.firmwareInstallError);
             cls += " sp-update-error";
         }
+        else if (state.firmwareUpdateState === "INSTALLING") {
+            cls += " sp-update-installing";
+            status = escHtml(state.firmwareInstallStatus ||
+                "Installing on the display. It may briefly disconnect while restarting.");
+        }
         else if (state.firmwareInstallStatus) {
             status = escHtml(state.firmwareInstallStatus);
         }
         els.fwStatus.className = cls;
-        els.fwStatus.innerHTML = status;
+        if (els.fwStatus.innerHTML !== status)
+            els.fwStatus.innerHTML = status;
         if (els.fwCheckBtn) {
             var isBusy: any = state.firmwareUpdateState === "INSTALLING" || state.firmwareChecking;
             els.fwCheckBtn.className = "sp-fw-btn" + (isBusy ? " sp-fw-btn-busy" : "");
@@ -285,10 +294,15 @@ export function createFirmwareUpdateFeature(
         state.firmwareInstallControlsSupported = true;
         var latest: any = d.latest_version || d.value || "";
         var updateState: any = String(d.state || state.firmwareUpdateState || "").trim().toUpperCase();
+        const installTarget = state.firmwareInstallTargetVersion;
         if (d.current_version)
             setFirmwareVersion(d.current_version);
         if (latest)
             state.firmwareLatestVersion = String(latest).trim();
+        if (updateState === "INSTALLING" && installTarget && !state.firmwareInstallTargetVersion) {
+            // The version response confirmed the install even if the event still says INSTALLING.
+            updateState = "";
+        }
         var installWindowActive: any = !!state.firmwareInstallTargetVersion &&
             Date.now() < firmwareInstallRefreshUntil;
         if (state.firmwareInstallPostPending) {

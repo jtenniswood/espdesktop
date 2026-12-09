@@ -7,11 +7,7 @@ entity_category: config
 icon: "mdi:screen-rotation"
 optimistic: false
 restore_value: false
-options:
-  - "0"
-  - "90"
-  - "180"
-  - "270"
+options: ${screen_rotation_options}
 set_action:
   - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_ROTATION, std::string_view(x.c_str(), x.size()));'
 on_value:

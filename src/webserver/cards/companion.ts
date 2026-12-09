@@ -20,6 +20,7 @@ import {
     COMPANION_SYSTEM_METRICS,
     OBS_CARD_STATES,
     OBS_OUTPUT_STATUS_ICONS,
+    COMPANION_WINDOW_ACTIONS,
 } from "../generated/companion_capabilities";
 import {
     companionCardDefaultIcon,
@@ -27,8 +28,9 @@ import {
     companionCardModeValid,
     type CompanionCardModeId,
 } from "../model/companion_card";
-export { COMPANION_SYSTEM_METRICS } from "../generated/companion_capabilities";
+export { COMPANION_SYSTEM_METRICS, COMPANION_WINDOW_ACTIONS } from "../generated/companion_capabilities";
 import type { CardDefinition, CardRegistry, CardUiServices } from "../application/card_registry";
+import type { SettingsUiFeature } from "../features/settings";
 import type { ControlsFieldsFeature } from "../application/controls_fields";
 import type { ConfigCodecFeature } from "../application/config_codec";
 import type { ButtonSettingsSelectionFeature } from "../application/button_settings_selection";
@@ -92,6 +94,41 @@ import { appleShortcutPreview } from "../model/finder_folder_preview";
 const COMPANION_URL_PREFIX = "url.";
 const COMPANION_DEFAULT_BROWSER = "system.default_browser";
 const COMPANION_STATS_PLACEHOLDER = "stats";
+const COMPANION_WINDOW_ACTION_ICONS: Readonly<Record<string, string>> = {
+    "window.close": "Window Close",
+    "window.minimize": "Window Minimise",
+    "window.hide": "Eye Off",
+    "window.fullscreen": "Full Screen",
+    "window.fill": "Fit to Screen",
+    "window.center": "Target",
+    "window.left": "Dock Left",
+    "window.right": "Dock Right",
+    "window.top": "Dock Top",
+    "window.bottom": "Dock Bottom",
+    "window.top-left": "Arrow Top Left",
+    "window.top-right": "Arrow Top Right",
+    "window.bottom-left": "Arrow Bottom Left",
+    "window.bottom-right": "Arrow Bottom Right",
+    "window.restore": "Window Restore",
+    "window.arrange.left-right": "Split Vertical",
+    "window.arrange.right-left": "Arrow Left Right",
+    "window.arrange.top-bottom": "Split Horizontal",
+    "window.arrange.bottom-top": "Arrow Up Down",
+    "window.arrange.left-quarters": "Arrow Left Bold Box Outline",
+    "window.arrange.right-quarters": "Arrow Right Bold Box Outline",
+    "window.arrange.top-quarters": "Arrow Up Bold Box Outline",
+    "window.arrange.bottom-quarters": "Arrow Down Bold Box Outline",
+    "window.arrange.quarters": "View Grid",
+    "window.fullscreen.enter": "Arrow Expand",
+    "window.fullscreen.exit": "Arrow Collapse",
+    "window.split.left": "Dock Left",
+    "window.split.right": "Dock Right",
+    "window.windows.snap-layouts": "View Grid",
+    "window.windows.maximize": "Fit to Screen",
+    "window.windows.monitor-left": "Arrow Left Bold Box Outline",
+    "window.windows.monitor-right": "Arrow Right Bold Box Outline",
+    "window.windows.browser-fullscreen": "Full Screen",
+};
 const COMPANION_STATS_MODES = ["stats", ...COMPANION_SYSTEM_METRICS.map((metric) => metric.mode)];
 export const COMPANION_STATS_OPTIONS = COMPANION_SYSTEM_METRICS
     .map((metric) => [metric.mode, metric.label] as const)
@@ -206,7 +243,8 @@ export function companionUrlConfig(rawValue: string): string {
     const value = rawValue.trim();
     if (!value) return "";
     try {
-        const url = new URL(value);
+        const bareHost = /^(?:[^:/?#@\\\s]+\.[^:/?#@\\\s]+|localhost|\[[^\]]+\])(?::\d+)?(?:[/?#]|$)/i;
+        const url = new URL(bareHost.test(value) ? "https://" + value : value);
         if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname ||
             url.username || url.password) return "";
         const encoded = encodeURIComponent(url.href);
@@ -235,6 +273,10 @@ export function companionAppLabel(
     return !trimmedLabel || trimmedLabel === previousAppLabel ? selectedAppLabel : currentLabel;
 }
 
+export function companionWindowActionLabel(actionId: string): string {
+    return COMPANION_WINDOW_ACTIONS.find((action) => action.id === actionId)?.label || "";
+}
+
 export function companionGeneratedIcon(
     currentIcon: string,
     previousGeneratedIcon: string,
@@ -250,6 +292,9 @@ export function companionSubtypeDefaultIcon(mode: string, entity = ""): string {
 
     if (COMPANION_STATS_MODES.includes(mode)) {
         return companionCardDefaultIcon("stats");
+    }
+    if (mode === "window") {
+        return COMPANION_WINDOW_ACTION_ICONS[entity] || companionCardDefaultIcon("window");
     }
     return companionCardModeValid(mode)
         ? companionCardDefaultIcon(mode)
@@ -380,6 +425,7 @@ export function companionEntityForMode(mode: string): string {
     if (mode === "obs_status") return OBS_PROGRAM_ID;
     if (mode === "apple_shortcut") return APPLE_SHORTCUT_PREFIX;
     if (mode === "stats") return COMPANION_SYSTEM_METRICS[0]?.id || "";
+    if (mode === "window") return "window.left";
     return COMPANION_SYSTEM_METRICS.find((metric) => metric.mode === mode)?.id || "";
 }
 
@@ -469,7 +515,7 @@ function normalizeCompanionCardFields(card: any): void {
         if (metric.mode === "ip_address") card.options = normalizedCardColorOptions(card.options);
         card.icon_on = "Auto";
         if (!card.icon || card.icon === "Auto" || card.icon === "Monitor") {
-            card.icon = companionSubtypeDefaultIcon(metric.mode);
+            card.icon = companionSubtypeDefaultIcon(metric.mode, card.entity);
         }
         return;
     }
@@ -497,7 +543,7 @@ function normalizeCompanionCardFields(card: any): void {
         card.options = options;
         card.icon_on = "Auto";
         if (!card.icon || card.icon === "Auto" || card.icon === "Monitor" || card.icon === "Folder") {
-            card.icon = companionSubtypeDefaultIcon("folder");
+            card.icon = companionSubtypeDefaultIcon("folder", card.entity);
         }
         return;
     }
@@ -524,6 +570,7 @@ export function registerCompanionCardTypes(
     maxSlots: number,
     connectorStatus: Pick<ConnectorsPageFeature, "onCompanionConnectionChange" | "onStatusChange" | "companionPlatform">,
     publishGeneratedActions: (folders: readonly CompanionAction[]) => boolean,
+    { infoPanel }: Pick<SettingsUiFeature, "infoPanel">,
 ) {
     const { cardBadgePreview, cardBadgeLabelHtml, cardSensorPreviewHtml, fieldLabel } = fields;
     const { renderButtonSettings, renderPreview } = cardUi;
@@ -870,7 +917,7 @@ export function registerCompanionCardTypes(
             card.unit = metric.unit;
             card.precision = "0";
         }
-        card.icon = companionSubtypeDefaultIcon(mode);
+        card.icon = companionSubtypeDefaultIcon(mode, card.entity);
     }
 
     function loadAppShortcuts(appId: string, panel: HTMLElement): void {
@@ -1744,13 +1791,66 @@ export function registerCompanionCardTypes(
                         card.entity === currentEntity);
             });
 
+            const windowField = document.createElement("div");
+            windowField.className = "sp-field";
+            windowField.appendChild(fieldLabel("Window action", helpers.idPrefix + "companion-window-action"));
+            const windowSelect = document.createElement("select");
+            windowSelect.className = "sp-select";
+            windowSelect.id = helpers.idPrefix + "companion-window-action";
+            const windowPlatform = platform;
+            const actions = COMPANION_WINDOW_ACTIONS.filter(action =>
+                // Let existing tiles keep this action. New tiles use the browser shortcut.
+                (action.id !== "window.windows.browser-fullscreen" || action.id === card.entity) &&
+                (!windowPlatform || (windowPlatform === "windows" ? action.windows : action.mac)));
+            if (!actions.some(action => action.id === card.entity)) {
+                const saved = COMPANION_WINDOW_ACTIONS.find(action => action.id === card.entity);
+                const option = document.createElement("option");
+                option.value = saved?.id || "";
+                option.textContent = saved ? saved.label + " (unavailable on this computer)" : "Choose an action";
+                option.selected = true;
+                option.disabled = true;
+                windowSelect.appendChild(option);
+            }
+            const groups = new Map<string, HTMLOptGroupElement>();
+            actions.slice().sort((first, second) =>
+                first.group.localeCompare(second.group, undefined, { sensitivity: "base" }) ||
+                first.label.localeCompare(second.label, undefined, { sensitivity: "base" })).forEach(function (action) {
+                let group = groups.get(action.group);
+                if (!group) {
+                    group = document.createElement("optgroup");
+                    group.label = action.group;
+                    groups.set(action.group, group);
+                    windowSelect.appendChild(group);
+                }
+                const option = document.createElement("option");
+                option.value = action.id;
+                option.textContent = action.label;
+                option.selected = action.id === card.entity;
+                group.appendChild(option);
+            });
+            windowField.appendChild(windowSelect);
+            const windowNote = infoPanel(
+                helpers.idPrefix + "companion-window-note",
+                windowPlatform === "windows"
+                    ? "Uses Windows 11 Snap and window shortcuts. Snap Layouts lets you choose the other windows on the PC."
+                    : windowPlatform === "macos"
+                        ? "Uses the active Mac window. Desktop tiling requires macOS 15 or later."
+                        : "Pair a Mac or Windows PC to see its available window actions.",
+            );
+            windowSelect.setAttribute("aria-describedby", windowNote.id);
+            windowField.appendChild(windowNote);
+            panel?.appendChild(windowField);
+            helpers.markCardPrimaryField(windowField, "window");
+            helpers.requireField(windowSelect, "Choose a window action before saving.",
+                () => initialMode === "window",
+                (value: string) => COMPANION_WINDOW_ACTIONS.some(action => action.id === value));
+
             const urlField = document.createElement("div");
             urlField.className = "sp-field";
             urlField.appendChild(fieldLabel("URL", helpers.idPrefix + "companion-url"));
             const urlInput = document.createElement("input");
             urlInput.className = "sp-input";
             urlInput.id = helpers.idPrefix + "companion-url";
-            urlInput.type = "url";
             urlInput.inputMode = "url";
             urlInput.autocomplete = "off";
             urlInput.spellcheck = false;
@@ -1760,11 +1860,12 @@ export function registerCompanionCardTypes(
             urlField.appendChild(urlInput);
             const urlNote = document.createElement("div");
             urlNote.className = "sp-field-info-text";
-            urlNote.textContent = "Only http:// and https:// addresses are supported.";
+            const urlHint = "If you omit http:// or https://, HTTPS is added automatically.";
+            urlNote.textContent = urlHint;
             urlField.appendChild(urlNote);
             panel?.insertBefore(urlField, appField);
             helpers.markCardPrimaryField(urlField, "url");
-            helpers.requireField(urlInput, "Enter an http:// or https:// address before saving.", function () {
+            helpers.requireField(urlInput, "Enter a valid website address before saving.", function () {
                 return initialMode === "url";
             }, function (value: string) {
                 return Boolean(companionUrlConfig(value));
@@ -1908,6 +2009,7 @@ export function registerCompanionCardTypes(
                 appFieldLabel.textContent = "Application";
                 folderField.style.display = mode === "folder" ? "" : "none";
                 shortcutField.style.display = mode === "shortcut" ? "" : "none";
+                windowField.style.display = mode === "window" ? "" : "none";
                 urlField.style.display = mode === "url" ? "" : "none";
                 urlBehaviorField.style.display = urlField.style.display;
                 appSubpageDisclosure.panel.style.display = canAddSubpage && mode === "app" &&
@@ -1918,12 +2020,33 @@ export function registerCompanionCardTypes(
             }
             syncMode(initialMode);
 
-            function saveUrl(): void {
+            windowSelect.addEventListener("change", function () {
+                const currentLabel = typeof card.label === "string" ? card.label : "";
+                const previousLabel = companionWindowActionLabel(card.entity);
+                const previousIcon = companionSubtypeDefaultIcon("window", card.entity);
+                const currentIcon = card.icon === "Monitor" ? previousIcon : card.icon || "";
+                card.entity = windowSelect.value;
+                card.icon = companionGeneratedIcon(
+                    currentIcon,
+                    previousIcon,
+                    companionSubtypeDefaultIcon("window", card.entity),
+                );
+                helpers.saveField("entity", card.entity);
+                helpers.saveField("icon", card.icon);
+                if (currentLabel && currentLabel === previousLabel) {
+                    card.label = "";
+                    helpers.saveField("label", "");
+                }
+                renderButtonSettings();
+            });
+
+            function saveUrl(event: Event): void {
                 const config = companionUrlConfig(urlInput.value);
+                if (event.type === "change" && config) urlInput.value = companionUrlValue(config);
                 card.sensor = config || COMPANION_URL_PREFIX;
                 urlNote.textContent = urlInput.value && !config
-                    ? "Enter a complete http:// or https:// address."
-                    : "Only http:// and https:// addresses are supported.";
+                    ? "Enter a valid website address."
+                    : urlHint;
                 helpers.saveField("sensor", card.sensor);
             }
             urlInput.addEventListener("input", saveUrl);
@@ -2243,15 +2366,16 @@ export function registerCompanionCardTypes(
                 };
             }
             const shortcutLabel = formatCompanionShortcutActionId(card.entity, useWindowsShortcuts());
+            const windowLabel = companionWindowActionLabel(card.entity);
             const appLabel = mode === "app" || mode === "url"
                 ? companionApplicationLabel(card.entity) : "";
             let urlLabel = "";
             try { urlLabel = new URL(companionUrlValue(card.sensor || "")).hostname; } catch { /* incomplete URL */ }
             const preview = cardBadgePreview(card, helpers, {
                 label: card.label || (mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
-                    shortcutLabel || urlLabel || appLabel || card.entity ||
+                    shortcutLabel || windowLabel || urlLabel || appLabel || card.entity ||
                     (mode === "folder" ? "File Folder" : "Application"),
-                iconFallback: companionSubtypeDefaultIcon(mode),
+                iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
                 badge: COMPANION_CARD_METADATA.preview.badge,
             });
             const shortcutAppIcon = mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
@@ -2498,6 +2622,7 @@ export function registerCompanionCardTypes(
         ["companion_obs_replay", "Replay Buffer", "obs_replay"],
         ["companion_obs_output", "Output Controls", "obs_output"],
         ["companion_apple_shortcut", "Run a shortcut", "apple_shortcut"],
+        ["companion_window", "Window Management", "window"],
     ];
     companionPickerDefinitions.forEach(function (definition) {
         const key = definition[0];

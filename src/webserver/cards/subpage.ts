@@ -1,4 +1,4 @@
-import { STUDIO_CONTROL_PAGE, isStudioControlPage } from "../model/studio_control_page";
+import { companionPresetPageKind, MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { companionMetricForEntity } from "../model/companion_card_codec";
 import { OBS_SUBPAGES, type OBSSubpageKind, obsSubpageKind, orderedOBSTiles, obsSubpageTileKey, setOBSSubpagePreferences, obsSubpageCatalogue } from "../model/obs_live_subpage";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -106,7 +106,7 @@ export function registerSubpageCardTypes(
                 helpers.renderBasicCardFields(panel, b, helpers, SUBPAGE_CARD_METADATA, { entity: false });
                 return;
             }
-            if (isStudioControlPage(b.options)) {
+            if (companionPresetPageKind(b.options)) {
                 helpers.renderCardTextField(panel, b, helpers, SUBPAGE_CARD_METADATA.labelField);
                 helpers.renderCardIconPicker(panel, b, helpers, SUBPAGE_CARD_METADATA.icon);
                 appendEditSubpageButton(panel, slot);
@@ -349,17 +349,22 @@ export function registerSubpageCardTypes(
     registry.register("companion_obs_transitions", obsSubpageDefinition("obs_transitions"));
     registry.register("companion_obs_audio", obsSubpageDefinition("obs_audio"));
     registry.register("companion_obs_scenes", obsSubpageDefinition("obs_scenes"));
-    registry.register("companion_obs_studio_control", {
-        ...registeredSubpageDefinition,
-        pickerKey: null,
-        label: "Studio Control",
-        onSelect: function (b: { label: string; icon: string; options: string }) {
-            b.label = "Studio Control";
-            b.icon = "Movie";
-            b.options = setConfigOptionValue(b.options, SUBPAGE_CONNECTOR_OPTION, "mac_companion");
-            b.options = setConfigOptionValue(b.options, SUBPAGE_KIND_OPTION, STUDIO_CONTROL_PAGE);
-        },
-    });
+    function presetSubpageDefinition(kind: string, label: string, icon: string, cardLabel = label) {
+        return {
+            ...registeredSubpageDefinition,
+            pickerKey: null,
+            label,
+            onSelect: function (b: { label: string; icon: string; options: string }) {
+                b.label = cardLabel;
+                b.icon = icon;
+                b.options = setConfigOptionValue(b.options, SUBPAGE_CONNECTOR_OPTION, "mac_companion");
+                b.options = setConfigOptionValue(b.options, SUBPAGE_KIND_OPTION, kind);
+            },
+        };
+    }
+    registry.register("companion_obs_studio_control", presetSubpageDefinition(STUDIO_CONTROL_PAGE, "Studio Control", "Movie"));
+    registry.register("companion_window_subpage", presetSubpageDefinition(WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open", "Window"));
+    registry.register("companion_mac_window_subpage", presetSubpageDefinition(MAC_WINDOW_MANAGEMENT_PAGE, "Window Management", "Window Open", "Window"));
     registry.register("companion_apple_shortcuts", {
         label: "Apple Shortcuts",
         pickerLabel: "Create a list of shortcuts",

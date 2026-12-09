@@ -332,6 +332,7 @@ export interface BackupPanelSettingsCurrent {
   updateFrequency: string;
   updateFrequencyOptions: readonly string[];
   screenRotationOptions: readonly string[];
+  screenRotationDefault?: string;
 }
 
 export interface BackupPanelSettingsState {
@@ -380,9 +381,11 @@ export function normalizeScreensaverMode(value: unknown): string {
   return mode === "timer" || mode === "companion" || mode === "disabled" ? mode : "disabled";
 }
 
-function normalizeScreenRotationValue(value: unknown, options: readonly string[]): string {
+export function normalizeScreenRotationValue(value: unknown, options: readonly string[], defaultAngle = "0"): string {
   const rotation = String(value == null ? "" : value);
-  return options.indexOf(rotation) !== -1 ? rotation : "0";
+  if (options.includes(rotation)) return rotation;
+  if ((rotation === "90" || rotation === "270") && options.includes(defaultAngle)) return defaultAngle;
+  return "0";
 }
 
 function normalizeUpdateFrequency(value: unknown, options: readonly string[], fallback: string): string {
@@ -494,6 +497,6 @@ export function normalizeBackupPanelSettings(
     screensaverDimmedBrightnessDay,
     screensaverDimmedBrightnessNight,
     screensaverTimeout: settings.screensaver_timeout || 300,
-    screenRotation: normalizeScreenRotationValue(settings.screen_rotation, current.screenRotationOptions),
+    screenRotation: normalizeScreenRotationValue(settings.screen_rotation, current.screenRotationOptions, current.screenRotationDefault),
   };
 }

@@ -44,6 +44,8 @@ Open **Backup** under the **System** heading in the **System** tab. Use **Export
 
 In the **System** tab, open **Firmware → Firmware updates** and choose **Check for Update**. If an update is available, choose **Install Update** and keep the display powered while it restarts. **Auto updates** controls automatic installation and how often the display checks.
 
+The 7-inch Guition JC1060P470 V3 can use these controls once a stable release includes firmware for that exact model. To install an older version on this model, use ESPHome directly.
+
 ### Update the Mac app and display together
 
 1. [Export a layout backup](/settings/backup#export-a-backup) and record the installed Mac app and firmware versions before starting.
@@ -59,6 +61,14 @@ If an update leaves the display unpaired or unavailable, see [update and compati
 ### Update the Windows app
 
 In EspDesktop, open **Updates → Check for updates** or enable **Automatically check for updates**. Choose **Release downloads** and run the newer installer. It keeps your settings and display pairing.
+
+### MCP Server
+
+Open **MCP Server** to connect a local AI assistant that can propose moves and resizes for existing home-screen cards. [Set up AI layout access](/settings/ai-layout).
+
+### Diagnostics
+
+Open **System > Diagnostics** to capture the physical display or export recent device logs. [Enable and use Diagnostics](/settings/diagnostics).
 
 ### Reset the display
 

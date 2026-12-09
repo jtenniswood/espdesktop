@@ -144,7 +144,8 @@ def run_self_test() -> int:
     expect_error(validate_card_contract(reused_retired_code), "reuses active codes")
 
     preview_in_stable = copy.deepcopy(card_contract)
-    preview_in_stable["releaseAvailability"]["stable"].extend(preview_in_stable["releaseAvailability"]["preview"])
+    preview_in_stable["releaseAvailability"]["preview"]["self_test_preview"] = {"label": "Preview test", "issue": 1}
+    preview_in_stable["releaseAvailability"]["stable"].append("self_test_preview")
     expect_error(validate_card_contract(preview_in_stable), "must list existing stable card definitions")
 
     remove_stable = copy.deepcopy(card_contract)

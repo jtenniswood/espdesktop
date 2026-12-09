@@ -27,10 +27,11 @@ concurrency:
 jobs:
   detect-changes:
     name: Detect Firmware Changes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       compile_required: ${{ steps.filter.outputs.compile_required }}
       recovery_required: ${{ steps.filter.outputs.recovery_required }}
+      full_matrix_required: ${{ steps.filter.outputs.full_matrix_required }}
     steps:
       - name: Check changed files
         id: filter
@@ -40,6 +41,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "compile_required=true" >> "$GITHUB_OUTPUT"
             echo "recovery_required=true" >> "$GITHUB_OUTPUT"
+            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -47,6 +49,13 @@ jobs:
             "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
             --paginate \
             --jq '.[] | .filename, (.previous_filename // empty)' > changed-files.txt
+
+          # A toolchain update can affect every display, regardless of chip family.
+          if grep -Fxq '.github/esphome.env' changed-files.txt; then
+            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full_matrix_required=false" >> "$GITHUB_OUTPUT"
+          fi
 
           # Run the extra P4 build for recovery inputs and firmware toolchain changes.
           if grep -Eq '^(\.github/esphome\.env|builds/.*\.recovery\.yaml|common/device/(esp32_c6_recovery\.yaml|partitions_.*\.csv)|components/c6_recovery/.*|scripts/prepare_c6_firmware\.py)$' changed-files.txt; then
@@ -65,7 +74,7 @@ jobs:
     name: Prepare Device Matrix
     needs: detect-changes
     if: needs.detect-changes.outputs.compile_required == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -102,11 +111,12 @@ jobs:
         env:
           REQUESTED_DEVICE: ${{ inputs.device }}
           RECOVERY_REQUIRED: ${{ needs.detect-changes.outputs.recovery_required }}
+          FULL_MATRIX_REQUIRED: ${{ needs.detect-changes.outputs.full_matrix_required }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            MATRIX=$(python3 scripts/device_matrix.py pr)
-          else
+          if [ "$FULL_MATRIX_REQUIRED" = "true" ]; then
             MATRIX=$(python3 scripts/device_matrix.py nightly)
+          else
+            MATRIX=$(python3 scripts/device_matrix.py pr)
           fi
           if [ "$RECOVERY_REQUIRED" = "false" ]; then
             MATRIX=$(jq -c '.include[].recovery = false' <<< "$MATRIX")
@@ -131,7 +141,7 @@ jobs:
     name: Compile Firmware (${{ matrix.slug }})
     needs: [detect-changes, device-matrix, editor]
     if: needs.detect-changes.outputs.compile_required == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
       # Run PR display builds side by side. Keep manual full-matrix runs serialized.
@@ -285,7 +295,7 @@ jobs:
     name: Firmware Compile Gate
     needs: [detect-changes, device-matrix, editor, compile]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - name: Verify firmware compile result
         run: |

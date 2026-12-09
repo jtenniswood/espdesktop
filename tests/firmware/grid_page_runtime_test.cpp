@@ -318,10 +318,15 @@ int main() {
   assert(panel_settings::scalar_setting_default(Scalar::SCREEN_ROTATION, "guition-esp32-p4-jc1060p470") == "180");
   write_preference("screen_rotation", "45");
   assert(!scalar_runtime.prepare_write(2, updated.data(), size));
-  write_preference("screen_rotation", "90");
-  assert(scalar_runtime.prepare_write(2, updated.data(), size));
-  assert(scalar_runtime.activate_prepared(23, 2, updated.data(), size));
-  assert(published.back().first == Scalar::SCREEN_ROTATION && published.back().second == "90");
+  for (const auto angle : {"90", "270", "0", "180"}) {
+    write_preference("screen_rotation", angle);
+    assert(scalar_runtime.prepare_write(2, updated.data(), size));
+    assert(scalar_runtime.activate_prepared(23, 2, updated.data(), size));
+    assert(scalar_runtime.scalar_setting_value(Scalar::SCREEN_ROTATION) ==
+           (std::string_view(angle) == "0" ? "0" : "180"));
+    assert(panel_settings::effective_rotation(angle, "guition-esp32-p4-jc1060p470") == angle);
+    assert_nested_page();
+  }
   write_preference("firmware_auto_update", "0");
   assert(scalar_runtime.prepare_write(2, updated.data(), size));
   assert(scalar_runtime.activate_prepared(24, 2, updated.data(), size));

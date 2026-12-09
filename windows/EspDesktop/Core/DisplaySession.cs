@@ -46,7 +46,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         active?.ShowPairingBeforeDisconnecting() ?? Task.FromResult(false);
 
     public static async Task<Pairing> PairAsync(string address, string code, CancellationToken token,
-        IReadOnlySet<string>? savedFingerprints = null)
+        IReadOnlySet<string>? savedFingerprints = null, string? expectedFingerprint = null)
     {
         if (code.Length is < 1 or > 16 || !code.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             throw new ArgumentException("Enter the pairing code shown on the display.");
@@ -54,8 +54,13 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
         string? fingerprint = null;
         var endpoint = DisplayEndpoint.Parse(address);
-        using var client = new Link(endpoint, null, f => fingerprint = f);
-        await client.Connect(deadline.Token);
+        using var client = new Link(endpoint, expectedFingerprint, f => fingerprint = f);
+        try { await client.Connect(deadline.Token); }
+        catch (WebSocketException) when (expectedFingerprint is not null && fingerprint is not null &&
+            !fingerprint.Equals(expectedFingerprint, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new SessionException("This address or USB port belongs to a different display. Check the connection and try again.");
+        }
         if (fingerprint is { } identity && savedFingerprints?.Contains(identity) == true)
             throw new SessionException("This display is already saved on this PC.");
         await client.Send(Message("pair.request", ("code", code)), "pairing", deadline.Token);
@@ -66,7 +71,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
     }
 
     public async Task RunAsync(Pairing pairing, CancellationToken token, string? newAddress = null,
-        Action<UsbDisplayEditor?>? editorChanged = null)
+        Action<UsbDisplayEditor?>? editorChanged = null, Action<string>? pairingRequired = null)
     {
         var failures = 0;
         var repairs = 0;
@@ -106,7 +111,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     }
                     continue;
                 }
-                if (pairing.Sequence == uint.MaxValue) throw new SessionException("Forget the display and pair it again.");
+                if (pairing.Sequence == uint.MaxValue)
+                    throw new SessionException("The display needs to be paired again. Select Re-pair to reconnect.", requiresPairing: true);
                 pairing = pairing with { Sequence = pairing.Sequence + 1 };
                 SavePairing(pairing);
                 var nonce = Guid.NewGuid().ToString();
@@ -121,7 +127,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                         SavePairing(pairing);
                         continue;
                     }
-                    throw new SessionException(Error(reply, "The display refused the saved pairing. Pair again after resetting it."));
+                    if (Text(reply, "code") is "authentication_failed" or "pairing_reset")
+                        throw new SessionException("The display refused the saved pairing. Select Re-pair to reconnect.", requiresPairing: true);
+                    throw new SessionException(Error(reply, "The display refused the saved pairing."));
                 }
                 repairs = 0;
                 failures = 0;
@@ -163,7 +171,12 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-            catch (SessionException e) { status(e.Message); return; }
+            catch (SessionException e)
+            {
+                if (e.RequiresPairing) pairingRequired?.Invoke(attemptedAddress);
+                status(e.Message);
+                return;
+            }
             catch (Exception e) when (e is WebSocketException or HttpRequestException or IOException or OperationCanceledException)
             {
                 if (token.IsCancellationRequested) return;
@@ -292,6 +305,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 
         private const uint CoughVersion = 11;
         private const uint OnDemandShortcutsVersion = 23;
+        private const uint WindowActionsVersion = 25;
 
         private async Task Catalogue(bool obsOnly = false)
         {
@@ -299,6 +313,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             obsRevision = desktop.ObsCatalogueRevision;
             var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts" };
             capabilities.Add(desktop.ShortcutsEnabled ? "keyboard_shortcuts" : "keyboard_shortcuts_unavailable");
+            if (capabilityVersion >= WindowActionsVersion && desktop.ShortcutsEnabled && WindowsWindowActions.Supported)
+                capabilities.AddRange(WindowsWindowActions.Identifiers);
             if (capabilityVersion >= OnDemandShortcutsVersion) capabilities.Add("shortcut_catalogue_on_demand");
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");
@@ -403,7 +419,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             {
                 case "error" when Text(m, "code") == "pairing_reset":
                     pairingReset.TrySetResult(true);
-                    throw new SessionException("The display needs to be paired again.");
+                    throw new SessionException("The display needs to be paired again. Select Re-pair to reconnect.", requiresPairing: true);
                 case "error" when Text(m, "code") == "pairing_reset_failed":
                     pairingReset.TrySetResult(false);
                     break;
@@ -605,4 +621,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
     }
 }
 
-internal sealed class SessionException(string message) : Exception(message);
+internal sealed class SessionException(string message, bool requiresPairing = false) : Exception(message)
+{
+    public bool RequiresPairing { get; } = requiresPairing;
+}

@@ -93,7 +93,8 @@ In `product/release_devices.json`, `devices` enables website firmware downloads
 and the web installer. `artifactOnlyDevices` enables GitHub release assets and
 hosted stable OTA updates for manually installed displays. These displays stay
 out of the public installer, device guides, and public device profiles. Both
-lists feed the release build matrix.
+lists feed the release build matrix. Pages starts hosting each OTA-only profile
+when a stable release includes its manifest and OTA image.
 
 ## Release Boundary
 

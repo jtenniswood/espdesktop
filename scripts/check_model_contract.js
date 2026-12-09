@@ -738,6 +738,9 @@ assert.strictEqual(
   "legacy panel backup uses its single dimmed brightness for nighttime"
 );
 assert.strictEqual(panelSettings.subpageChevron, true, "panel subpage chevron defaults on");
+for (const oldAngle of ["90", "270"]) {
+  assert.strictEqual(model.normalizeScreenRotationValue(oldAngle, ["0", "180"], "180"), "180");
+}
 assert.strictEqual(panelSettings.screenRotation, "90", "panel rotation validates against options");
 
 const invalidPanelOptionSettings = model.normalizeBackupPanelSettings({

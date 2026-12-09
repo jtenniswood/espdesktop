@@ -1232,7 +1232,8 @@ final class CompanionConnection: NSObject {
         guard sessionAuthenticated || task != nil else { return }
         if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
         if obsActions == nil { applicationFocusPublisher.reset() }
-        var capabilities = ["keyboard_shortcuts"]
+        var capabilities = Self.supportedWindowActionIDs(for: ProcessInfo.processInfo.operatingSystemVersion)
+        capabilities.append("keyboard_shortcuts")
         capabilities.append(CompanionCapabilities.appIconsCapability)
         capabilities.append(CompanionCapabilities.appIconsAlphaCapability)
         capabilities.append(CompanionCapabilities.appIconsHighResolutionCapability)
@@ -1340,6 +1341,12 @@ final class CompanionConnection: NSObject {
     private func publishShortcutCataloguePage(_ request: CompanionWireShortcutCatalogueRequest) {
         let catalogue = resources.remoteCompanionCatalogues()
         sendJSON(catalogue.shortcutPageResponse(request, approvedApps: resources.launchableApps()))
+    }
+
+    static func supportedWindowActionIDs(for version: OperatingSystemVersion) -> [String] {
+        CompanionCapabilities.windowActions.compactMap { identifier, capability in
+            capability.minimumMacOS <= version.majorVersion ? identifier : nil
+        }.sorted()
     }
 
     nonisolated static func supportsRemoteCatalogueDefinitions(capabilityVersion: UInt32) -> Bool {

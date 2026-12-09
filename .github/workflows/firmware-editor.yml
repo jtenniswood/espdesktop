@@ -9,7 +9,7 @@ permissions:
 jobs:
   editor:
     name: Build offline editor
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - uses: actions/checkout@v7.0.1
 

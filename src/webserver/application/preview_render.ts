@@ -339,52 +339,70 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
     }
     const appIconResizeObserver = typeof ResizeObserver === "function"
         ? new ResizeObserver(entries => entries.forEach(entry => resizeCardIcon(entry.target.closest(".sp-btn") || entry.target))) : null;
+    const refreshAppIcons = new WeakMap<Element, () => void>();
+    function watchAppIcon(cell: HTMLElement, applicationId: string, backgroundColor: string,
+                          applyIcon: (icon: CompanionAppIconPreview) => void, retry = false): void {
+        let timeout: number | undefined;
+        let request = 0;
+        const refresh = () => {
+            window.clearTimeout(timeout);
+            const current = ++request;
+            const load = (attempt: number) => {
+                if (!cell.isConnected || current !== request) return;
+                const cached = cachedAppIcon(JSON.stringify([applicationId, backgroundColor]));
+                if (cached?.value) {
+                    applyIcon(cached.value);
+                    return;
+                }
+                void companionAppIconPreviewData(applicationId, backgroundColor, document).then(icon => {
+                    if (!cell.isConnected || current !== request) return;
+                    if (icon) applyIcon(icon);
+                    else if (retry && attempt < 12) {
+                        timeout = window.setTimeout(() => load(attempt + 1), Math.min(5000 * 2 ** Math.min(attempt, 3), 30000));
+                    }
+                });
+            };
+            load(0);
+        };
+        refreshAppIcons.set(cell, refresh);
+        refresh();
+    }
     function loadCardAppIcon(btn: HTMLElement, applicationId: string, backgroundColor: string,
                              fallbackIcon: HTMLElement | null, back = false): void {
-        const applyIcon = (previewIcon: CompanionAppIconPreview): void => {
-            if (!btn.isConnected) return;
-            const appIcon = document.createElement("img");
-            appIcon.className = "sp-btn-icon sp-companion-app-icon" + (back ? " sp-back-hit" : "");
-            btn.classList.add("sp-companion-app-icon-fit-card");
-            appIcon.alt = "";
-            appIcon.setAttribute("aria-hidden", "true");
-            appIcon.src = previewIcon.dataUrl;
+        const appIcon = document.createElement("img");
+        appIcon.className = "sp-btn-icon sp-companion-app-icon" + (back ? " sp-back-hit" : "");
+        appIcon.alt = "";
+        appIcon.setAttribute("aria-hidden", "true");
+        const baseBackground = btn.style.backgroundColor;
+        const baseTextColor = btn.style.getPropertyValue("--card-text-color");
+        watchAppIcon(btn, applicationId, backgroundColor, previewIcon => {
+            if (appIcon.src !== previewIcon.dataUrl) appIcon.src = previewIcon.dataUrl;
             const centerVertically = applicationId.startsWith("windows.") ||
                 (applicationId === "com.apple.finder" && dependencies.windowsCompanionConnected());
             appIconArtwork.set(appIcon, { preview: previewIcon, centerVertically });
-            btn.appendChild(appIcon);
-            if (fallbackIcon) fallbackIcon.hidden = true;
+            if (!appIcon.isConnected) {
+                btn.classList.add("sp-companion-app-icon-fit-card");
+                btn.appendChild(appIcon);
+                if (fallbackIcon) fallbackIcon.hidden = true;
+                appIconResizeObserver?.observe(btn);
+                const label = btn.querySelector(".sp-btn-label");
+                if (label) appIconResizeObserver?.observe(label);
+            }
             resizeCardIcon(btn);
-            appIconResizeObserver?.observe(btn);
-            const label = btn.querySelector(".sp-btn-label");
-            if (label) appIconResizeObserver?.observe(label);
             if (!back && previewIcon.online && previewIcon.defaultColor && previewIcon.activeColor) {
                 btn.style.backgroundColor = "#" + previewIcon.defaultColor;
                 btn.style.setProperty("--card-text-color", cardPreviewTextColor(previewIcon.defaultColor));
                 btn.style.setProperty("--sp-companion-app-icon-active-text", cardPreviewTextColor(previewIcon.activeColor));
                 btn.style.setProperty("--sp-companion-app-icon-active", "#" + previewIcon.activeColor);
                 btn.classList.add("sp-companion-app-icon-card");
+            } else if (btn.classList.contains("sp-companion-app-icon-card")) {
+                btn.style.backgroundColor = baseBackground;
+                btn.style.setProperty("--card-text-color", baseTextColor);
+                btn.style.removeProperty("--sp-companion-app-icon-active-text");
+                btn.style.removeProperty("--sp-companion-app-icon-active");
+                btn.classList.remove("sp-companion-app-icon-card");
             }
-        };
-        const loadAppIcon = function (attempt: number): void {
-            if (!btn.isConnected) return;
-            const cached = cachedAppIcon(JSON.stringify([applicationId, backgroundColor]));
-            if (cached?.value) {
-                applyIcon(cached.value);
-                return;
-            }
-            void companionAppIconPreviewData(applicationId, backgroundColor, document).then(function (previewIcon) {
-                if (!btn.isConnected) return;
-                if (!previewIcon) {
-                    if (attempt < 12) window.setTimeout(function () {
-                        if (btn.isConnected) loadAppIcon(attempt + 1);
-                    }, Math.min(5000 * 2 ** Math.min(attempt, 3), 30000));
-                    return;
-                }
-                applyIcon(previewIcon);
-            });
-        };
-        loadAppIcon(0);
+        }, true);
     }
     const weatherLayout = createWeatherDailyPreviewLayout(document, dependencies.layout.config,
         () => state.screenRotation === "90" || state.screenRotation === "270");
@@ -454,31 +472,69 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         title.setAttribute("aria-label", "Rename card");
         title.title = "Click to rename; Enter to save";
     }
+    const cellMarkup = new WeakMap<Element, string>();
+    let renderedPage: typeof state.editingSubpage;
+    function removeCell(cell: Element) {
+        appIconResizeObserver?.unobserve(cell);
+        const label = cell.querySelector(".sp-btn-label");
+        if (label) appIconResizeObserver?.unobserve(label);
+        weatherLayout.unobserve(cell);
+        cell.remove();
+    }
     function renderPreview(this: any) {
-        appIconResizeObserver?.disconnect();
         const previewColors = PREVIEW_THEME_COLORS[previewEffectiveTheme(state)];
         dependencies.updateClockBarItemUi();
-        var main: any = els.previewMain;
+        const main = els.previewMain as HTMLElement;
         if (dependencies.displayDemo) {
             main.setAttribute("role", "group");
             main.setAttribute("aria-label", "Touchscreen cards");
             if (els.topbar) (els.topbar as HTMLElement).inert = true;
         }
-        weatherLayout.disconnect();
         // Keep the active editor and its selection through device state refreshes.
         const editor = main.querySelector(".sp-card-name-input") as HTMLInputElement | null;
         const focused = editor && document.activeElement === editor;
         const selectionStart = editor?.selectionStart ?? null;
         const selectionEnd = editor?.selectionEnd ?? null;
         const editorSlot = editor?.closest("[data-slot]")?.getAttribute("data-slot");
-        main.innerHTML = "";
-        main.className = "sp-main" + (state.subpageChevronsOn ? "" : " sp-hide-subpage-chevrons");
-        if (gridPreviewBlockedByRotationStartup()) {
-            main.className += " sp-grid-loading";
+        const pageKey = state.editingSubpage;
+        const loading = gridPreviewBlockedByRotationStartup();
+        if (loading || renderedPage !== pageKey) {
+            for (const cell of Array.from(main.children)) removeCell(cell);
+            renderedPage = pageKey;
+        }
+        main.classList.toggle("sp-hide-subpage-chevrons", !state.subpageChevronsOn);
+        main.classList.toggle("sp-grid-loading", loading);
+        if (loading) {
             main.setAttribute("aria-busy", "true");
             return;
         }
         main.removeAttribute("aria-busy");
+        let next = main.firstElementChild;
+        // Keep unchanged cells attached so a refresh cannot interrupt a click or reset hover.
+        function placeCell(cell: HTMLElement, position: number, artworkKey = ""): HTMLElement {
+            const markup = artworkKey + "\n" + cell.outerHTML;
+            while (next && Number(next.getAttribute("data-pos")) < position) {
+                const previous = next;
+                next = next.nextElementSibling;
+                removeCell(previous);
+            }
+            if (next && Number(next.getAttribute("data-pos")) === position) {
+                const previous = next as HTMLElement;
+                next = previous.nextElementSibling;
+                const finishedEdit = previous.querySelector(".sp-editable-title:empty") &&
+                    cell.querySelector(".sp-editable-title:not(:empty)");
+                if (cellMarkup.get(previous) === markup && !finishedEdit) {
+                    previous.classList.toggle("sp-selected", cell.classList.contains("sp-selected"));
+                    return previous;
+                }
+                main.insertBefore(cell, previous);
+                removeCell(previous);
+            } else {
+                main.insertBefore(cell, next);
+            }
+            cellMarkup.set(cell, markup);
+            return cell;
+        }
         var c: any = ctx();
         const removed = removeRetiredCards(c.grid, c.sizes, c.buttons, dependencies.layout.gridCols);
         if (c.isSub && removed.length) {
@@ -490,7 +546,6 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             if (index !== -1) c.selected.splice(index, 1);
         }
         updatePreviewHint(c);
-        const pageKey = state.editingSubpage;
         const subpage = pageKey ? getSubpage(pageKey) : null;
         const owner = previewSubpageOwner(pageKey, state.buttons, getSubpage);
         const shortcutOwner = appShortcutPageOwner(owner);
@@ -549,10 +604,13 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 backBtn.setAttribute("data-slot", "-2");
                 makeTitleEditable(backBtn);
                 appendResizeHandle(backBtn);
-                main.appendChild(backBtn);
                 if (shortcutOwner) {
                     backBtn.setAttribute("data-icon-size", "large");
                     backBtn.setAttribute("aria-label", backLabel + " — Home");
+                }
+                const backArtwork = shortcutOwner ? JSON.stringify([shortcutOwner,
+                    shortcutOwner === "com.apple.finder" && dependencies.windowsCompanionConnected()]) : "";
+                if (placeCell(backBtn, pos, backArtwork) === backBtn && shortcutOwner) {
                     resizeCardIcon(backBtn);
                     appIconResizeObserver?.observe(backBtn);
                     loadCardAppIcon(backBtn, shortcutOwner, subpage?.backColor || "",
@@ -570,7 +628,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                     var unavailable: any = document.createElement("div");
                     unavailable.className = "sp-empty-cell";
                     unavailable.setAttribute("data-pos", pos);
-                    main.appendChild(unavailable);
+                    placeCell(unavailable, pos);
                     continue;
                 }
                 var bIdx: any = slot - 1;
@@ -585,7 +643,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                     var hidden: any = document.createElement("div");
                     hidden.className = "sp-empty-cell sp-info-only-hidden";
                     hidden.setAttribute("data-pos", pos);
-                    main.appendChild(hidden);
+                    placeCell(hidden, pos);
                     continue;
                 }
                 var iconName: any = resolveIcon(b);
@@ -636,7 +694,6 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 btn.setAttribute("data-pos", pos);
                 if (generated) {
                     btn.dataset.generatedCard = "";
-                    generatedCardElements.set(btn, { card: generated, size: slotSz || 1 });
                 } else btn.setAttribute("data-slot", slot);
                 if (!typePreview && hasWhenOn && typeof cardOnPattern === "function" && cardOnPattern(b) === "stripes") {
                     var onColor: any = cardOnColor || (state.onColor && state.onColor.length === 6 ? state.onColor : WEB_UI_COLORS.primary);
@@ -668,21 +725,23 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                     btn.setAttribute("aria-label", visibleLabel || label);
                 }
                 if (!generated) appendResizeHandle(btn);
-                main.appendChild(btn);
                 btn.setAttribute("data-icon-size", typePreview?.appIconId ? typePreview.appIconSize || "large" : "small");
-                if (typePreview && typeof typePreview.appIconId === "string" &&
-                    typePreview.appIconId.length > 0) {
+                const applicationId = typeof typePreview?.appIconId === "string" ? typePreview.appIconId : "";
+                if (dependencies.displayDemo && applicationId) btn.dataset.demoAppId = applicationId;
+                const appIconBackground = cardOffColor || (typeof typePreview?.appIconBackgroundColor === "string"
+                    ? typePreview.appIconBackgroundColor : "");
+                const artwork = applicationId ? JSON.stringify([applicationId, appIconBackground,
+                    applicationId === "com.apple.finder" && dependencies.windowsCompanionConnected()]) : "";
+                const card = placeCell(btn, pos, artwork);
+                if (generated) generatedCardElements.set(card, { card: generated, size: slotSz || 1 });
+                if (card === btn && applicationId) {
                     const fallbackIcon = btn.querySelector(".sp-companion-app-icon-fallback") as HTMLElement | null;
-                    const applicationId = typePreview.appIconId;
-                    if (dependencies.displayDemo) btn.dataset.demoAppId = applicationId;
-                    const backgroundColor = cardOffColor || (typeof typePreview.appIconBackgroundColor === "string"
-                        ? typePreview.appIconBackgroundColor : "");
-                    loadCardAppIcon(btn, applicationId, backgroundColor, fallbackIcon);
+                    loadCardAppIcon(btn, applicationId, appIconBackground, fallbackIcon);
                 }
                 if (sliderFillColor) {
-                    applySliderPreviewTextContrast(btn, cardOffColor ? cardPreviewTextColor(cardOffColor) : "#" + previewColors.textPrimary, sliderFillColor);
+                    applySliderPreviewTextContrast(card, cardOffColor ? cardPreviewTextColor(cardOffColor) : "#" + previewColors.textPrimary, sliderFillColor);
                 }
-                if (btn.classList.contains("sp-weather-daily-card")) weatherLayout.observe(btn);
+                if (card === btn && btn.classList.contains("sp-weather-daily-card")) weatherLayout.observe(btn);
             }
             else {
                 var empty: any = document.createElement("div");
@@ -707,19 +766,26 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                         tile.style.setProperty("--card-text-color", cardPreviewTextColor(shortcutColor));
                     }
                     empty.appendChild(tile);
-                    void companionAppIconPreviewData(APPLE_SHORTCUTS_APP_ID, "", document).then(preview => {
-                        if (!preview || !tile.isConnected) return;
+                    if (placeCell(empty, pos) === empty) {
                         const image = document.createElement("img");
                         image.className = "sp-btn-icon sp-companion-app-icon";
-                        image.src = preview.dataUrl;
                         image.alt = "";
-                        icon.replaceWith(image);
-                    });
+                        watchAppIcon(empty, APPLE_SHORTCUTS_APP_ID, "", preview => {
+                            if (image.src !== preview.dataUrl) image.src = preview.dataUrl;
+                            if (icon.isConnected) icon.replaceWith(image);
+                        });
+                    }
+                } else {
+                    placeCell(empty, pos);
                 }
-                main.appendChild(empty);
             }
         }
-        if (focused && editor && editor.dataset.homeSlot === String(state.editingSubpage || "")) {
+        while (next) {
+            const previous = next;
+            next = next.nextElementSibling;
+            removeCell(previous);
+        }
+        if (focused && editor && !editor.isConnected && editor.dataset.homeSlot === String(state.editingSubpage || "")) {
             const title = (main as HTMLElement).querySelector('[data-slot="' + editorSlot + '"] .sp-editable-title');
             if (title) {
                 title.closest<HTMLElement>("[data-slot]")!.draggable = false;
@@ -732,7 +798,10 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
     }
     document.addEventListener("espdesktop:app-icon-cache-cleared", function (event) {
         const context = (event as CustomEvent<{ name: string; value: string }>).detail;
-        if (clearCompanionAppIconPreviewCache(context)) renderPreview();
+        if (clearCompanionAppIconPreviewCache(context)) {
+            const main = els.previewMain as HTMLElement | undefined;
+            if (main) for (const cell of main.children) refreshAppIcons.get(cell)?.();
+        }
     });
     return {
         render: renderPreview,

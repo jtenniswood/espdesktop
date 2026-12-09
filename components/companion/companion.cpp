@@ -690,6 +690,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool focus_targets_supported = false;
       bool shortcut_catalogue_supported = false;
       bool windows_companion = false;
+      std::vector<std::string> window_actions;
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -711,6 +712,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           shortcut_catalogue_supported = true;
         } else if (capability == "windows_companion") {
           windows_companion = true;
+        } else if (companion_window_action_valid(capability)) {
+          window_actions.push_back(capability);
         }
       }
       companion_runtime_service().shortcut_catalogue.set_supported(shortcut_catalogue_supported);
@@ -730,13 +733,15 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         for (const auto &id : configured_icons) this->request_app_icon(id);
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
-                            focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion]() {
+                            focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
+                            window_actions = std::move(window_actions)]() mutable {
         auto &runtime = companion_runtime_service();
         const bool was_windows = runtime.windows_shortcuts();
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
         if (runtime.windows_shortcuts() != was_windows) companion_app_icon_ready("com.apple.finder");
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
+        companion_set_window_actions(std::move(window_actions));
         this->focus_targets_supported_.store(focus_targets_supported);
       });
       return true;
