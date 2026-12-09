@@ -28,3 +28,4 @@ Additional primary sources used to verify or extend the supplied research:
 | Icons | [Material Design Icons](https://pictogrammers.com/library/mdi/) 7.4.47. New glyphs cover formatting, alignment, duplication, subtitles, repeat and shuffle. |
 
 Coverage depends on what each vendor publishes. Bindings can depend on the app version, keyboard layout, active view, selection, or a setting. Pointer gestures, ambiguous or unassigned bindings, modifier-only gestures, and shortcuts for unsupported keyboard hardware are excluded. A physical key press for every preset has not been tested.
+| Yogurt | The [Yogurt 0.3.109 shortcut reference](https://github.com/FrigadeHQ/yogurt/blob/v0.3.109/app/src/renderer/src/components/Shortcuts.tsx) and [keyboard handler](https://github.com/FrigadeHQ/yogurt/blob/v0.3.109/app/src/renderer/src/App.tsx) define the Mac bindings and their contexts. |

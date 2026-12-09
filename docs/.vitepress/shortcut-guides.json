@@ -847,6 +847,16 @@
     ],
     "tip": "Open a project and select the scheme you want to use in Xcode before tapping Build or Test. Keep Run next to them for the normal build-and-run workflow."
   },
+  "yogurt": {
+    "appId": "so.yogurt.app",
+    "workflow": "finding meeting notes and opening Ask in Yogurt",
+    "shortcuts": [
+      "Search and Commands",
+      "Toggle Ask Sidebar",
+      "Meetings"
+    ],
+    "tip": "Approve the installed Yogurt app in EspDesktop. Use Search and Commands to find a meeting. Toggle Agenda works from Meetings when the agenda is available. Open a folder in Yogurt before using New Note in Folder."
+  },
   "zoom": {
     "appId": "us.zoom.xos",
     "workflow": "reaching meeting actions such as joining and toggling video",
