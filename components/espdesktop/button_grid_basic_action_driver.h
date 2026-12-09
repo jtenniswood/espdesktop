@@ -326,7 +326,7 @@ inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string
                                      companion_folder_open_behavior(card),
                                      cfg_option_value(card.options, "app_shortcut_preset"),
                                      esphome::millis())
-    : invoke_companion_url(card.sensor, request_id, companion_url_opens_new_window(card));
+    : invoke_companion_url(card.sensor, request_id, companion_url_opens_new_window(card), companion_website_browser(card));
 }
 
 inline bool basic_action_driver_bind_subpage(

@@ -2,7 +2,7 @@ import type { CardConfig } from "../contracts/types";
 import { COMPANION_SYSTEM_METRICS, OBS_CONFIRMATION_CONTROLS } from "../generated/companion_capabilities";
 import type { CompanionCardModel, CompanionCardModeId } from "./companion_card";
 import { retiredSavedCardType } from "./card";
-import { artworkApplication } from "./config_primitives";
+import { artworkApplication, configOptionValue, validArtworkApplicationId } from "./config_primitives";
 
 export const COMPANION_FOLDER_PREFIX = "folder.";
 export const COMPANION_OBS_PREFIX = "obs.";
@@ -59,9 +59,17 @@ export const APPLE_SHORTCUT_PREFIX = "appleshortcut.";
 export const COMPANION_DEFAULT_BROWSER = "system.default_browser";
 export const COMPANION_HTTP_BROWSER = "system.default_browser.http";
 
+export const COMPANION_WEBSITE_BROWSER_OPTION = "url_browser";
+
+export function companionWebsiteBrowser(options: unknown): string {
+  const id = configOptionValue(options, COMPANION_WEBSITE_BROWSER_OPTION);
+  return validArtworkApplicationId(id) && id !== COMPANION_DEFAULT_BROWSER && id !== COMPANION_HTTP_BROWSER ? id : "";
+}
+
 export function companionWebsiteIconId(card: Partial<CardConfig>): string {
   if (!artworkApplication(card.options)) return "";
-  return /^url\.http(?::|%3a)/i.test(card.sensor || "") ? COMPANION_HTTP_BROWSER : COMPANION_DEFAULT_BROWSER;
+  return companionWebsiteBrowser(card.options) ||
+    (/^url\.http(?::|%3a)/i.test(card.sensor || "") ? COMPANION_HTTP_BROWSER : COMPANION_DEFAULT_BROWSER);
 }
 
 

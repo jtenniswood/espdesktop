@@ -84,6 +84,7 @@ struct CatalogueRequest {
 struct CataloguePageItemsItem {
   std::string id{};
   std::string label{};
+  std::optional<bool> websiteBrowser{};
   std::optional<std::string> obsState{};
   std::optional<std::string> obsDetail{};
   std::optional<bool> obsAvailable{};
@@ -311,6 +312,7 @@ inline void encode(JsonObject root, const CataloguePage &message) {
     auto entry = values_items.add<JsonObject>();
     entry["id"] = item.id;
     entry["label"] = item.label;
+    if (item.websiteBrowser) entry["websiteBrowser"] = *item.websiteBrowser;
     if (item.obsState) entry["obsState"] = *item.obsState;
     if (item.obsDetail) entry["obsDetail"] = *item.obsDetail;
     if (item.obsAvailable) entry["obsAvailable"] = *item.obsAvailable;
@@ -665,6 +667,9 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
         {
           if (!(string_valid(item.as<JsonObjectConst>()["label"], 1, 96))) return std::nullopt;
         }
+        if (!item.as<JsonObjectConst>()["websiteBrowser"].isUnbound()) {
+          if (!(item.as<JsonObjectConst>()["websiteBrowser"].is<bool>())) return std::nullopt;
+        }
         if (!item.as<JsonObjectConst>()["obsState"].isUnbound()) {
           if (!(string_valid(item.as<JsonObjectConst>()["obsState"], 1, 32) && (std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "scene_idle" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "scene_live" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "scene_program" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "scene_preview" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "scene_program_preview" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "take_ready" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "take_studio_off" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "take_transitioning" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "take_no_preview" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "take_same_scene" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "toggle_on" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "toggle_off" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "replay_ready" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "replay_saving" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "replay_saved" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "replay_unconfirmed" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_idle" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_active" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_live" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_paused" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_stopping" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_reconnecting" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_changing" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "output_changing_live" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "audio_muted" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "audio_live" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "transition_selected" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "transition_idle" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "source_visible" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "source_hidden" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_start" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_resume" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_transitioning" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_already" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_check" || std::string_view(item.as<JsonObjectConst>()["obsState"].as<const char *>()) == "break_unavailable"))) return std::nullopt;
         }
@@ -686,7 +691,7 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     result.complete = root["complete"].as<bool>();
     if (!root["appsProvisional"].isUnbound()) result.appsProvisional = root["appsProvisional"].as<bool>();
     for (JsonVariantConst item : root["items"].as<JsonArrayConst>()) {
-      result.items.push_back({item["id"].as<std::string>(), item["label"].as<std::string>(), item["obsState"].isUnbound() ? std::nullopt : std::optional<std::string>{item["obsState"].as<std::string>()}, item["obsDetail"].isUnbound() ? std::nullopt : std::optional<std::string>{item["obsDetail"].as<std::string>()}, item["obsAvailable"].isUnbound() ? std::nullopt : std::optional<bool>{item["obsAvailable"].as<bool>()}, item["shortcutColor"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["shortcutColor"].as<uint32_t>()}});
+      result.items.push_back({item["id"].as<std::string>(), item["label"].as<std::string>(), item["websiteBrowser"].isUnbound() ? std::nullopt : std::optional<bool>{item["websiteBrowser"].as<bool>()}, item["obsState"].isUnbound() ? std::nullopt : std::optional<std::string>{item["obsState"].as<std::string>()}, item["obsDetail"].isUnbound() ? std::nullopt : std::optional<std::string>{item["obsDetail"].as<std::string>()}, item["obsAvailable"].isUnbound() ? std::nullopt : std::optional<bool>{item["obsAvailable"].as<bool>()}, item["shortcutColor"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["shortcutColor"].as<uint32_t>()}});
     }
     return result;
   }

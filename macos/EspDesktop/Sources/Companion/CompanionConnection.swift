@@ -984,7 +984,8 @@ final class CompanionConnection: NSObject {
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
                     let opened = await self.resources.openURL(
-                        encodedURL: encodedURL, newWindow: payload.urlOpenBehavior == "new_window"
+                        encodedURL: encodedURL, newWindow: payload.urlOpenBehavior == "new_window",
+                        browserID: payload.appId
                     )
                     guard self.task === requestingTask, self.sessionAuthenticated else { return }
                     self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
@@ -1265,6 +1266,7 @@ final class CompanionConnection: NSObject {
         }
         // The browser receives identifiers, never application paths or shell commands.
         let apps = obsOnly ? [] : resources.launchableApps()
+        let browsers = obsOnly ? [] : resources.websiteBrowserIDs()
         let inputs: [[String: String]] = !obsOnly && supportsInputDevices ? resources.inputDeviceActions().map {
             ["id": $0.id, "label": Self.catalogueLabel($0.label, fallback: "Input device")]
         } : []
@@ -1281,13 +1283,19 @@ final class CompanionConnection: NSObject {
         let entries: [[String: String]] = folders.compactMap { folder -> [String: String]? in
             guard Self.validCatalogueIdentifier(folder.actionIdentifier) else { return nil }
             return ["id": folder.actionIdentifier, "label": Self.catalogueLabel(folder.name, fallback: "Folder")]
-        } + apps.compactMap { app -> [String: String]? in
-            guard Self.validCatalogueIdentifier(app.bundleIdentifier) else { return nil }
-            return ["id": app.bundleIdentifier, "label": Self.catalogueLabel(app.name, fallback: app.bundleIdentifier)]
         }
-        // Older panels share a limit across Mac and OBS actions. Keep their
-        // existing application order before appending the OBS catalogue.
-        let catalogue = (inputs + entries).map { $0 as [String: Any] } + appleShortcuts + obsEntries
+        let appEntries = apps.compactMap { app -> [String: Any]? in
+            guard Self.validCatalogueIdentifier(app.bundleIdentifier) else { return nil }
+            var entry: [String: Any] = ["id": app.bundleIdentifier,
+                "label": Self.catalogueLabel(app.name, fallback: app.bundleIdentifier)]
+            if browsers.contains(app.bundleIdentifier) { entry["websiteBrowser"] = true }
+            return entry
+        }
+        // Keep website browsers visible when a panel has a bounded app catalogue.
+        let websiteApps = appEntries.filter { $0["websiteBrowser"] != nil }
+        let otherApps = appEntries.filter { $0["websiteBrowser"] == nil }
+        let catalogue = inputs.map { $0 as [String: Any] } + websiteApps +
+            entries.map { $0 as [String: Any] } + otherApps + appleShortcuts + obsEntries
         catalogueGeneration &+= 1
         if catalogueGeneration == 0 { catalogueGeneration = 1 }
         let pageSize = appleShortcutsSupported ? 16 : 48

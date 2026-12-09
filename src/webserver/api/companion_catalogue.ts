@@ -5,6 +5,7 @@ export interface CompanionAction {
   readonly id: string;
   readonly label: string;
   readonly iconHash?: string;
+  readonly websiteBrowser?: boolean;
   readonly obsState?: string;
   readonly obsDetail?: string;
   readonly obsAvailable?: boolean;
@@ -91,6 +92,7 @@ export function createCompanionCatalogueMonitor(
       const changed = lastActions === null || lastActions.length !== actions.length ||
         lastActions.some((action, index) =>
           action.id !== actions[index]?.id || action.label !== actions[index]?.label ||
+          action.websiteBrowser !== actions[index]?.websiteBrowser ||
           action.iconHash !== actions[index]?.iconHash || action.obsState !== actions[index]?.obsState ||
           action.obsDetail !== actions[index]?.obsDetail || action.obsAvailable !== actions[index]?.obsAvailable ||
           action.shortcutColor !== actions[index]?.shortcutColor);

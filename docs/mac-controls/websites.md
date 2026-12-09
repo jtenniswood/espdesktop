@@ -1,18 +1,19 @@
 ---
 title: Open Websites from Your Touchscreen
-description: Add a Website tile to open a favourite site in your default browser. Choose a new tab or window on supported browsers.
+description: Add a Website tile and choose which browser opens it. Open links in a new tab or window on supported browsers.
 ---
 
 # Open websites
 
-A **Website** card opens a web address in the default browser on your paired computer. Give a frequently used site, such as a calendar or project dashboard, its own tile on the touchscreen.
+A **Website** card opens a web address on your paired computer. Give a frequently used site, such as a calendar or project dashboard, its own tile on the touchscreen.
 
 ## Add a website card
 
 1. Open the display’s setup page and select an empty tile.
 2. Choose **Website**. If the picker shows connector tabs, look under **Companion**.
 3. In the **Open URL** form, enter a domain such as `www.example.com` to add `https://` automatically, or enter a full `http://` or `https://` address. Leave out usernames and passwords.
-4. Under **Open in**, keep **New tab** or choose **New window**, then select **Save**.
+4. Under **Browser**, keep **System Default** or choose an approved browser from the paired companion.
+5. Under **Open in**, keep **New tab** or choose **New window**, then select **Save**.
 
 Leave **Label** empty to show the website’s hostname, such as `www.example.com`, in both the editor and on the display.
 
@@ -25,7 +26,7 @@ Leave **Label** empty to show the website’s hostname, such as `www.example.com
 
 ## Choose an icon
 
-Under **Card Settings → Icon**, choose **Browser Icon** to use the icon of the browser that opens the link. This requires a companion app that supports browser icons. The card uses its custom symbol if the companion cannot supply the browser icon. To use that symbol every time, choose **Custom Icon**.
+Under **Card Settings → Icon**, choose **Browser Icon** to use the icon of the browser selected for that card. This requires a companion app that supports browser icons. The card uses its custom symbol if the companion cannot supply the browser icon. To use that symbol every time, choose **Custom Icon**.
 
 ## Choose a tab or window
 
