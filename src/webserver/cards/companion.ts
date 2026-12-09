@@ -3,7 +3,7 @@ import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { COMPANION_DEFAULT_BROWSER, companionWebsiteIconId, APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
 import { artworkApplication, preserveArtworkApplication, configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -93,7 +93,6 @@ import { APPLE_SHORTCUT_CUSTOM_ICON_OPTION, APPLE_SHORTCUTS_APP_ID, APPLE_SHORTC
 import { appleShortcutPreview } from "../model/finder_folder_preview";
 
 const COMPANION_URL_PREFIX = "url.";
-const COMPANION_DEFAULT_BROWSER = "system.default_browser";
 const COMPANION_STATS_PLACEHOLDER = "stats";
 const COMPANION_WINDOW_ACTION_ICONS: Readonly<Record<string, string>> = {
     "window.close": "Window Close",
@@ -2211,8 +2210,18 @@ export function registerCompanionCardTypes(
                 entity: false,
                 icon: initialMode !== "app" && !supportsArtwork,
             });
-            if (supportsArtwork && panel) {
-                const catalogIcon = initialMode === "shortcut" && shortcutType === "catalog" && savedCatalogShortcut
+            if (initialMode === "url" && panel) {
+                renderIconModeSettings(panel, helpers, "Browser Icon", !!companionWebsiteIconId(card), card.icon,
+                    enabled => {
+                        card.options = setConfigOptionValue(card.options, "artwork_app", enabled ? COMPANION_DEFAULT_BROWSER : "");
+                        helpers.saveField("options", card.options);
+                    }, icon => {
+                        card.icon = icon;
+                        helpers.saveField("icon", icon);
+                    }, () => cardUi.renderPreview());
+            }
+            if (initialMode === "shortcut" && panel) {
+                const catalogIcon = shortcutType === "catalog" && savedCatalogShortcut
                     ? {
                         enabled: useShortcutAppIcon,
                         setEnabled(enabled: boolean) {
@@ -2359,7 +2368,8 @@ export function registerCompanionCardTypes(
                 iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
                 badge: COMPANION_CARD_METADATA.preview.badge,
             });
-            const override = mode === "shortcut" || mode === "url" ? artworkApplication(card.options) : "";
+            const override = mode === "url" ? companionWebsiteIconId(card) :
+                mode === "shortcut" ? artworkApplication(card.options) : "";
             const shortcutAppIcon = override || (mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
                 ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" ? companionShortcutAppIconId(card) : "");
             if (shortcutAppIcon || companionAppIconEnabled(card)) {

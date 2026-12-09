@@ -18,6 +18,7 @@
 #include "ha_state_limits.h"
 #include "camera_refresh_policy.h"
 #include "companion_audio_control.h"
+#include "companion_browser_icon.h"
 #include "companion_obs_confirmation.h"
 #include "companion_capabilities_generated.h"
 #include "companion_shortcut_page.h"
@@ -1376,9 +1377,15 @@ inline std::string configured_card_artwork(const Card &card) {
   const bool folder = card.type == "subpage" && cfg_option_value(card.options, "subpage_kind").empty();
   if (!folder && !companion_card_supports_artwork(card)) return {};
   const std::string id = cfg_option_value(card.options, "artwork_app");
-  return !id.empty() && id.size() <= 96 &&
-      id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == std::string::npos
-      ? id : std::string{};
+  if (id.empty() || id.size() > 96 ||
+      id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
+    return {};
+  if (card.type == "companion" && card.sensor.rfind("url.", 0) == 0) {
+    const auto url = decode_compact_field(card.sensor.substr(4));
+    return url.rfind("http:", 0) == 0 ? espdesktop::HTTP_BROWSER_APP_ICON_ID :
+        espdesktop::DEFAULT_BROWSER_APP_ICON_ID;
+  }
+  return id;
 }
 
 inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p) {

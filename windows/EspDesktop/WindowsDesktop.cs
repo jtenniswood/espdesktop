@@ -468,14 +468,27 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
 
     public byte[]? AppIcon(string appId, int side)
     {
-        var app = apps.FirstOrDefault(a => a.Id == appId && Allowed(a));
-        if (app is null) return null;
+        string? path;
+        switch (appId)
+        {
+            case "system.default_browser":
+                path = DefaultBrowserExecutable("https");
+                break;
+            case "system.default_browser.http":
+                path = DefaultBrowserExecutable("http");
+                break;
+            default:
+                var app = apps.FirstOrDefault(a => a.Id == appId && Allowed(a));
+                if (app is null) return null;
+                path = app.Id == ExplorerId ? ExplorerExe : "shell:AppsFolder\\" + app.Target;
+                break;
+        }
+        if (path is null) return null;
         var iid = typeof(IShellItemImageFactory).GUID;
         IShellItemImageFactory? factory = null;
         nint bitmap = 0;
         try
         {
-            var path = app.Id == ExplorerId ? ExplorerExe : "shell:AppsFolder\\" + app.Target;
             if (SHCreateItemFromParsingName(path, 0, in iid, out factory) < 0 || factory.GetImage(new SizeNative(side, side), 4, out bitmap) < 0)
                 return null;
             var source = Imaging.CreateBitmapSourceFromHBitmap(bitmap, 0, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(side, side));
@@ -756,13 +769,19 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private static bool OpenWebsite(Uri url, bool newWindow)
     {
         if (!newWindow) return OpenShell(url.AbsoluteUri);
-        var executable = new StringBuilder(32768);
-        uint length = (uint)executable.Capacity;
-        if (AssocQueryStringW(0x1000, 2, url.Scheme, null, executable, ref length) != 0) return false;
-        var exe = executable.ToString();
-        if (!Path.IsPathFullyQualified(exe) || !Browsers.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase)) return false;
+        var exe = DefaultBrowserExecutable(url.Scheme);
+        if (exe is null || !Browsers.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase)) return false;
         return Start(exe, Path.GetFileName(exe).Equals("firefox.exe", StringComparison.OrdinalIgnoreCase) ? "-new-window" : "--new-window",
             url.AbsoluteUri);
+    }
+
+    private static string? DefaultBrowserExecutable(string scheme)
+    {
+        var executable = new StringBuilder(32768);
+        uint length = (uint)executable.Capacity;
+        if (AssocQueryStringW(0x1000, 2, scheme, null, executable, ref length) != 0) return null;
+        var path = executable.ToString();
+        return Path.IsPathFullyQualified(path) ? path : null;
     }
 
     internal static bool OpenShell(string file)
