@@ -7,6 +7,7 @@ pageClass: marketing-home
 ---
 
 <script setup>
+import HomepageDemo from './.vitepress/theme/components/HomepageDemo.vue'
 import HomepageTestimonials from './.vitepress/theme/components/HomepageTestimonials.vue'
 </script>
 
@@ -20,10 +21,9 @@ import HomepageTestimonials from './.vitepress/theme/components/HomepageTestimon
 
 Put your apps, folders and favourite shortcuts on a 4-inch touchscreen. Pair it over Wi-Fi with EspDesktop for Mac or Windows.
 
+<!-- Native fragment links move keyboard focus along with the viewport. -->
 <div class="homepage-action">
-
-[See what you need](#setup) [Try the demo](#a-look-at-the-web-editor)
-
+  <a href="#setup" target="_self">See what you need</a> <a href="#a-look-at-the-web-editor" target="_self">Try the demo</a>
 </div>
 
 <p class="homepage-price"><strong>About $26 / £20 for the display.</strong> The app is free.</p>
@@ -128,7 +128,7 @@ Start a focus timer or run a saved workflow on your Mac.
 
 </section>
 
-<section class="homepage-editor" id="a-look-at-the-web-editor" aria-labelledby="espdesktop-in-action">
+<section class="homepage-editor" id="a-look-at-the-web-editor" tabindex="-1" aria-labelledby="espdesktop-in-action">
 
 <div class="homepage-shell homepage-editor-layout">
 
@@ -146,13 +146,7 @@ Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app i
 
 </div>
 
-<figure class="homepage-demo">
-  <iframe
-    src="./editor/index.html"
-    title="Interactive EspDesktop touchscreen demo"
-    loading="lazy"
-  ></iframe>
-</figure>
+<HomepageDemo />
 
 </div>
 
@@ -165,8 +159,8 @@ Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app i
 <div class="homepage-steps">
 
 1. **Get the display** Look for the 4-inch Guition ESP32-S3 4848S040. [Where to buy](/screens/4848s040#where-to-buy)
-2. **Install the firmware** Plug the display in over USB and follow the browser installer. Then join your Wi-Fi network. [Install guide](/screens/4848s040#install)
-3. **Pair the free app** Install EspDesktop, then enter the four-letter code shown on your display. [macOS setup](/macos) · [Windows setup](/windows)
+2. **Install the firmware** Connect the display over USB and run the installer in Chrome or Edge. Then join your 2.4 GHz Wi-Fi network. [Install guide](/screens/4848s040#install)
+3. **Pair the free app** Install EspDesktop, select your display and enter the code on its screen. [macOS setup](/macos) · [Windows setup](/windows)
 
 </div>
 
@@ -199,7 +193,7 @@ These six fictional quotes are placeholders for real user feedback.
 <FaqAccordion>
 
 ::: details Can I try EspDesktop before buying a screen?
-Yes. Open the [interactive demo](#a-look-at-the-web-editor) and tap the app tiles to try it in your browser.
+Yes. Open the <a href="#a-look-at-the-web-editor" target="_self">interactive demo</a> and tap the app tiles to try it in your browser.
 :::
 
 ::: details Which touchscreen do I need?
@@ -215,7 +209,7 @@ Yes. The EspDesktop app and display firmware are free. You buy the touchscreen s
 :::
 
 ::: details Will it work with my computer?
-The Mac app requires Apple silicon and macOS 13 or newer. The Windows app supports Intel, AMD, and Arm PCs. See the [macOS](/macos) and [Windows](/windows) setup guides for details.
+The Mac app requires Apple silicon and macOS 13 or newer. The Windows app supports Windows 11 on Intel, AMD and Arm PCs. See the [macOS](/macos) and [Windows](/windows) setup guides for details.
 :::
 
 ::: details What do I need to install the firmware?
@@ -258,7 +252,7 @@ Yes. With matching firmware and companion app releases, you can switch scenes, m
 
 <nav aria-label="Footer">
 
-[Source on GitHub](https://github.com/jtenniswood/espdesktop) [Support the project](https://www.buymeacoffee.com/jtenniswood)
+[Source on GitHub](https://github.com/jtenniswood/espdesktop) [Code signing policy](/reference/code-signing) [Support the project](https://www.buymeacoffee.com/jtenniswood)
 
 </nav>
 

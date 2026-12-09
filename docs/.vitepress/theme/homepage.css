@@ -11,10 +11,6 @@
   padding: 0;
 }
 
-:global(.marketing-home .sp-support-btn) {
-  display: none;
-}
-
 .homepage {
   --home-gutter: clamp(20px, 5.2vw, 88px);
   --home-width: 1280px;
@@ -92,7 +88,7 @@
   line-height: 1.5;
 }
 
-.homepage-action p {
+.homepage-action {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -274,21 +270,8 @@
   font-size: clamp(1rem, 1.4vw, 1.16rem);
 }
 
-.homepage-demo {
-  display: grid;
-  justify-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: clamp(4px, 3.1vw, 44px);
-  background: var(--vp-c-bg-soft);
-}
-
-.homepage-demo iframe {
-  display: block;
-  width: min(100%, 484px);
-  aspect-ratio: 1;
-  border: 0;
-  color-scheme: only light;
+.homepage-setup h2 {
+  scroll-margin-top: calc(var(--vp-nav-height) + 24px);
 }
 
 .homepage-steps ol {
@@ -390,22 +373,20 @@
 }
 
 @media (min-width: 768px) {
-  .homepage-editor-layout {
+  .homepage-editor-layout,
+  .homepage-faq {
     grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
   }
 
   .homepage-steps ol {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .homepage-faq {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-  }
 }
 
 @media (min-width: 960px) {
   .homepage-hero {
-    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    /* Keep the copy column aligned with the page shell on wide screens. */
+    grid-template-columns: max(46%, 50% - 56px) minmax(0, 1fr);
   }
 
   .homepage-intro {
@@ -414,7 +395,7 @@
   }
 
   .homepage-hero h1 {
-    font-size: clamp(3.75rem, 6.55vw, 7rem);
+    font-size: clamp(3.75rem, 6.55vw, 6.5rem);
   }
 
   .homepage-panel {
