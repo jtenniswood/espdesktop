@@ -82,10 +82,8 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
 
     // The panel caps its picker while keeping icons eligible for configured cards.
     public IReadOnlyList<CatalogueItem> Catalogue() =>
-        settings.Folders.Select(folder => new CatalogueItem(folder.Id, CatalogueLabel(folder.Label)))
-        .Concat(apps.Where(Allowed).Select(app => new CatalogueItem(app.Id, CatalogueLabel(app.Name),
-            WebsiteBrowser: WebsiteBrowserExecutable(app) != null)))
-        .OrderByDescending(item => item.WebsiteBrowser)
+        settings.Folders.Select(f => new CatalogueItem(f.Id, CatalogueLabel(f.Label)))
+        .Concat(apps.Where(Allowed).Select(a => new CatalogueItem(a.Id, CatalogueLabel(a.Name))))
         .Concat(audioInputs).ToArray();
 
     private const int StarterSize = 7;
@@ -160,14 +158,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         {
             var url = SafeActions.WebUrl(Text(message, "encodedUrl"));
             if (url is null) return "not_allowed";
-            var browserId = Text(message, "appId");
-            string? explicitBrowser = null;
-            if (!string.IsNullOrEmpty(browserId) && browserId != "system.default_browser")
-            {
-                var app = apps.FirstOrDefault(candidate => candidate.Id == browserId && Allowed(candidate));
-                if (app is null || (explicitBrowser = WebsiteBrowserExecutable(app)) is null) return "not_allowed";
-            }
-            return OpenWebsite(url, Text(message, "urlOpenBehavior") == "new_window", explicitBrowser) ? "opened" : "failed";
+            return OpenWebsite(url, Text(message, "urlOpenBehavior") == "new_window") ? "opened" : "failed";
         }
 
         var id = Text(message, "actionId");
@@ -775,15 +766,10 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         return Uri.TryCreate(url, UriKind.Absolute, out var file) && file.IsFile ? file.LocalPath : null;
     }
 
-    private static string? WebsiteBrowserExecutable(StartApp app) =>
-        app.Executable is { } executable && Path.IsPathFullyQualified(executable) &&
-        Browsers.Contains(Path.GetFileName(executable), StringComparer.OrdinalIgnoreCase) ? executable : null;
-
-    private static bool OpenWebsite(Uri url, bool newWindow, string? explicitBrowser)
+    private static bool OpenWebsite(Uri url, bool newWindow)
     {
-        if (!newWindow)
-            return explicitBrowser is null ? OpenShell(url.AbsoluteUri) : Start(explicitBrowser, url.AbsoluteUri);
-        var exe = explicitBrowser ?? DefaultBrowserExecutable(url.Scheme);
+        if (!newWindow) return OpenShell(url.AbsoluteUri);
+        var exe = DefaultBrowserExecutable(url.Scheme);
         if (exe is null || !Browsers.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase)) return false;
         return Start(exe, Path.GetFileName(exe).Equals("firefox.exe", StringComparison.OrdinalIgnoreCase) ? "-new-window" : "--new-window",
             url.AbsoluteUri);

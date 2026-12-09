@@ -45,10 +45,9 @@ struct CompanionAction {
   std::string obs_detail{};
   std::optional<bool> obs_available{};
   std::optional<uint32_t> shortcut_color{};
-  bool website_browser{false};
   bool operator==(const CompanionAction &other) const {
     return id == other.id && label == other.label && obs_state == other.obs_state && obs_detail == other.obs_detail &&
-      obs_available == other.obs_available && shortcut_color == other.shortcut_color && website_browser == other.website_browser;
+      obs_available == other.obs_available && shortcut_color == other.shortcut_color;
   }
 };
 
@@ -185,7 +184,7 @@ inline std::string companion_network_address(const CompanionRuntimeSnapshot &sna
 
 using CompanionActionSender = std::function<bool(const std::string &, const std::string &, const std::string &, const std::string &)>;
 using CompanionUrlSender = std::function<bool(const std::string &encoded_url, const std::string &request_id,
-                                              bool new_window, const std::string &browser_id)>;
+                                              bool new_window)>;
 using CompanionValueSender = std::function<bool(const std::string &, int, const std::string &)>;
 using CompanionActionResultHandler = std::function<void()>;
 using CompanionConnectionChangedHandler = std::function<void(bool)>;

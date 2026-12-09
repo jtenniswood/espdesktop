@@ -30,7 +30,7 @@ test("custom shortcut artwork is kept and legacy website artwork uses the browse
   assert.equal(card.entity, shortcut.entity);
   assert.equal(card.sensor, shortcut.sensor);
   assert.equal(card.options, shortcut.options + "," + option);
-  const oldWebsite = { ...website, options: website.options + "," + option };
+  const oldWebsite = { ...website, options: website.options + ",url_browser=com.example.Browser," + option };
   normalizeCompanionCard(oldWebsite);
   assert.equal(oldWebsite.entity, website.entity);
   assert.equal(oldWebsite.sensor, website.sensor);
@@ -121,12 +121,6 @@ test("previews use custom artwork, the preset target, or the default browser as 
   const [preset] = companionShortcutPresetCards("com.apple.Safari");
   const appShortcut = { ...base, ...preset, options: preset.options + ",shortcut_app_icon," + option };
   assert.equal(definitions.companion.renderPreview(appShortcut, subpage).appIconId, "com.apple.Safari");
-  const explicitBrowser = { ...website, options: website.options + ",url_browser=com.google.Chrome," + option };
-  normalizeCompanionCard(explicitBrowser);
-  assert.equal(explicitBrowser.entity, website.entity);
-  assert.equal(explicitBrowser.sensor, website.sensor);
-  assert.equal(explicitBrowser.options, website.options + ",url_browser=com.google.Chrome,artwork_app=com.google.Chrome");
-  assert.equal(definitions.companion.renderPreview(explicitBrowser, helpers).appIconId, "com.google.Chrome");
   const unencryptedWebsite = { ...website, sensor: "url.http%3A%2F%2Fexample.com%2F", options: option };
   assert.equal(definitions.companion.renderPreview(unencryptedWebsite, helpers).appIconId, "system.default_browser.http");
 });

@@ -31,7 +31,6 @@ protocol CompanionSessionResources: AnyObject {
     func inputDeviceActions() -> [(id: String, label: String)]
     func appleShortcutActions() -> [AppleShortcut]
     func launchableApps() -> [LaunchableApp]
-    func websiteBrowserIDs() -> Set<String>
     func appIconPixels(bundleIdentifier: String, pixelSide: Int) -> Data?
     func focusedCompanionActionIdentifier() async -> String
     func immediateFocusedApplicationIdentifier() -> String?
@@ -39,7 +38,7 @@ protocol CompanionSessionResources: AnyObject {
     func remoteCompanionCatalogues() -> RemoteCompanionCatalogues
     func performResultStatus(actionIdentifier: String, folderOpenBehavior: String, shortcutAppID: String?) async -> String
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool
-    func openURL(encodedURL: String, newWindow: Bool, browserID: String?) async -> Bool
+    func openURL(encodedURL: String, newWindow: Bool) async -> Bool
     func setMediaControlValue(_ value: Int, controlIdentifier: String) async -> Bool
     func setCoughButtonValue(_ value: Int, from session: ObjectIdentifier) -> Bool
     func setOBSFader(_ value: Int, controlIdentifier: String) async -> Bool
