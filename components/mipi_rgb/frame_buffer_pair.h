@@ -25,6 +25,7 @@ class FrameBufferPair {
     this->dirty_ = false;
 #if ESPDESKTOP_S3_DEFER_FRAME_COPIES
     this->stale_ = {};
+    this->strip_axis_ = StripAxis::NONE;
     this->overwritten_.reset();
     this->copied_bytes_ = 0;
 #endif
@@ -41,24 +42,40 @@ class FrameBufferPair {
 
   bool write(int x, int y, int width, int height, const uint8_t *pixels,
              int x_offset, int y_offset, int x_pad) {
-    if (!this->available() || !pixels || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+    if (!pixels || x_offset < 0 || y_offset < 0 || x_pad < 0) return false;
+    return this->write_rect(x, y, width, height, [&](uint16_t *dest) {
+      const size_t stride = (static_cast<size_t>(x_offset) + width + x_pad) * sizeof(uint16_t);
+      pixels += static_cast<size_t>(y_offset) * stride + x_offset * sizeof(uint16_t);
+      const size_t row_bytes = width * sizeof(uint16_t);
+      if (width == this->width_ && stride == row_bytes) {
+        std::memcpy(dest, pixels, row_bytes * height);
+      } else {
+        for (int row = 0; row < height; ++row) {
+          std::memcpy(dest + static_cast<size_t>(row) * this->width_,
+                      pixels + row * stride, row_bytes);
+        }
+      }
+    });
+  }
+
+  // Repair and track the whole LVGL strip once even when the writer works in tiles.
+  template<typename Writer>
+  bool write_rect(int x, int y, int width, int height, Writer write_pixels) {
+    if (!this->available() || x < 0 || y < 0 || width <= 0 || height <= 0 ||
         x > this->width_ || width > this->width_ - x ||
-        y > this->height_ || height > this->height_ - y ||
-        x_offset < 0 || y_offset < 0 || x_pad < 0) return false;
+        y > this->height_ || height > this->height_ - y) return false;
 #if ESPDESKTOP_S3_DEFER_FRAME_COPIES
-    if (width == this->width_ && this->height_ <= static_cast<int>(this->overwritten_.size())) {
-      for (int row = y; row < y + height; ++row) this->overwritten_.set(row);
+    const int limit = static_cast<int>(this->overwritten_.size());
+    if (width == this->width_ && this->height_ <= limit) {
+      this->track_strip_(StripAxis::ROWS, y, height);
+    } else if (height == this->height_ && this->width_ <= limit) {
+      this->track_strip_(StripAxis::COLUMNS, x, width);
     } else {
       // Repair the old frame before a partial write so its new pixels remain intact.
       this->prepare();
     }
 #endif
-    const size_t stride = (static_cast<size_t>(x_offset) + width + x_pad) * sizeof(uint16_t);
-    pixels += static_cast<size_t>(y_offset) * stride + x_offset * sizeof(uint16_t);
-    for (int row = 0; row < height; ++row) {
-      std::memcpy(this->back_ + static_cast<size_t>(y + row) * this->width_ + x,
-                  pixels + row * stride, width * sizeof(uint16_t));
-    }
+    write_pixels(this->back_ + static_cast<size_t>(y) * this->width_ + x);
     if (!this->dirty_) {
       this->left_ = x;
       this->top_ = y;
@@ -85,10 +102,23 @@ class FrameBufferPair {
   // Restore any pixels from the previous frame that the next one still needs.
   void prepare() {
 #if ESPDESKTOP_S3_DEFER_FRAME_COPIES
-    for (int row = this->stale_.top; row < this->stale_.bottom; ++row) {
-      if (this->height_ <= static_cast<int>(this->overwritten_.size()) && this->overwritten_[row]) continue;
-      this->copy_(this->stale_.left, row, this->stale_.right, row + 1);
-      this->copied_bytes_ += (this->stale_.right - this->stale_.left) * sizeof(uint16_t);
+    const auto damage = this->stale_;
+    if (damage.top == damage.bottom) return;
+    if (this->strip_axis_ == StripAxis::NONE) {
+      this->copied_bytes_ += this->copy_(damage.left, damage.top, damage.right, damage.bottom);
+    } else {
+      const bool columns = this->strip_axis_ == StripAxis::COLUMNS;
+      const int end = columns ? damage.right : damage.bottom;
+      int pos = columns ? damage.left : damage.top;
+      while (pos < end) {
+        while (pos < end && this->overwritten_[pos]) ++pos;
+        const int start = pos;
+        while (pos < end && !this->overwritten_[pos]) ++pos;
+        if (start < pos) {
+          this->copied_bytes_ += columns ? this->copy_(start, damage.top, pos, damage.bottom)
+                                         : this->copy_(damage.left, start, damage.right, pos);
+        }
+      }
     }
     this->stale_ = {};
 #endif
@@ -106,11 +136,13 @@ class FrameBufferPair {
     this->copied_bytes_ = 0;
     const bool defer =
 #if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
-        this->overwritten_.count() == static_cast<size_t>(this->height_);
+        this->overwritten_.count() == static_cast<size_t>(
+            this->strip_axis_ == StripAxis::COLUMNS ? this->width_ : this->height_);
 #else
         true;
 #endif
     this->overwritten_.reset();
+    this->strip_axis_ = StripAxis::NONE;
     if (defer) {
       this->stale_ = {this->left_, this->top_, this->right_, this->bottom_};
 #if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
@@ -127,9 +159,9 @@ class FrameBufferPair {
 
  protected:
   size_t copy_current_() {
+#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
     const size_t bounding_pixels = static_cast<size_t>(this->right_ - this->left_) *
                                    (this->bottom_ - this->top_);
-#if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
     const auto region_count = this->region_count_;
     const auto region_pixels = this->region_pixels_;
     this->region_count_ = 0;
@@ -142,16 +174,21 @@ class FrameBufferPair {
       return region_pixels * sizeof(uint16_t);
     }
 #endif
-    this->copy_(this->left_, this->top_, this->right_, this->bottom_);
-    return bounding_pixels * sizeof(uint16_t);
+    return this->copy_(this->left_, this->top_, this->right_, this->bottom_);
   }
 
-  void copy_(int left, int top, int right, int bottom) {
-    for (int row = top; row < bottom; ++row) {
-      const size_t offset = static_cast<size_t>(row) * this->width_ + left;
-      std::memcpy(this->back_ + offset, this->front_ + offset,
-                  (right - left) * sizeof(uint16_t));
+  size_t copy_(int left, int top, int right, int bottom) {
+    const size_t row_bytes = (right - left) * sizeof(uint16_t);
+    const size_t bytes = row_bytes * (bottom - top);
+    size_t offset = static_cast<size_t>(top) * this->width_ + left;
+    if (right - left == this->width_) {
+      std::memcpy(this->back_ + offset, this->front_ + offset, bytes);
+    } else {
+      for (int row = top; row < bottom; ++row, offset += this->width_) {
+        std::memcpy(this->back_ + offset, this->front_ + offset, row_bytes);
+      }
     }
+    return bytes;
   }
 
 #if ESPDESKTOP_S3_COPY_DIRTY_REGIONS
@@ -163,6 +200,20 @@ class FrameBufferPair {
   size_t region_pixels_ = 0;
 #endif
 #if ESPDESKTOP_S3_DEFER_FRAME_COPIES
+  enum class StripAxis : uint8_t { NONE, ROWS, COLUMNS };
+
+  void track_strip_(StripAxis axis, int start, int length) {
+    if (this->strip_axis_ != axis) {
+      // Finish outstanding repairs before reusing the same bits for the other orientation.
+      if (this->strip_axis_ != StripAxis::NONE) {
+        this->prepare();
+        this->overwritten_.reset();
+      }
+      this->strip_axis_ = axis;
+    }
+    for (int pos = start; pos < start + length; ++pos) this->overwritten_.set(pos);
+  }
+
   struct Damage {
     int left = 0, top = 0, right = 0, bottom = 0;
   };
@@ -176,6 +227,9 @@ class FrameBufferPair {
   int height_ = 0;
   int left_ = 0, top_ = 0, right_ = 0, bottom_ = 0;
   bool dirty_ = false;
+#if ESPDESKTOP_S3_DEFER_FRAME_COPIES
+  StripAxis strip_axis_ = StripAxis::NONE;
+#endif
 };
 
 }  // namespace esphome::mipi_rgb

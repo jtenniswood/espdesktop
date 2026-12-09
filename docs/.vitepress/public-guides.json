@@ -36,6 +36,7 @@
   "Settings and permissions": [
     "settings/screen.md",
     "settings/system.md",
+    "settings/ai-layout.md",
     "settings/diagnostics.md",
     "getting-started/home-assistant-actions.md",
     "settings/mac-app.md",

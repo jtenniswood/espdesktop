@@ -1,3 +1,5 @@
+import { copyTextToClipboard } from "../features/browser_clipboard";
+import type { NativePanelConfigController } from "../controllers/native_panel_config_controller";
 import { buildDiagnosticsCard } from "./settings_diagnostics";
 import { buildResetSettings } from "./settings_reset_section";
 import { state } from "../state/app_instance";
@@ -19,7 +21,10 @@ import type { PublicFirmwareInstallFeature } from "./public_firmware_install";
 import type { ControlsFieldsFeature } from "./controls_fields";
 import { type SettingsPageHelpersFeature } from "./settings_page_helpers";
 
+const MCP_SETUP_GUIDE = "https://espdesktop.com/settings/ai-layout";
+
 export interface SettingsSystemSectionActions {
+    nativePanelConfig: Pick<NativePanelConfigController, "writeAiLayoutAccess">;
     buildIdentityCard?(): HTMLElement;
     exportBackup(): void;
     importBackup(): void;
@@ -73,6 +78,162 @@ export function createSettingsSystemSectionFeature(
     const { installPublicFirmwareViaWebOta } = publicFirmwareInstall;
 
     // ── Settings System Section ────────────────────────────────────────
+    function buildAiLayoutAccessCard(): HTMLElement {
+        const badge: HTMLElement = statusBadge("MCP server on");
+        badge.className = "sp-card-badge";
+        badge.classList.add("sp-hidden");
+        const body = document.createElement("div");
+        const { row, input } = toggleRow("Allow AI layout access", "sp-set-ai-layout-access", false);
+        const description = infoPanel(
+            "sp-ai-layout-access-description",
+            "Turn on access to arrange your display with your AI assistant.",
+        );
+        const instruction: HTMLElement = description.lastElementChild;
+        input.setAttribute("aria-describedby", description.id);
+        input.disabled = true;
+        const status = document.createElement("p");
+        status.className = "sp-mcp-status";
+        status.setAttribute("role", "status");
+
+        const guide = document.createElement("a");
+        guide.id = "sp-mcp-guide";
+        guide.href = MCP_SETUP_GUIDE;
+        guide.target = "_blank";
+        guide.rel = "noopener noreferrer";
+        guide.textContent = "Setup guide";
+
+        const connection = document.createElement("div");
+        connection.className = "sp-mcp-setup";
+
+        const address = new URL("/api/v1/espdesktop/mcp", window.location.href).href;
+        const url = document.createElement("input");
+        url.id = "sp-mcp-url";
+        url.className = "sp-input";
+        url.readOnly = true;
+        url.value = address;
+        const urlLabel = fieldLabel("Server URL", url.id);
+        const urlRow = document.createElement("div");
+        urlRow.className = "sp-mcp-field";
+        const copyUrl = createActionButton("sp-action-btn sp-cancel-btn", "Copy URL");
+        urlRow.append(url, copyUrl);
+        const manualFields = document.createElement("div");
+        manualFields.append(urlLabel, urlRow);
+        const manual = inlineDisclosure("Manual setup", manualFields, false);
+        manual.hidden = true;
+
+        const prompt = document.createElement("textarea");
+        prompt.id = "sp-mcp-prompt";
+        prompt.className = "sp-input sp-textarea";
+        prompt.readOnly = true;
+        prompt.spellcheck = false;
+        prompt.rows = 3;
+        prompt.setAttribute("aria-label", "Setup prompt");
+        prompt.value = `Help me connect my EspDesktop display using MCP at ${address}.`;
+        const copyPrompt = createActionButton("sp-action-btn sp-save-btn", "Copy prompt");
+        const promptField = document.createElement("div");
+        promptField.className = "sp-mcp-prompt";
+        promptField.append(prompt, copyPrompt);
+        const promptPanel = inlineDisclosure("Setup prompt", promptField, false);
+        promptPanel.hidden = true;
+
+        async function copyField(field: HTMLInputElement | HTMLTextAreaElement, label: string) {
+            const value = field.value;
+            if (!value) return;
+            try {
+                await copyTextToClipboard(document, window.navigator, value);
+                status.textContent = `${label} copied.`;
+            } catch {
+                if (input.checked && field.value === value) {
+                    field.focus();
+                    field.select();
+                    status.textContent = `Use your browser’s Copy command to copy the selected ${label.toLowerCase()}.`;
+                }
+            }
+        }
+        copyUrl.addEventListener("click", () => void copyField(url, "Server URL"));
+        copyPrompt.addEventListener("click", () => void copyField(prompt, "Setup prompt"));
+
+        connection.append(promptPanel, manual, guide, status);
+        body.append(row, description, connection);
+
+        function showConnection(enabled: boolean) {
+            promptPanel.hidden = !enabled;
+            manual.hidden = !enabled;
+            instruction.textContent = enabled
+                ? "Open Setup prompt, then copy and paste it into your AI assistant."
+                : "Turn on access to arrange your display with your AI assistant.";
+        }
+
+        let refreshing = false;
+        let saving = false;
+        async function refresh(): Promise<void> {
+            if (refreshing || saving) return;
+            refreshing = true;
+            input.disabled = true;
+            showConnection(false);
+            badge.classList.add("sp-hidden");
+            try {
+                if (window.location.protocol === "espdesktop-usb:" ||
+                    window.location.hostname.endsWith(".espdesktop.invalid")) {
+                    status.textContent = "Open the display’s local address in your browser to use the MCP server.";
+                    return;
+                }
+                const response = await fetch("/api/v1/espdesktop/mcp/status", { cache: "no-store", credentials: "include" });
+                if (!response.ok || !response.headers.get("Content-Type")?.startsWith("application/json")) {
+                    showConnection(false);
+                    status.textContent = "This firmware does not support AI layout access.";
+                    return;
+                }
+                const { enabled } = await response.json();
+                if (typeof enabled !== "boolean") throw new Error("Invalid MCP status");
+                input.checked = enabled;
+                badge.classList.toggle("sp-hidden", !enabled);
+                showConnection(enabled);
+                input.disabled = false;
+            } catch {
+                status.textContent = "Could not read this setting. Close and reopen it to try again.";
+            } finally {
+                refreshing = false;
+            }
+        }
+
+        input.addEventListener("change", async () => {
+            if (input.disabled) return;
+            saving = true;
+            input.disabled = true;
+            try {
+                const saved = await actions.nativePanelConfig.writeAiLayoutAccess(input.checked);
+                status.textContent = saved === "saved" || saved === "mirror-failed"
+                    ? "" : "Could not save AI layout access.";
+            } catch {
+                status.textContent = "Could not save AI layout access.";
+            } finally {
+                saving = false;
+            }
+            await refresh();
+        });
+        const card: HTMLElement = makeCollapsibleCard("MCP Server", body, true, badge);
+        // Collapsible cards update their class before this click listener runs.
+        const header = card.querySelector<HTMLElement>(".card-header")!;
+        header.setAttribute("role", "button");
+        header.setAttribute("aria-expanded", "false");
+        header.tabIndex = 0;
+        header.addEventListener("keydown", event => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            header.click();
+        });
+        header.addEventListener("click", () => {
+            const expanded = !card.classList.contains("collapsed");
+            header.setAttribute("aria-expanded", String(expanded));
+            if (expanded) {
+                status.textContent = "";
+                void refresh();
+            }
+        });
+        return card;
+    }
+
     function buildSystemSettingsCards(this: any) {
         var backupBody: any = document.createElement("div");
         var backupRow: any = document.createElement("div");
@@ -343,6 +504,7 @@ export function createSettingsSystemSectionFeature(
         return {
             identityCard: actions.buildIdentityCard?.(),
             backupCard: backupCard,
+            aiLayoutAccessCard: buildAiLayoutAccessCard(),
             diagnosticsCard: buildDiagnosticsCard(makeCollapsibleCard, createActionButton, toggleRow, requestApi.postSwitch),
             resetCard: window.location.protocol === "espdesktop-usb:"
                 ? undefined

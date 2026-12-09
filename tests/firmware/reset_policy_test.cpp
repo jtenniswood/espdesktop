@@ -196,6 +196,11 @@ int main() {
   assert(!write_requires_epoch("/wifisave"));
   assert(!write_requires_epoch("/wifisave?ssid=setup"));
   assert(!write_requires_epoch("/update"));
+  assert(!write_requires_epoch("/api/v1/espdesktop/mcp"));
+  assert(allow_web_write(true, false, "/api/v1/espdesktop/mcp", false, false));
+  assert(!allow_web_write(true, true, "/api/v1/espdesktop/mcp", false, false));
+  assert(write_requires_epoch("/api/v1/espdesktop/mcp/status"));
+  assert(write_requires_epoch("/api/v1/espdesktop/draft"));
   assert(write_requires_epoch("/update/firmware/install"));
   assert(write_requires_epoch("/wifisave/config"));
   assert(write_requires_epoch("/api/v1/config"));

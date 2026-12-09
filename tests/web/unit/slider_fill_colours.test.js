@@ -76,7 +76,16 @@ test("striped custom cards render the readable stripe tones on both pages and th
   ui.initializeAppState();
   function element() {
     const node = { children: [], className: "", style: { setProperty(name, value) { this[name] = value; } }, querySelector() { return null; }, setAttribute() {}, removeAttribute() {}, appendChild(child) { this.children.push(child); } };
-    node.classList = { contains(name) { return node.className.split(" ").includes(name); } };
+    node.insertBefore = child => node.appendChild(child);
+    node.classList = {
+      contains(name) { return node.className.split(" ").includes(name); },
+      toggle(name, force) {
+        const classes = new Set(node.className.split(" ").filter(Boolean));
+        if (force) classes.add(name);
+        else classes.delete(name);
+        node.className = [...classes].join(" ");
+      },
+    };
     return node;
   }
   for (const theme of ["Dark", "Light"]) for (const subpage of [false, true]) {

@@ -68,7 +68,7 @@
     "docs:check-installer": "node scripts/check_docs_installer.js --browser"
   },
   "devDependencies": {
-    "@mixmark-io/domino": "2.2.0",
+    "@mixmark-io/domino": "2.3.0",
     "esbuild": "^0.28.0",
     "esp-web-tools": "10.5.2",
     "playwright": "^1.60.0",

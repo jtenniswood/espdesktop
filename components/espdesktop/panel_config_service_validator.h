@@ -73,6 +73,7 @@ public:
   static bool valid_display_setting(std::string_view key, std::string_view value) {
     if (key == DISPLAY_BRIGHTNESS_PREFERENCES_KEY) return parse_display_brightness_preferences(value).has_value();
     if (key == DISPLAY_THEME_PREFERENCES_KEY) return parse_display_theme_preferences(value).has_value();
+    if (key == "ai_layout_access") return value == "1";
     if (key == SCREEN_SCHEDULE_PREFERENCES_KEY) return parse_screen_schedule_preferences(value).has_value();
     const auto index = panel_settings::scalar_setting_index(key);
     return index == panel_settings::SCALAR_RULES.size() || panel_settings::SCALAR_RULES[index].valid(value);

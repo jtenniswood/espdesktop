@@ -62,6 +62,10 @@ If an update leaves the display unpaired or unavailable, see [update and compati
 
 In EspDesktop, open **Updates → Check for updates** or enable **Automatically check for updates**. Choose **Release downloads** and run the newer installer. It keeps your settings and display pairing.
 
+### MCP Server
+
+Open **MCP Server** to connect a local AI assistant that can propose moves and resizes for existing home-screen cards. [Set up AI layout access](/settings/ai-layout).
+
 ### Diagnostics
 
 Open **System > Diagnostics** to capture the physical display or export recent device logs. [Enable and use Diagnostics](/settings/diagnostics).

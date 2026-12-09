@@ -88,6 +88,7 @@
     "product/v2/app_shortcuts/whatsapp.json",
     "product/v2/app_shortcuts/windows-app.json",
     "product/v2/app_shortcuts/xcode.json",
+    "product/v2/app_shortcuts/yogurt.json",
     "product/v2/app_shortcuts/zoom.json"
   ],
   "generator": "python3 scripts/build.py companion",
@@ -189,6 +190,7 @@
     "macos/EspDesktop/Sources/Companion/Resources/AppShortcuts/whatsapp.json",
     "macos/EspDesktop/Sources/Companion/Resources/AppShortcuts/windows-app.json",
     "macos/EspDesktop/Sources/Companion/Resources/AppShortcuts/xcode.json",
+    "macos/EspDesktop/Sources/Companion/Resources/AppShortcuts/yogurt.json",
     "macos/EspDesktop/Sources/Companion/Resources/AppShortcuts/zoom.json",
     "product/generated/companion_compatibility.json",
     "docs/reference/companion-compatibility.md"

@@ -118,7 +118,8 @@ private:
       if (legacy) return *legacy == "1" ? "focus" : "manual";
     }
     if (setting == Setting::COMPANION_RETURN_HOME_ON_APP_SWITCH && explicit_mode) return fallback;
-    return snapshot->scalars[index].value_or(fallback);
+    const auto value = snapshot->scalars[index].value_or(fallback);
+    return setting == Setting::SCREEN_ROTATION ? panel_settings::effective_rotation(value, limits_.device_profile) : value;
   }
 
   int key(const Store &store, pages::PageId id) const {

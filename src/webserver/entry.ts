@@ -1,6 +1,7 @@
 import { screenSchedulePreferencesFromState } from "./model/screen_schedule_preferences";
 import { displayThemePreferencesFromState } from "./model/display_theme_preferences";
 import { createFirstRunSetup } from "./application/first_run_setup";
+import { reviewEspDesktopDraft } from "./application/espdesktop_mcp_review";
 import { resetAwareFetch } from "./api/reset_session";
 import type { CardConfig } from "./contracts/types";
 import * as DeviceConfig from "./device_config";
@@ -768,6 +769,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       updateFrequency: state.updateFrequency,
       updateFrequencyOptions: state.updateFreqOptions,
       screenRotationOptions: screenRotation.allOptions(),
+      screenRotationDefault: layout.config.features?.screenRotationDefault ?? "0",
     });
   };
   const gridColsForImportedSettings = (importedSettings: any): number => {
@@ -916,6 +918,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     runtime, screenScheduleState, schedulePostApi, fields, settingsHelpers,
   );
   const systemSection = createSettingsSystemSectionFeature({
+    nativePanelConfig,
     buildIdentityCard: identity.buildCard,
     exportBackup: backupApplication.exportConfig,
     importBackup: backupApplication.importConfig,
@@ -1097,6 +1100,12 @@ function startEspDesktop(): void {
       if (result === true) {
         void context.configuration.codec.refreshNativePages();
         context.controllers.buttonSettings.render();
+        const openLayoutDraft = () => {
+          const id = /^#layout-draft=([a-f0-9]{32})$/.exec(context.dom.window.location.hash)?.[1];
+          if (id) void reviewEspDesktopDraft(context, id);
+        };
+        context.dom.window.addEventListener("hashchange", openLayoutDraft);
+        openLayoutDraft();
       }
     });
   };
