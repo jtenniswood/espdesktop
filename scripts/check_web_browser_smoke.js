@@ -5862,6 +5862,11 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     }
     await openURLCard();
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
+    const urlInput = page.getByRole("textbox", { name: "URL", exact: true });
+    await urlInput.fill("www.example.com/dashboard");
+    await urlInput.press("Tab");
+    assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
+      "Open URL adds HTTPS when leaving the field");
     await urlMode.selectOption("new_window");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => nativeState.document.buttons[2].includes("url_open_behavior=new_window"),
@@ -5871,6 +5876,8 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await seedNativeDocument(page, nativeState);
     await openURLCard();
     assert.strictEqual(await urlMode.inputValue(), "new_window", "the new window choice survives reload");
+    assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
+      "Open URL keeps the HTTPS address after saving and reloading");
     await urlMode.selectOption("new_tab");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
