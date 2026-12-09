@@ -219,7 +219,6 @@ async function checkBrowser() {
     }
     assert.equal(await demoSection.getByRole('button').count(), 0, 'The app demo opens directly without a layout selector');
 
-    assert.equal(await page.locator('.testimonial').count(), 6);
     assert(await page.locator('.docs-faq details').count() >= 12);
     const question = page.locator('.docs-faq details').filter({ hasText: 'Do I need Home Assistant?' });
     await question.locator('summary').click();

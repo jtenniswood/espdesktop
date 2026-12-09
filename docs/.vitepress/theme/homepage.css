@@ -193,8 +193,6 @@
 }
 
 .homepage-features,
-.homepage-setup,
-.homepage-quotes,
 .homepage-faq {
   padding-block: var(--home-section-space);
 }
@@ -270,6 +268,10 @@
   font-size: clamp(1rem, 1.4vw, 1.16rem);
 }
 
+.homepage-setup {
+  padding-top: var(--home-section-space);
+}
+
 .homepage-setup h2 {
   scroll-margin-top: calc(var(--vp-nav-height) + 24px);
 }
@@ -305,10 +307,6 @@
   display: block;
   margin-bottom: 8px;
   font-size: clamp(1.3rem, 2.35vw, 1.85rem);
-}
-
-.homepage-quotes {
-  background: var(--vp-c-bg-alt);
 }
 
 .homepage-faq {
