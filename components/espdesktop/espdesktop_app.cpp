@@ -45,6 +45,9 @@
 #include "connector_state.h"
 #include "home_assistant_card_actions.h"
 #include "native_card_buttons.h"
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+#include "esp_attr.h"
+#endif
 #include "home_assistant_setup_endpoint.h"
 #include "live_subpage_preview_endpoint.h"
 #ifdef USE_COMPANION
@@ -62,6 +65,32 @@ extern "C" bool espdesktop_native_configuration_generation(uint32_t *generation)
   *generation = state.generation;
   return true;
 }
+
+#ifdef USE_ESPDESKTOP_NATIVE_CARD_BUTTONS
+namespace espdesktop::home_assistant {
+void NativeCardButton::press_action() {
+  if (native_api_actions_available() && assigned()) press_card(id_);
+}
+
+#ifdef ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS
+EXT_RAM_NOINIT_ATTR NativeCardButtonStorage native_card_button_storage[ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY];
+
+void initialize_native_card_buttons() {
+  for (auto &slot : native_card_button_storage) {
+    auto *button = new (slot.bytes) NativeCardButton();
+    button->configure({}, {}, 0);
+  }
+}
+#endif
+}  // namespace espdesktop::home_assistant
+#endif
+
+#if defined(USE_WEBSERVER) && defined(ESPDESKTOP_STATIC_NATIVE_CARD_BUTTONS)
+extern "C" bool espdesktop_is_unassigned_card_button(const void *source) {
+  return espdesktop::home_assistant::is_native_card_button_slot(source) &&
+         !static_cast<const espdesktop::home_assistant::NativeCardButton *>(source)->assigned();
+}
+#endif
 
 #if defined(USE_WEBSERVER) && defined(USE_ESPDESKTOP_NATIVE_CARD_BUTTONS)
 extern "C" bool espdesktop_is_native_card_web_press(const char *path, size_t size) {
