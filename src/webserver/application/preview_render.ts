@@ -663,6 +663,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 var typePreview: any = previewTypeDef && previewTypeDef.renderPreview
                     ? previewTypeDef.renderPreview(b, {
                         escHtml: escHtml, cardSize: slotSz || 1,
+                        shortcutOwner,
                         cardBackgroundColor: cardOffColor,
                         cardProgressColor: cardProgressColor(cardOffColor),
                         cardTextColor: cardOffColor ? cardPreviewTextColor(cardOffColor) : "#" + previewColors.textPrimary,

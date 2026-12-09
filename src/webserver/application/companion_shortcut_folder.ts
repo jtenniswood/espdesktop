@@ -1,4 +1,3 @@
-import { preserveArtworkApplication } from "../model/config_primitives";
 import { preserveGeneratedCardExclusions } from "../model/generated_page_cards";
 import { COMPANION_SHORTCUT_APPS as BUNDLED_SHORTCUT_APPS, SHORTCUT_CATALOGUE_STARTER_ONLY } from "../generated/app_shortcuts";
 import { bundledExpandedShortcuts, SCOPED_SHORTCUT_PREFIX } from "./companion_shortcut_data";
@@ -243,7 +242,11 @@ export function normalizeCompanionCardOptions(card: any): string {
         for (const key of ["confirm_message", "confirm_yes", "confirm_no"])
             options = setConfigOptionValue(options, key, configOptionValue(card.options, key));
     }
-    if (mode === "shortcut") return preserveArtworkApplication(card.options, options);
+    if (mode === "shortcut") {
+        options = setConfigOptionValue(options, "artwork_app", "");
+        return setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
+            companionShortcutActionIdValid(card.entity) && configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION));
+    }
     if (mode !== "app") return options;
 
     // App launch cards now always use the Mac app icon. Drop the legacy opt-out
@@ -474,11 +477,11 @@ function companionShortcutPresetIdentity(card: any, preserveUnavailablePreset = 
     return companionShortcutChoices(bundleIdentifier).some(item => item.id === id) ? raw : "";
 }
 
-export function companionShortcutAppIconId(card: any): string {
+export function companionShortcutAppIconId(card: any, subpageApplication = ""): string {
     if (!configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION) ||
         !companionShortcutActionIdValid(card.entity)) return "";
     const preset = companionShortcutPresetIdentity(card, true);
-    return preset.slice(0, preset.lastIndexOf(":"));
+    return preset ? preset.slice(0, preset.lastIndexOf(":")) : subpageApplication;
 }
 
 export function reconnectAthenaShortcutSubpage(

@@ -238,8 +238,7 @@ inline void grid_update_companion_app_icon_palette(
     connection_observer_registered = true;
   }
   companion_update_app_icon_card_palette(
-      *source, slot.btn, companion_app_icon_enabled(config) || !configured_card_artwork(config).empty() ||
-          !companion_shortcut_app_icon_id(config).empty(),
+      *source, slot.btn, source->app_icon_mode,
       palette.off_val,
       palette.on_val,
       display.color.red_percent, display.color.green_percent,
@@ -426,7 +425,7 @@ inline bool info_only_hidden_card_type(const espdesktop::cards::Context &context
 inline void setup_card_visual(BtnSlot &s, const ParsedCfg &p,
                               const espdesktop::cards::Context &context,
                               const GridConfig &cfg,
-                              const CardPalette &default_palette) {
+                              const CardPalette &default_palette, const ParsedCfg *parent = nullptr) {
   const DisplayProfile display = display_profile_from_grid_config(cfg);
   const CardPalette palette = card_palette_for_config(default_palette, p, display);
   const auto family = context.family;
@@ -487,7 +486,7 @@ inline void setup_card_visual(BtnSlot &s, const ParsedCfg &p,
   }
 
   if (espdesktop::cards::basic_action_driver_setup_visual(
-        s, p, context, palette.sensor_val)) {
+        s, p, context, palette.sensor_val, parent)) {
 #ifdef USE_COMPANION
     if (p.type == "companion" && !apple_shortcut_workflow_icon(p))
       grid_update_companion_app_icon_palette(s, p, palette, display);
@@ -1571,7 +1570,7 @@ inline void grid_phase2(
           context.family == espdesktop::cards::Family::IMAGE);
       display_apply_main_width(sub_slot.icon_lbl, display);
       display_apply_slot_text_width(sub_slot, display);
-      setup_card_visual(sub_slot, sb_cfg, context, cfg, page_palette);
+      setup_card_visual(sub_slot, sb_cfg, context, cfg, page_palette, &p);
       refresh_card_layout(sub_slot, sb_cfg, cfg, rs, cs);
       if (retired_home_assistant_card(sb_cfg)) continue;
 

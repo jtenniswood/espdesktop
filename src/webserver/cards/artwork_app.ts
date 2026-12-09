@@ -50,8 +50,7 @@ export function renderIconModeSettings(panel: HTMLElement, helpers: IconSettings
 
 export function renderArtworkIconSettings(panel: HTMLElement, card: CardConfig,
     helpers: IconSettingsFields & { saveField(field: string, value: string): void },
-    loadActions: () => Promise<readonly CompanionAction[]>, renderPreview: () => void,
-    shortcutIcon?: { enabled: boolean; setEnabled(enabled: boolean): void }): void {
+    loadActions: () => Promise<readonly CompanionAction[]>, renderPreview: () => void): void {
     const document = panel.ownerDocument;
     const select = document.createElement("select");
     select.className = "sp-select";
@@ -80,11 +79,8 @@ export function renderArtworkIconSettings(panel: HTMLElement, card: CardConfig,
         saveArtwork(selected);
         renderPreview();
     });
-    renderIconModeSettings(panel, helpers, "App Icon", Boolean(selected || shortcutIcon?.enabled), card.icon,
-        enabled => {
-            shortcutIcon?.setEnabled(enabled);
-            saveArtwork(enabled ? selected : "");
-        }, icon => {
+    renderIconModeSettings(panel, helpers, "App Icon", Boolean(selected), card.icon,
+        enabled => saveArtwork(enabled ? selected : ""), icon => {
             card.icon = icon;
             helpers.saveField("icon", icon);
         }, renderPreview, field);
