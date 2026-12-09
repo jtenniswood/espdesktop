@@ -11,7 +11,7 @@ A **Website** card opens a web address in the default browser on your paired com
 
 1. Open the display’s setup page and select an empty tile.
 2. Choose **Website**. If the picker shows connector tabs, look under **Companion**.
-3. In the **Open URL** form, enter an `http://` or `https://` address without an embedded username or password.
+3. In the **Open URL** form, enter a domain such as `www.example.com` to add `https://` automatically, or enter a full `http://` or `https://` address. Leave out usernames and passwords.
 4. Under **Open in**, keep **New tab** or choose **New window**, then select **Save**.
 
 <a href="/images/web-editor-website.jpg">

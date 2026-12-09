@@ -847,6 +847,17 @@ export function runCompanionShortcutFeatureTests(): void {
   if (companionUrlValue(urlConfig) !== "https://example.com/dashboard?room=office") {
     throw new Error("Companion URL card values must round-trip");
   }
+  const bareUrl = "www.example.com:8443/dashboard?room=office#lights";
+  if (companionUrlValue(companionUrlConfig(" " + bareUrl + " ")) !== "https://" + bareUrl) {
+    throw new Error("Bare Companion URL domains must default to HTTPS and retain the port and path");
+  }
+  const httpUrl = "http://example.com/dashboard";
+  if (companionUrlValue(companionUrlConfig(httpUrl)) !== httpUrl) {
+    throw new Error("Companion URL cards must preserve an explicit HTTP scheme");
+  }
+  if (companionUrlConfig("/example.com") !== "") {
+    throw new Error("Companion URL cards must reject relative paths");
+  }
   if (companionUrlConfig("file:///Applications/Calculator.app") !== "") {
     throw new Error("Companion URL cards must reject non-web schemes");
   }
