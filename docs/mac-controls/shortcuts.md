@@ -34,6 +34,12 @@ On Windows, saved custom shortcuts map Command and Control to **Ctrl**, and Opti
 
 [Look up keyboard shortcut presets by app](/reference/shortcut-presets).
 
+### Global hotkeys on Mac
+
+For Superwhisper dictation, add a **Custom** card to Home or an ordinary subpage. Enter your Toggle Recording shortcut (Option + Space by default). With the cursor in a text field, tap once to start dictation and again to insert the text. [Superwhisper keyboard settings](https://superwhisper.com/docs/get-started/essential-settings)
+
+For OmniWM, add a **Custom** card in the same way for each workspace or window action. Enter its current binding from **Settings → Keyboard Shortcuts** so the action applies to the workspace or window you are using. [OmniWM keyboard shortcuts](https://omniwm.app/guides/keyboard-shortcuts/)
+
 ### Google Meet on Mac
 
 Install [Google Meet](https://meet.google.com/) using **File → Add to Dock** in Safari or **Install page as app** in Chrome. Approve the installed Google Meet app in EspDesktop. In the display editor, choose **Google Meet (Safari)** or **Google Meet (Chrome)** under **Keyboard Shortcut → Application** or add the installed app as an application card with a shortcut subpage.
