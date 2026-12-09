@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const domino = require("@mixmark-io/domino");
 const { loadTypescriptTest } = require("./helpers/load_typescript_test");
-const { renderArtworkAppField } = loadTypescriptTest("src/webserver/cards/artwork_app.ts");
+const { renderArtworkIconSettings } = loadTypescriptTest("src/webserver/cards/artwork_app.ts");
 const { companionShortcutCatalogSelection, normalizeCompanionCard, registerCompanionCardTypes } = loadTypescriptTest("src/webserver/cards/companion.ts");
 const { companionShortcutPresetCards } = loadTypescriptTest("src/webserver/application/companion_shortcut_folder.ts");
 const { registerSubpageCardTypes } = loadTypescriptTest("src/webserver/cards/subpage.ts");
@@ -52,9 +52,22 @@ test("the artwork picker retains offline selections and respects Default while l
   const card = { ...base, options: option };
   let resolve, saved;
   const ready = new Promise(done => { resolve = done; });
-  renderArtworkAppField(panel, card, {
-    idPrefix: "test-", saveField(key, value) { saved = [key, value]; },
-  }, () => ready);
+  renderArtworkIconSettings(panel, card, {
+    idPrefix: "test-",
+    fieldWithControl(_label, _id, control) {
+      const field = document.createElement("div");
+      field.appendChild(control);
+      return field;
+    },
+    iconPickerField() { return document.createElement("div"); },
+    segmentControl() {
+      return {
+        segment: document.createElement("div"),
+        buttons: { app: document.createElement("button"), custom: document.createElement("button") },
+      };
+    },
+    saveField(key, value) { saved = [key, value]; },
+  }, () => ready, () => {});
   const select = panel.querySelector("select");
   assert.equal(select.value, art);
   select.value = "";

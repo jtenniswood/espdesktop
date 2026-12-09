@@ -1,4 +1,4 @@
-import { renderArtworkAppField } from "./artwork_app";
+import { renderArtworkIconSettings, renderIconModeSettings } from "./artwork_app";
 import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
@@ -927,31 +927,6 @@ export function registerCompanionCardTypes(
         });
     }
 
-    function renderShortcutIconSettings(panel: HTMLElement, helpers: any, appLabel: string,
-        useAppIcon: boolean, customIcon: string, selectAppIcon: (enabled: boolean) => void,
-        selectCustomIcon: (icon: string) => void): void {
-        const picker = helpers.iconPickerField(
-            helpers.idPrefix + "icon-picker", helpers.idPrefix + "icon", customIcon,
-            selectCustomIcon, "Choose an icon", false,
-        );
-        const control = helpers.segmentControl([
-            ["app", appLabel], ["custom", "Custom Icon"],
-        ], useAppIcon ? "app" : "custom", (value: "app" | "custom") => {
-            selectAppIcon(value === "app");
-            syncIconControls(value === "app");
-            cardUi.renderPreview();
-        });
-        function syncIconControls(enabled: boolean): void {
-            control.buttons.app.setAttribute("aria-pressed", String(enabled));
-            control.buttons.custom.setAttribute("aria-pressed", String(!enabled));
-            picker.style.display = enabled ? "none" : "";
-        }
-        control.segment.setAttribute("role", "group");
-        control.segment.setAttribute("aria-label", "Icon");
-        syncIconControls(useAppIcon);
-        panel.append(helpers.fieldWithControl("Icon", null, control.segment), picker);
-    }
-
     function renderAppShortcutSettings(panel: HTMLElement, card: any, page: number,
         helpers: { idPrefix: string; saveField: (field: string, value: unknown) => void }, showAll = false): void {
         loadAppShortcuts(card.entity, panel);
@@ -1352,7 +1327,7 @@ export function registerCompanionCardTypes(
                 const defaultIcon = companionSubtypeDefaultIcon("apple_shortcut");
                 const useAppIcon = appleShortcutUsesAppIcon(card);
                 let customIcon = useAppIcon ? defaultIcon : card.icon;
-                renderShortcutIconSettings(panel!, helpers, "Shortcuts App Icon", useAppIcon, customIcon, enabled => {
+                renderIconModeSettings(panel!, helpers, "Shortcuts App Icon", useAppIcon, customIcon, enabled => {
                     card.icon = enabled ? defaultIcon : customIcon;
                     card.options = setConfigOption(card.options, APPLE_SHORTCUT_CUSTOM_ICON_OPTION, !enabled);
                     helpers.saveField("icon", card.icon);
@@ -1360,7 +1335,7 @@ export function registerCompanionCardTypes(
                 }, icon => {
                     customIcon = card.icon = icon;
                     helpers.saveField("icon", icon);
-                });
+                }, () => cardUi.renderPreview());
                 return;
             }
 
@@ -2231,24 +2206,23 @@ export function registerCompanionCardTypes(
                     helpers.saveField("label", nextLabel);
                 }
             });
-            const showShortcutIconMode = initialMode === "shortcut" && shortcutType === "catalog" && !!savedCatalogShortcut;
+            const supportsArtwork = initialMode === "shortcut" || initialMode === "url";
             helpers.renderBasicCardFields(panel, card, helpers, COMPANION_CARD_METADATA, {
                 entity: false,
-                icon: initialMode !== "app" && !showShortcutIconMode,
+                icon: initialMode !== "app" && !supportsArtwork,
             });
-            if (showShortcutIconMode && panel) {
-                renderShortcutIconSettings(panel, helpers, "App Icon", useShortcutAppIcon, card.icon, enabled => {
-                    useShortcutAppIcon = enabled;
-                    card._shortcutAppIcon = enabled;
-                    card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, enabled);
-                    helpers.saveField("options", card.options);
-                }, icon => {
-                    card.icon = icon;
-                    helpers.saveField("icon", icon);
-                });
-            }
-            if (initialMode === "shortcut" || initialMode === "url") {
-                renderArtworkAppField(panel!, card, helpers, loadCompanionActions);
+            if (supportsArtwork && panel) {
+                const catalogIcon = initialMode === "shortcut" && shortcutType === "catalog" && savedCatalogShortcut
+                    ? {
+                        enabled: useShortcutAppIcon,
+                        setEnabled(enabled: boolean) {
+                            useShortcutAppIcon = enabled;
+                            card._shortcutAppIcon = enabled;
+                            card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, enabled);
+                        },
+                    }
+                    : undefined;
+                renderArtworkIconSettings(panel, card, helpers, loadCompanionActions, () => cardUi.renderPreview(), catalogIcon);
             }
             if (canAddSubpage && companionShortcutFolderEditorAvailable(card, savedParent)) {
                 const editButton = document.createElement("button");

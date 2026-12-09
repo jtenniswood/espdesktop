@@ -5298,6 +5298,7 @@ async function assertShortcutIconSettings(browser, testCase) {
 
     await editTile(page.locator('.sp-main [data-slot="1"]'));
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true", "existing presets keep their glyph");
+    assert.equal(await artwork.isVisible(), false);
     await page.locator(".sp-settings-close").click();
 
     await addReaderShortcut();
@@ -5331,9 +5332,12 @@ async function assertShortcutIconSettings(browser, testCase) {
     const reader = page.getByRole("radio", { name: /^Open Reader / });
     assert.equal(await reader.count(), 1, "the catalogue contains the original preset once when reopened");
     assert(await reader.isChecked());
-    await artwork.selectOption("");
     await customIcon.click();
+    assert.equal(await artwork.isVisible(), false, "Custom Icon hides the artwork list");
     assert.equal(await picker.inputValue(), "Timer", "the custom glyph survives saving app artwork");
+    await appIcon.click();
+    assert.equal(await artwork.inputValue(), "com.apple.finder", "switching back restores the draft artwork");
+    await customIcon.click();
     await saveCard();
     await standalone.locator(".sp-btn-icon.mdi-timer-outline").waitFor();
     assert.equal(await standalone.locator("img.sp-companion-app-icon").count(), 0);
@@ -5548,7 +5552,10 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     const control = modifiers.getByRole("button", { name: "⌃ Control", exact: true });
     const key = page.locator('[id$="shortcut-key"]');
     await settingsToggle.click();
-    const icon = settingsPanel.getByRole("textbox", { name: "Icon", exact: true });
+    const icon = settingsPanel.getByRole("textbox", { name: "Choose an icon", exact: true });
+    const appIcon = settingsPanel.getByRole("button", { name: "App Icon", exact: true });
+    const customIcon = settingsPanel.getByRole("button", { name: "Custom Icon", exact: true });
+    const artwork = settingsPanel.getByLabel("Artwork app", { exact: true });
     await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
@@ -5558,7 +5565,10 @@ async function assertShortcutCatalogSettings(browser, testCase) {
       await page.setViewportSize(viewport);
       await assertPanelSpacing();
       await assertPanelBottomPadding(shortcutPanel, key, "Key field");
-      await assertPanelBottomPadding(settingsPanel, icon, "Icon field");
+      await assertPanelBottomPadding(settingsPanel, icon, "Custom icon field");
+      await appIcon.click();
+      await assertPanelBottomPadding(settingsPanel, artwork, "Artwork app field");
+      await customIcon.click();
       await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");
