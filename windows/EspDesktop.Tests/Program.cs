@@ -1101,7 +1101,11 @@ async Task VerifyNativeDesktop(WebSocket socket, NativeWindowsDesktop fixture)
         Check(entries.TryGetValue("folder.windows-third", out var relocated) &&
               Text(relocated, "label") == Path.GetFileName(relocatedFolders.FormerLocation).Replace(',', ' ').Trim(),
             "publish the original name for the relocated folder under the same card ID");
-    Check(entries.Values.All(item => item.EnumerateObject().Count() == 2), "keep private folder paths off the wire");
+    Check(entries.All(entry => entry.Value.EnumerateObject().All(field =>
+        field.Name is "id" or "label" ||
+        (field.Name == "websiteBrowser" && entry.Key.StartsWith("windows.", StringComparison.Ordinal) &&
+         field.Value.ValueKind == JsonValueKind.True))),
+        "publish only action IDs, labels and browser availability without private paths");
 
     var controls = new Dictionary<string, int?>(StringComparer.Ordinal);
     for (var i = 0; i < 5; i++)
@@ -1340,6 +1344,7 @@ async Task VerifyWebsiteActions(WebSocket socket, string browserAddress)
         Id: $"urlcard.{i + 1:x16}", Url: browserAddress + page.Path)).ToArray();
     await Send(socket, "focus.targets", ("items", pages.Select(page => new { id = page.Id, url = page.Url }).ToArray()));
     await OpenUrl("file:///C:/Windows", "new_tab", "website-denied", "not_allowed");
+    await OpenUrl(pages[0].Url, "new_tab", "browser-denied", "not_allowed", "windows.unapproved-browser");
 
     var first = await OpenPage(0, "new_tab");
     var second = await OpenPage(1, "new_tab");
@@ -1382,9 +1387,10 @@ async Task VerifyWebsiteActions(WebSocket socket, string browserAddress)
         }
     }
 
-    async Task OpenUrl(string url, string behavior, string requestId, string expected)
+    async Task OpenUrl(string url, string behavior, string requestId, string expected,
+        string browserId = "system.default_browser")
     {
-        await Send(socket, "action.invoke", ("kind", "url"), ("appId", "system.default_browser"),
+        await Send(socket, "action.invoke", ("kind", "url"), ("appId", browserId),
             ("encodedUrl", Uri.EscapeDataString(url)), ("urlOpenBehavior", behavior), ("requestId", requestId));
         var result = await FindMessage(socket, "action.result", message => Text(message, "requestId") == requestId);
         var actual = Text(result, "status");
