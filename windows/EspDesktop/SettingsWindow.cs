@@ -239,6 +239,7 @@ internal sealed class SettingsWindow : Window
         }
         foreach (var display in displays) StartConnection(display);
         RestoreObsConnection();
+        desktop.StartNotifications();
         updatesTimer.Start();
         _ = CheckUpdates(false);
         Render();
@@ -793,6 +794,7 @@ internal sealed class SettingsWindow : Window
         await lifetime.CancelAsync();
         await Task.WhenAll(displays.Select(StopConnection));
         await StopObs();
+        desktop.StopNotifications();
         if (store.Settings.CheckForUpdates && store.Settings.InstallUpdates && updatePath is { } installer)
         {
             try { Updates.Install(installer, quiet: true); }

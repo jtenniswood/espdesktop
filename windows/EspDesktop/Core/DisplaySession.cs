@@ -37,6 +37,13 @@ internal interface IDesktop
     Dictionary<string, object?> Metrics(uint generation);
 }
 
+// Desktop events that should reach the display immediately instead of on the
+// next sampling tick: the foreground app changed or an audio control changed.
+internal interface IDesktopNotifications
+{
+    event Action? DesktopChanged;
+}
+
 internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Action<string> status,
     Func<string, CancellationToken, Task<DiscoveredDisplay?>> findDisplay)
 {
@@ -266,18 +273,33 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             // Keep one pending receive. Link dispatches USB replies while waiting for JSON.
             using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
             var read = link.Read("connected", lifetime.Token);
+            // Events push immediately. Polling still covers devices and apps without notifications.
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
             var tick = timer.WaitForNextTickAsync(lifetime.Token).AsTask();
+            var notifier = desktop as IDesktopNotifications;
+            TaskCompletionSource? changed = notifier is null
+                ? null : new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Action? changedHandler = notifier is null
+                ? null : () => changed?.TrySetResult();
+            if (notifier is not null && changedHandler is not null)
+                notifier.DesktopChanged += changedHandler;
             try
             {
                 await Publish(fastOnly: false);
                 while (!token.IsCancellationRequested)
                 {
-                    await Task.WhenAny(tick, read);
+                    var signal = changed?.Task;
+                    if (signal is null) await Task.WhenAny(tick, read);
+                    else await Task.WhenAny(tick, read, signal);
                     if (read.IsCompleted)
                     {
                         await Handle(await read);
                         read = link.Read("connected", lifetime.Token);
+                    }
+                    if (signal?.IsCompleted == true)
+                    {
+                        changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        await Publish(fastOnly: true);
                     }
                     if (tick.IsCompleted)
                     {
@@ -294,6 +316,9 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 pairingReset.TrySetResult(false);
                 if (capabilityVersion >= CoughVersion) desktop.SetCoughValue(0, this);
                 desktop.AbandonObsHolds(this);
+                if (notifier is not null && changedHandler is not null)
+                    notifier.DesktopChanged -= changedHandler;
+                changed = null;
                 await lifetime.CancelAsync();
                 try { await read; }
                 catch (Exception e) when (e is OperationCanceledException or WebSocketException or IOException or SessionException) { }
@@ -374,6 +399,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 await link.Send(message, "connected", token);
                 sessionState = currentState;
             }
+            // Explorer window automation and actions use the session’s desktop thread.
             var current = currentState.Locked ? [] : desktop.Focused(focusTargets);
             if (focused is null || !current.SequenceEqual(focused))
             {
@@ -403,7 +429,10 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 await Send("timezone.changed", ("identifier", zone));
             }
             if (capabilityVersion >= 2)
-                await link.Send(desktop.Metrics(Next(ref metricGeneration)), "connected", token);
+            {
+                var generation = Next(ref metricGeneration);
+                await link.Send(await Sta.Run(() => desktop.Metrics(generation)), "connected", token);
+            }
             if (iconTransfer is { } active && active.Timeout.Elapsed > TimeSpan.FromSeconds(12))
             {
                 await Send("app_icon.abort", ("appId", active.Id), ("generation", active.Generation));
@@ -445,8 +474,13 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                         await Send("action.result", ("requestId", Text(m, "requestId")), ("status", "not_allowed"));
                         break;
                     }
+                    var actionStatus = desktop.SessionState.Locked ? "not_allowed"
+                        : await desktop.Invoke(m, token);
                     await Send("action.result", ("requestId", Text(m, "requestId")),
-                        ("status", desktop.SessionState.Locked ? "not_allowed" : await desktop.Invoke(m, token)));
+                        ("status", actionStatus));
+                    // Push focus and values immediately instead of waiting for
+                    // the next tick so the display reflects the action now.
+                    await Publish(fastOnly: true);
                     break;
                 case "value.set":
                     var id = Text(m, "controlId");
@@ -458,6 +492,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                             : desktop.SetValue(id, value)));
                     if (changed && (id != CoughId || value != 50)) dirtyAudioValues.Add(id);
                     await Send("action.result", ("requestId", Text(m, "requestId")), ("status", changed ? "performed" : "not_allowed"));
+                    if (changed) await Publish(fastOnly: true);
                     break;
                 case "focus.targets":
                     focusTargets.Clear();
@@ -497,8 +532,11 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             while (iconTransfer is null && iconRequests.TryDequeue(out var request))
             {
-                var pixels = capabilityVersion < 4 ? null : desktop.AppIcon(request.Id,
-                    Limit(capabilityVersion >= 5 ? "appIconSide" : "appIconLegacySide"));
+                var side = Limit(capabilityVersion >= 5 ? "appIconSide" : "appIconLegacySide");
+                // Shell icon extraction can block while extensions run. Keep it
+                // off the WPF UI thread that owns this session loop.
+                var pixels = capabilityVersion < 4 ? null
+                    : await Sta.Run(() => desktop.AppIcon(request.Id, side));
                 if (pixels is null) { await Send("app_icon.unavailable", ("appId", request.Id)); continue; }
                 var hash = Hash(pixels);
                 if (hash == request.Hash) { await Send("app_icon.unchanged", ("appId", request.Id), ("sha256", hash)); continue; }
