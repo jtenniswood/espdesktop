@@ -403,7 +403,8 @@ int main() {
   assert(std::string(companion_volume_control_label("media.input_volume")) == "Mikro");
   assert(companion_default_action_label("window.minimize") == "Minimieren");
   assert(companion_default_action_label("window.arrange.left-right") == "Links und rechts");
-  assert(companion_default_action_label("", "url.https%3A%2F%2Fexample.com") == "URL öffnen");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fexample.com") == "example.com");
+  assert(companion_default_action_label("", "url.") == "URL öffnen");
   assert(companion_default_action_label("") == "Anwendung");
   assert(companion_default_action_label("com.apple.Safari") == "com.apple.Safari");
   assert(companion_shortcut_label("shortcut.command+space") == "\U000F0633" "Leertaste");
@@ -595,7 +596,10 @@ int main() {
   assert(companion_default_action_label("window.arrange.left-right") == "Left & Right");
   assert(companion_default_action_label("shortcut.command+a") == "\U000F0633" "A");
   assert(companion_default_action_label("com.apple.Safari") == "com.apple.Safari");
-  assert(companion_default_action_label("com.apple.Safari", url_config) == "Open URL");
+  assert(companion_default_action_label("com.apple.Safari", url_config) == "example.com");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fwww.Google.com%3A8443%2Fsearch%3Fq%3Dtest") == "www.google.com");
+  assert(companion_default_action_label("", "url.http%3A%2F%2F%5B2001%3ADB8%3A%3A1%5D%3A3000%2F") == "[2001:db8::1]");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fuser%40example.com") == "Open URL");
   assert(companion_default_action_label("") == "Application");
   assert(companion_metric_card_should_disable(false, false));
   assert(!companion_metric_card_should_disable(false, true));

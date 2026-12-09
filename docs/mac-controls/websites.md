@@ -14,6 +14,8 @@ A **Website** card opens a web address in the default browser on your paired com
 3. In the **Open URL** form, enter a domain such as `www.example.com` to add `https://` automatically, or enter a full `http://` or `https://` address. Leave out usernames and passwords.
 4. Under **Open in**, keep **New tab** or choose **New window**, then select **Save**.
 
+Leave **Label** empty to show the website’s hostname, such as `www.example.com`, in both the editor and on the display.
+
 <a href="/images/web-editor-website.jpg">
   <picture>
     <source type="image/avif" srcset="/images/web-editor-website-560.avif">
