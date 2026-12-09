@@ -5936,7 +5936,9 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
       await urlMode.waitFor({ state: "visible" });
       if (await cardSettings.getAttribute("aria-expanded") !== "true") await cardSettings.click();
     }
+    await tile.getByText("Bookmark", { exact: true }).waitFor();
     await openURLCard();
+    await page.getByRole("textbox", { name: "Label", exact: true }).fill("");
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
     const urlInput = page.getByRole("textbox", { name: "URL", exact: true });
     await urlInput.fill("www.example.com/dashboard");
@@ -5953,6 +5955,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
       "Open URL saves the new window option");
     assert.match(nativeState.document.buttons[2], /artwork_app=system\.default_browser/);
     await tile.locator("img.sp-companion-app-icon").waitFor();
+    await tile.getByText("www.example.com", { exact: true }).waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
@@ -5963,12 +5966,14 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     assert.equal(await browserIcon.getAttribute("aria-pressed"), "true");
     await customIcon.click();
     assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), true);
+    assert.equal(await page.getByRole("textbox", { name: "Label", exact: true }).inputValue(), "");
     await urlMode.selectOption("new_tab");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
       "Open URL removes the override when switching back to a new tab");
     assert.doesNotMatch(nativeState.document.buttons[2], /artwork_app/);
     assert.match(nativeState.document.buttons[2], /example\.com/);
+    await tile.getByText("www.example.com", { exact: true }).waitFor();
     assert.equal(await tile.locator("img.sp-companion-app-icon").count(), 0);
   } finally {
     await context.close();

@@ -2372,10 +2372,17 @@ export function registerCompanionCardTypes(
             }
             const shortcutLabel = formatCompanionShortcutActionId(card.entity, useWindowsShortcuts());
             const windowLabel = companionWindowActionLabel(card.entity);
-            const appLabel = mode === "app" || mode === "url"
-                ? companionApplicationLabel(card.entity) : "";
+            const appLabel = mode === "app" ? companionApplicationLabel(card.entity) : "";
             let urlLabel = "";
-            try { urlLabel = new URL(companionUrlValue(card.sensor || "")).hostname; } catch { /* incomplete URL */ }
+            if (mode === "url") {
+                urlLabel = "Open URL";
+                try {
+                    const url = new URL(companionUrlValue(card.sensor || ""));
+                    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+                        urlLabel = url.hostname || urlLabel;
+                    }
+                } catch { /* An incomplete website keeps the default label. */ }
+            }
             const preview = cardBadgePreview(card, helpers, {
                 label: card.label || (mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
                     shortcutLabel || windowLabel || urlLabel || appLabel || card.entity ||
