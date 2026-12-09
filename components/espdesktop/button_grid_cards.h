@@ -529,9 +529,8 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   const bool dynamic_label = obs_status || tokenized_card || p.entity == "obs.replay" || p.label.empty() || !obs_alias.empty();
   const auto obs_snapshot = tokenized_card ? companion_runtime_snapshot() : CompanionRuntimeSnapshot{};
   const bool url_card = !companion_encoded_url(p.sensor).empty();
-  const std::string website_browser = companion_website_browser(p);
   const bool available = url_card
-    ? companion_url_available(website_browser, p.sensor)
+    ? companion_url_available(p.entity, p.sensor)
     : (tokenized_card ? companion_action_available(obs_snapshot, p.entity) : companion_action_available(p.entity));
   const std::string label = dynamic_label
     ? companion_obs_control_label(p.entity, obs_alias,
@@ -579,7 +578,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
     companion_disable_card_app_icon_palette(s);
 #endif
   }
-  companion_track_card(s.btn, url_card ? website_browser : p.entity, p.sensor, s.text_lbl, dynamic_label, true, obs_alias,
+  companion_track_card(s.btn, p.entity, p.sensor, s.text_lbl, dynamic_label, true, obs_alias,
     obs_mute ? s.icon_lbl : nullptr, obs_mute ? icon : nullptr,
     obs_mute ? find_icon("Microphone Off") : nullptr);
   if (tokenized_card) companion_remember_rendered_obs(s.btn, obs_snapshot);

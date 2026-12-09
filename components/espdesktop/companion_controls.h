@@ -870,17 +870,9 @@ inline bool companion_metric_card_should_disable(bool connected, bool preserve_n
   return !connected && !preserve_navigation;
 }
 
-inline bool companion_website_browser_available(const std::string &id, const CompanionRuntimeSnapshot *snapshot = nullptr) {
-  if (id.empty()) return true;
-  const auto owned = snapshot ? CompanionRuntimeSnapshot{} : companion_runtime_snapshot();
-  const auto *action = companion_published_action(snapshot ? *snapshot : owned, id);
-  return action && action->website_browser;
-}
-
-inline bool companion_url_available(const std::string &browser_id, const std::string &url_config,
-                                    const CompanionRuntimeSnapshot *snapshot = nullptr) {
-  return companion_connected() && !companion_encoded_url(url_config).empty() &&
-      companion_website_browser_available(browser_id, snapshot);
+inline bool companion_url_available(const std::string &app_id, const std::string &url_config) {
+  (void) app_id;  // URL cards use the system default and do not need an approved app.
+  return companion_connected() && !companion_encoded_url(url_config).empty();
 }
 
 inline std::string companion_url_card_focus_id(const std::string &url_config) {
@@ -1547,7 +1539,7 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
   }
   const bool available = ref.url_config.empty()
     ? companion_action_available(snapshot, ref.action_id)
-    : companion_url_available(ref.action_id, ref.url_config, &snapshot);
+    : companion_url_available(ref.action_id, ref.url_config);
 
   if (lv_obj_has_state(ref.button, LV_STATE_DISABLED) == available)
     set_card_disabled_state(ref.button, !available);
@@ -1747,12 +1739,10 @@ inline bool invoke_companion_action_for_app(const std::string &action_id,
 
 inline bool invoke_companion_url(const std::string &url_config,
                                  const std::string &request_id,
-                                 bool new_window = false,
-                                 const std::string &browser_id = {}) {
+                                 bool new_window = false) {
   const std::string encoded_url = companion_encoded_url(url_config);
-  if (encoded_url.empty() || !companion_connected() || !companion_url_sender() ||
-      !companion_website_browser_available(browser_id)) return false;
-  return companion_url_sender()(encoded_url, request_id, new_window, browser_id);
+  if (encoded_url.empty() || !companion_connected() || !companion_url_sender()) return false;
+  return companion_url_sender()(encoded_url, request_id, new_window);
 }
 
 inline bool invoke_companion_value(const std::string &control_id, int value,
@@ -1941,7 +1931,6 @@ class CompanionActionsHandler : public esphome::web_server_idf::AsyncWebHandler 
         if (!action.obs_detail.empty()) json += ",\"obsDetail\":\"" + companion_json_escape(action.obs_detail) + "\"";
         if (action.obs_available) json += *action.obs_available ? ",\"obsAvailable\":true" : ",\"obsAvailable\":false";
         if (action.shortcut_color) json += ",\"shortcutColor\":" + std::to_string(*action.shortcut_color);
-        if (action.website_browser) json += ",\"websiteBrowser\":true";
 #ifdef USE_COMPANION
         // The browser already polls this catalogue. Include cache freshness so
         // updated icons refresh open previews without downloading unchanged pixels.

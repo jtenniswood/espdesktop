@@ -5270,14 +5270,6 @@
             "omitDefault": true
           },
           {
-            "name": "url_browser",
-            "label": "Website browser",
-            "kind": "text",
-            "omitDefault": true,
-            "hidden": true,
-            "docsHidden": true
-          },
-          {
             "name": "generated_card_exclusions",
             "label": "Customized automatic cards",
             "kind": "text",
@@ -5432,7 +5424,6 @@
             "custom_icon",
             "app_shortcuts",
             "url_open_behavior",
-            "url_browser",
             "finder_open_behavior",
             "generated_card_exclusions",
             "finder_open_override",

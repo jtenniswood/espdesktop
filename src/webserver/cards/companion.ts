@@ -3,7 +3,7 @@ import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { COMPANION_DEFAULT_BROWSER, COMPANION_WEBSITE_BROWSER_OPTION, companionWebsiteBrowser, companionWebsiteIconId, APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { COMPANION_DEFAULT_BROWSER, companionWebsiteIconId, APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
 import { preserveArtworkApplication, configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -1851,29 +1851,6 @@ export function registerCompanionCardTypes(
                 return Boolean(companionUrlConfig(value));
             });
 
-            const websiteBrowserSelect = document.createElement("select");
-            websiteBrowserSelect.className = "sp-select";
-            websiteBrowserSelect.id = helpers.idPrefix + "companion-website-browser";
-            const websiteBrowserField = helpers.fieldWithControl("Browser", websiteBrowserSelect.id, websiteBrowserSelect);
-            panel?.insertBefore(websiteBrowserField, appField);
-            helpers.markCardPrimaryField(websiteBrowserField, "url-browser");
-            function populateWebsiteBrowsers(actions: readonly CompanionAction[]): void {
-                const saved = companionWebsiteBrowser(card.options);
-                const browsers = sortCompanionLabels(actions.filter(action => action.websiteBrowser === true));
-                websiteBrowserSelect.replaceChildren(new Option("System Default", ""));
-                for (const browser of browsers)
-                    websiteBrowserSelect.add(new Option(browser.label, browser.id));
-                if (saved && !browsers.some(browser => browser.id === saved))
-                    websiteBrowserSelect.add(new Option("Unavailable (" + saved + ")", saved));
-                websiteBrowserSelect.value = saved;
-            }
-            populateWebsiteBrowsers([]);
-            websiteBrowserSelect.addEventListener("change", () => {
-                card.options = setConfigOptionValue(card.options, COMPANION_WEBSITE_BROWSER_OPTION, websiteBrowserSelect.value);
-                helpers.saveField("options", card.options);
-                cardUi.renderPreview();
-            });
-
             const urlBehaviorField = document.createElement("div");
             urlBehaviorField.className = "sp-field";
             const urlBehaviorSelect = document.createElement("select");
@@ -2015,7 +1992,6 @@ export function registerCompanionCardTypes(
                 windowField.style.display = mode === "window" ? "" : "none";
                 urlField.style.display = mode === "url" ? "" : "none";
                 urlBehaviorField.style.display = urlField.style.display;
-                websiteBrowserField.style.display = urlField.style.display;
                 appSubpageDisclosure.panel.style.display = canAddSubpage && mode === "app" &&
                     appShortcutPageOwner(card) ? "" : "none";
                 finderOpenBehaviorField.style.display = canAddSubpage && mode === "app" &&
@@ -2057,7 +2033,6 @@ export function registerCompanionCardTypes(
             urlInput.addEventListener("change", saveUrl);
 
             loadCompanionActions(true).then(function (actions) {
-                if (initialMode === "url") populateWebsiteBrowsers(actions);
                 companionActions = actions;
                 const applicationActions = companionApplicationActions(actions);
                 rememberCompanionApplications(applicationActions);

@@ -5917,11 +5917,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     "~system.default_browser,Bookmark,Bookmark,Auto,url.https%253A%252F%252Fexample.com%252F,,companion";
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState });
-  await context.route("**/companion/actions", route => route.fulfill({ json: [
-    { id: "com.google.Chrome", label: "Google Chrome", websiteBrowser: true },
-    { id: "com.apple.Notes", label: "Notes" },
-  ] }));
-  await mockCompanionAppIcon(context, "com.google.Chrome");
+  await mockCompanionAppIcon(context, "system.default_browser");
   const page = await context.newPage();
   await installFakeEventSource(page);
   try {
@@ -5929,7 +5925,6 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
     const urlMode = page.getByRole("combobox", { name: "Open in", exact: true });
-    const browser = page.getByRole("combobox", { name: "Browser", exact: true });
     const cardSettings = page.getByRole("button", { name: "Card Settings", exact: true });
     const iconMode = page.getByRole("group", { name: "Icon", exact: true });
     const browserIcon = iconMode.getByRole("button", { name: "Browser Icon", exact: true });
@@ -5943,6 +5938,8 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     }
     await tile.getByText("Bookmark", { exact: true }).waitFor();
     await openURLCard();
+    assert.equal(await page.getByRole("combobox", { name: "Browser", exact: true }).count(), 0,
+      "website cards always use the system default browser");
     await page.getByRole("textbox", { name: "Label", exact: true }).fill("");
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
     const urlInput = page.getByRole("textbox", { name: "URL", exact: true });
@@ -5951,9 +5948,6 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL adds HTTPS when leaving the field");
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
-    assert.equal(await browser.inputValue(), "", "existing websites use the system browser");
-    await browser.selectOption("com.google.Chrome");
-    assert.equal(await browser.locator('option[value="com.apple.Notes"]').count(), 0);
     await browserIcon.click();
     assert.equal(await page.getByLabel("Artwork app", { exact: true }).count(), 0, "websites offer no unrelated apps");
     assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), false);
@@ -5961,8 +5955,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => nativeState.document.buttons[2].includes("url_open_behavior=new_window"),
       "Open URL saves the new window option");
-    assert.match(nativeState.document.buttons[2], /url_browser=com\.google\.Chrome/);
-    assert.match(nativeState.document.buttons[2], /artwork_app=com\.google\.Chrome/);
+    assert.match(nativeState.document.buttons[2], /artwork_app=system\.default_browser/);
     await tile.locator("img.sp-companion-app-icon").waitFor();
     await tile.getByText("www.example.com", { exact: true }).waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -5973,8 +5966,6 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL keeps the HTTPS address after saving and reloading");
     assert.equal(await browserIcon.getAttribute("aria-pressed"), "true");
-    assert.equal(await browser.inputValue(), "com.google.Chrome", "the chosen browser survives reload");
-    await browser.selectOption("");
     await customIcon.click();
     assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), true);
     assert.equal(await page.getByRole("textbox", { name: "Label", exact: true }).inputValue(), "");
@@ -5982,7 +5973,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
       "Open URL removes the override when switching back to a new tab");
-    assert.doesNotMatch(nativeState.document.buttons[2], /artwork_app|url_browser/);
+    assert.doesNotMatch(nativeState.document.buttons[2], /artwork_app/);
     assert.match(nativeState.document.buttons[2], /example\.com/);
     await tile.getByText("www.example.com", { exact: true }).waitFor();
     assert.equal(await tile.locator("img.sp-companion-app-icon").count(), 0);

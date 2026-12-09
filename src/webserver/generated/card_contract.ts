@@ -3039,14 +3039,6 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "omitDefault": true
       },
       {
-        "name": "url_browser",
-        "label": "Website browser",
-        "kind": "text",
-        "omitDefault": true,
-        "hidden": true,
-        "docsHidden": true
-      },
-      {
         "name": "generated_card_exclusions",
         "label": "Customized automatic cards",
         "kind": "text",
@@ -3201,7 +3193,6 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "custom_icon",
         "app_shortcuts",
         "url_open_behavior",
-        "url_browser",
         "finder_open_behavior",
         "generated_card_exclusions",
         "finder_open_override",
@@ -4438,7 +4429,6 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "subpage_connector": "subpage_connector",
   "subpage_kind": "subpage_kind",
   "temperature_step": "temperature_step",
-  "url_browser": "url_browser",
   "url_open_behavior": "url_open_behavior",
   "vacuum_mode": "vacuum_mode",
   "volume_max": "volume_max",
