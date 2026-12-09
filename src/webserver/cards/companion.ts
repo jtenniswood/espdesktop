@@ -243,7 +243,8 @@ export function companionUrlConfig(rawValue: string): string {
     const value = rawValue.trim();
     if (!value) return "";
     try {
-        const url = new URL(value);
+        const bareHost = /^(?:[^:/?#@\\\s]+\.[^:/?#@\\\s]+|localhost|\[[^\]]+\])(?::\d+)?(?:[/?#]|$)/i;
+        const url = new URL(bareHost.test(value) ? "https://" + value : value);
         if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname ||
             url.username || url.password) return "";
         const encoded = encodeURIComponent(url.href);
@@ -1850,7 +1851,6 @@ export function registerCompanionCardTypes(
             const urlInput = document.createElement("input");
             urlInput.className = "sp-input";
             urlInput.id = helpers.idPrefix + "companion-url";
-            urlInput.type = "url";
             urlInput.inputMode = "url";
             urlInput.autocomplete = "off";
             urlInput.spellcheck = false;
@@ -1860,11 +1860,12 @@ export function registerCompanionCardTypes(
             urlField.appendChild(urlInput);
             const urlNote = document.createElement("div");
             urlNote.className = "sp-field-info-text";
-            urlNote.textContent = "Only http:// and https:// addresses are supported.";
+            const urlHint = "If you omit http:// or https://, HTTPS is added automatically.";
+            urlNote.textContent = urlHint;
             urlField.appendChild(urlNote);
             panel?.insertBefore(urlField, appField);
             helpers.markCardPrimaryField(urlField, "url");
-            helpers.requireField(urlInput, "Enter an http:// or https:// address before saving.", function () {
+            helpers.requireField(urlInput, "Enter a valid website address before saving.", function () {
                 return initialMode === "url";
             }, function (value: string) {
                 return Boolean(companionUrlConfig(value));
@@ -2039,12 +2040,13 @@ export function registerCompanionCardTypes(
                 renderButtonSettings();
             });
 
-            function saveUrl(): void {
+            function saveUrl(event: Event): void {
                 const config = companionUrlConfig(urlInput.value);
+                if (event.type === "change" && config) urlInput.value = companionUrlValue(config);
                 card.sensor = config || COMPANION_URL_PREFIX;
                 urlNote.textContent = urlInput.value && !config
-                    ? "Enter a complete http:// or https:// address."
-                    : "Only http:// and https:// addresses are supported.";
+                    ? "Enter a valid website address."
+                    : urlHint;
                 helpers.saveField("sensor", card.sensor);
             }
             urlInput.addEventListener("input", saveUrl);
