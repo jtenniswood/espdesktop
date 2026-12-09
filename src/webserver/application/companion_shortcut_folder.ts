@@ -83,7 +83,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, companionWebsiteIconId, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
     configOptionEnabled,
@@ -230,8 +230,8 @@ export function normalizeCompanionCardOptions(card: any): string {
     }
     if (mode === "url") {
         const behavior = configOptionValue(card.options, COMPANION_URL_OPEN_BEHAVIOR);
-        return preserveCardColorOptions(card.options, preserveArtworkApplication(card.options,
-            setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR, behavior === "new_window" ? behavior : "")));
+        const options = setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR, behavior === "new_window" ? behavior : "");
+        return preserveCardColorOptions(card.options, setConfigOptionValue(options, "artwork_app", companionWebsiteIconId(card)));
     }
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);

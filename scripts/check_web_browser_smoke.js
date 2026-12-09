@@ -5902,6 +5902,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     "~system.default_browser,Bookmark,Bookmark,Auto,url.https%253A%252F%252Fexample.com%252F,,companion";
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState });
+  await mockCompanionAppIcon(context, "system.default_browser");
   const page = await context.newPage();
   await installFakeEventSource(page);
   try {
@@ -5909,10 +5910,16 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
     const urlMode = page.getByRole("combobox", { name: "Open in", exact: true });
+    const cardSettings = page.getByRole("button", { name: "Card Settings", exact: true });
+    const iconMode = page.getByRole("group", { name: "Icon", exact: true });
+    const browserIcon = iconMode.getByRole("button", { name: "Browser Icon", exact: true });
+    const customIcon = iconMode.getByRole("button", { name: "Custom Icon", exact: true });
+    const tile = page.locator('.sp-main [data-slot="2"]');
     async function openURLCard() {
       await page.locator('.sp-main [data-slot="2"]').click();
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await urlMode.waitFor({ state: "visible" });
+      if (await cardSettings.getAttribute("aria-expanded") !== "true") await cardSettings.click();
     }
     await openURLCard();
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
@@ -5921,10 +5928,16 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await urlInput.press("Tab");
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL adds HTTPS when leaving the field");
+    assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
+    await browserIcon.click();
+    assert.equal(await page.getByLabel("Artwork app", { exact: true }).count(), 0, "websites offer no unrelated apps");
+    assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), false);
     await urlMode.selectOption("new_window");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => nativeState.document.buttons[2].includes("url_open_behavior=new_window"),
       "Open URL saves the new window option");
+    assert.match(nativeState.document.buttons[2], /artwork_app=system\.default_browser/);
+    await tile.locator("img.sp-companion-app-icon").waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
@@ -5932,10 +5945,16 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     assert.strictEqual(await urlMode.inputValue(), "new_window", "the new window choice survives reload");
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL keeps the HTTPS address after saving and reloading");
+    assert.equal(await browserIcon.getAttribute("aria-pressed"), "true");
+    await customIcon.click();
+    assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), true);
     await urlMode.selectOption("new_tab");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
       "Open URL removes the override when switching back to a new tab");
+    assert.doesNotMatch(nativeState.document.buttons[2], /artwork_app/);
+    assert.match(nativeState.document.buttons[2], /example\.com/);
+    assert.equal(await tile.locator("img.sp-companion-app-icon").count(), 0);
   } finally {
     await context.close();
   }

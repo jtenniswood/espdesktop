@@ -64,7 +64,6 @@ int main() {
     const std::string id = "windows.Editor_app";
     const std::string artwork = "artwork_app=" + id;
     for (const auto &card : {parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom," + artwork),
-                             parse_cfg("system.default_browser;Docs;Web;Auto;url.https%3A%2F%2Fexample.com%2F;;companion;;url_open_behavior=new_window," + artwork),
                              parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork)}) {
       assert(configured_card_artwork(card) == id);
       assert(companion_shortcut_app_icon_id(card).empty());
@@ -81,8 +80,16 @@ int main() {
         assert(companion_shortcut_preset_normalized(nested) == "custom");
         assert(companion_shortcut_preset_app(companion_shortcut_preset_normalized(nested)).empty());
       }
-      if (card.entity == "system.default_browser") assert(companion_url_opens_new_window(nested));
     }
+    const auto website = parse_cfg("system.default_browser;Docs;Web;Auto;url.https%3A%2F%2Fexample.com%2F;;companion;;url_open_behavior=new_window," + artwork);
+    assert(configured_card_artwork(website) == espdesktop::DEFAULT_BROWSER_APP_ICON_ID);
+    assert(website.options == "url_open_behavior=new_window,artwork_app=system.default_browser");
+    const auto nested_website = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {website.entity, website.label, website.icon, website.icon_on, "url.http%3A%2F%2Fexample.com%2F",
+         website.unit, website.type, website.precision, website.options}));
+    assert(configured_card_artwork(nested_website) == espdesktop::HTTP_BROWSER_APP_ICON_ID);
+    assert(nested_website.options == "url_open_behavior=new_window,artwork_app=system.default_browser.http");
+    assert(companion_url_opens_new_window(nested_website));
     const auto invalid = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;artwork_app=bad%2Fapp");
     assert(configured_card_artwork(invalid).empty());
     const auto detached = parse_cfg(";Workspaces;View Grid;Auto;;;subpage");

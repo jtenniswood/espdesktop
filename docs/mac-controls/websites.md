@@ -21,6 +21,10 @@ A **Website** card opens a web address in the default browser on your paired com
   </picture>
 </a>
 
+## Choose an icon
+
+Under **Card Settings → Icon**, choose **Browser Icon** to use the icon of the browser that opens the link. This requires a companion app that supports browser icons. The card uses its custom symbol if the companion cannot supply the browser icon. To use that symbol every time, choose **Custom Icon**.
+
 ## Choose a tab or window
 
 - **macOS** — Safari and Google Chrome support both options when EspDesktop has **Automation** permission for the browser in macOS System Settings. Other browsers follow their usual behaviour for links opened from another app.

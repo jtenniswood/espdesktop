@@ -24,15 +24,18 @@ const website = {
 const folder = { ...base, type: "subpage" };
 
 test("independent artwork survives editing without becoming a shortcut scope or a website target", () => {
-  for (const original of [shortcut, website]) {
-    const card = { ...original, options: original.options + "," + option };
-    normalizeCompanionCard(card);
-    normalizeCompanionCard(card);
-    assert.equal(card.entity, original.entity);
-    assert.equal(card.sensor, original.sensor);
-    assert.equal(artworkApplication(card.options), art);
-    assert.ok(card.options.includes(original.options));
-  }
+  const card = { ...shortcut, options: shortcut.options + "," + option };
+  normalizeCompanionCard(card);
+  normalizeCompanionCard(card);
+  assert.equal(card.entity, shortcut.entity);
+  assert.equal(card.sensor, shortcut.sensor);
+  assert.equal(artworkApplication(card.options), art);
+  assert.ok(card.options.includes(shortcut.options));
+  const oldWebsite = { ...website, options: website.options + "," + option };
+  normalizeCompanionCard(oldWebsite);
+  assert.equal(oldWebsite.entity, website.entity);
+  assert.equal(oldWebsite.sensor, website.sensor);
+  assert.equal(oldWebsite.options, website.options + ",artwork_app=system.default_browser");
   assert.ok(normalizeSubpageOptions("card_off_color=ABCDEF," + option).includes(option));
   assert.equal(artworkApplication(normalizeSubpageOptions("artwork_app=not%2Fa%2Fbundle")), "");
 });
@@ -83,7 +86,7 @@ test("the artwork picker retains offline selections and respects Default while l
   assert.equal(select.options[1].textContent, "Approved Editor");
 });
 
-test("registered shortcut, website and folder previews use the selected artwork and retain the saved action", () => {
+test("previews use independent artwork for shortcuts and folders and the default browser for websites", () => {
   const definitions = {};
   const registry = { definitions, register(key, value) { return definitions[key] = value; } };
   const document = domino.createDocument();
@@ -99,12 +102,15 @@ test("registered shortcut, website and folder previews use the selected artwork 
   for (const original of [shortcut, website, folder]) {
     const card = { ...original, options: setConfigOptionValue(original.options, "artwork_app", art) };
     const preview = definitions[card.type].renderPreview(card, helpers);
-    assert.equal(preview.appIconId, art);
+    const expectedIcon = original === website ? "system.default_browser" : art;
+    assert.equal(preview.appIconId, expectedIcon);
     assert.equal(preview.appIconSize, "small");
     assert.match(preview.iconHtml, /sp-companion-app-icon-fallback/);
     assert.equal(card.entity, original.entity);
     assert.equal(card.sensor, original.sensor);
     card.options = original.options;
-    assert.notEqual(definitions[card.type].renderPreview(card, helpers).appIconId, art);
+    assert.equal(definitions[card.type].renderPreview(card, helpers).appIconId, undefined);
   }
+  const unencryptedWebsite = { ...website, sensor: "url.http%3A%2F%2Fexample.com%2F", options: option };
+  assert.equal(definitions.companion.renderPreview(unencryptedWebsite, helpers).appIconId, "system.default_browser.http");
 });
