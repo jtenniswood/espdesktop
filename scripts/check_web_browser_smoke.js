@@ -2223,8 +2223,10 @@ async function assertAutomaticAppIcons(browser, testCase) {
         iconBytes[iconSide * iconSide * 2 + index] = 255;
       }
     let iconRequests = 0;
-    await context.route("**/companion/app-icon?*", route => {
+    let iconsReady = Promise.resolve();
+    await context.route("**/companion/app-icon?*", async route => {
       iconRequests++;
+      await iconsReady;
       return route.fulfill({
         status: 200, contentType: "application/octet-stream",
         headers: { "X-EspDesktop-Companion-Online": "true" }, body: iconBytes,
@@ -2308,6 +2310,34 @@ async function assertAutomaticAppIcons(browser, testCase) {
         await page.mouse.up();
       }
 
+      const empty = page.locator(".sp-main .sp-empty-cell:not(.sp-info-only-hidden)").first();
+      const cell = await empty.elementHandle();
+      const artwork = await card(1).locator("img.sp-companion-app-icon").elementHandle();
+      const originalSource = await artwork.getAttribute("src");
+      let finishIcons;
+      iconsReady = new Promise(resolve => { finishIcons = resolve; });
+      await empty.hover();
+      await page.mouse.down();
+      try {
+        const refreshRequest = page.waitForRequest("**/companion/app-icon?*");
+        await page.evaluate(() => {
+          document.dispatchEvent(new Event("espdesktop:app-icon-cache-cleared"));
+          window.__seedEspState([{ id: "switch-screen__subpage_chevron", state: "ON", value: true }]);
+        });
+        await refreshRequest;
+        assert(await cell.evaluate(el => el.isConnected && el.matches(":hover")),
+          "refresh preserves the hovered add button and its click target");
+        assert(await artwork.evaluate(image => image.isConnected),
+          "previous artwork stays visible while icons are requested again");
+        iconBytes.writeUInt16LE(0xf800, (iconSide * (iconSide / 2) + iconSide / 2) * 2);
+        finishIcons();
+        await page.waitForFunction(({ image, src }) => image.isConnected && image.getAttribute("src") !== src,
+          { image: artwork, src: originalSource });
+      } finally {
+        finishIcons();
+        await page.mouse.up();
+      }
+      await page.locator(".sp-card-type-picker-field").waitFor();
       assert.deepStrictEqual(errors, []);
     } finally { await context.close(); }
   }
