@@ -876,6 +876,11 @@ internal sealed class SettingsWindow : Window
             Save();
         });
         permissions.Children.Add(shortcuts);
+        permissions.Children.Add(Toggle("Switch to open apps instead of launching another copy", store.Settings.ReuseOpenApps, value =>
+        {
+            store.Settings.ReuseOpenApps = value;
+            Save();
+        }));
         permissions.Children.Add(Toggle("Start EspDesktop when I sign in", LocalStore.StartsAtLogin, enabled =>
         {
             try { LocalStore.StartsAtLogin = enabled; }
