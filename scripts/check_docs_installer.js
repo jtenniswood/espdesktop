@@ -73,6 +73,7 @@ async function checkBrowser() {
     const errors = [];
     const externalScripts = [];
     const manifests = [];
+    const demoRequests = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const request = route.request();
@@ -85,6 +86,7 @@ async function checkBrowser() {
         return route.fulfill({ json: { name: 'EspDesktop', version: 'test', builds: [] } });
       }
       // Website demos must work even when the release editor is unavailable.
+      if (request.url().startsWith(`${base}/editor/`)) demoRequests.push(request.url());
       if (new URL(request.url()).pathname.startsWith('/webserver/')) return route.abort();
       return route.continue();
     });
@@ -134,50 +136,69 @@ async function checkBrowser() {
     let touchscreenIcons;
     const home = `${base}/`;
     const heroActions = page.locator('.homepage-hero .homepage-action');
-    const setup = heroActions.getByRole('link', { name: 'Get started', exact: true });
+    const setup = heroActions.getByRole('link', { name: 'See what you need', exact: true });
+    const tryDemo = heroActions.getByRole('link', { name: 'Try the demo', exact: true });
+    const demoSelector = '.homepage-demo iframe';
+    const demo = page.locator(demoSelector);
+    const demoSection = page.locator('.homepage-editor');
+    const demoPanel = demoSection.locator('.homepage-demo');
+    const frame = page.frameLocator(demoSelector);
     for (const [width, height, colorScheme] of [
       [320, 640, 'light'],
       [390, 844, 'dark'],
       [768, 900, 'light'],
       [1440, 900, 'dark'],
+      [1920, 1080, 'dark'],
     ]) {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ colorScheme });
+      demoRequests.length = 0;
       await page.goto(home);
+      await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
+      const headlineLines = await page.locator('.homepage-hero h1').evaluate(heading =>
+        Math.round(heading.offsetHeight / parseFloat(getComputedStyle(heading).lineHeight)));
+      assert.equal(headlineLines, 2, `The headline should fit two lines at ${width}px`);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         `Homepage must fit a ${width}px viewport`);
-      assert.equal(await heroActions.getByRole('link').count(), 1);
-      assert.equal(await setup.getAttribute('href'), '/screens/4848s040');
-      const action = await setup.boundingBox();
-      assert(action && action.y >= 0 && action.y + action.height <= height,
-        `Get started must be visible on the first screen at ${width}px`);
+      assert.equal(await heroActions.getByRole('link').count(), 2);
+      assert.equal(await setup.getAttribute('href'), '#setup');
+      assert.equal(await tryDemo.getAttribute('href'), '#a-look-at-the-web-editor');
+      assert.equal(await page.locator('.homepage-steps ol > li').count(), 3);
+      for (const link of [setup, tryDemo]) {
+        const action = await link.boundingBox();
+        assert(action && action.y >= 0 && action.y + action.height <= height,
+          `Hero actions must be visible on the first screen at ${width}px`);
+      }
       const illustration = page.locator('.homepage-hero img');
       await illustration.scrollIntoViewIfNeeded();
       await illustration.evaluate(img => img.decode());
       assert.match(await illustration.evaluate(img => img.currentSrc), /espdesktop-desk-(480|960)\.avif$/);
 
-      const demoSelector = '.homepage-demo iframe';
-      const demo = page.locator(demoSelector);
-      const demoSection = page.locator('.homepage-editor');
-      const actions = demoSection.locator('.homepage-editor-actions');
-      assert.deepEqual(await actions.getByRole('link').allTextContents(), ['Getting Started', 'Preview Editor']);
-      const getStarted = actions.getByRole('link', { name: 'Getting Started', exact: true });
-      assert.equal(await getStarted.getAttribute('href'), '/screens/4848s040');
-      const buttonBackground = link => link.evaluate(element => getComputedStyle(element).backgroundColor);
-      assert.equal(await buttonBackground(getStarted), await buttonBackground(setup));
+      const placeholder = await demoPanel.boundingBox();
       if (width >= 768) {
-        const copy = await demoSection.locator(':scope > div').boundingBox();
-        const mock = await demoSection.locator('figure.homepage-demo').boundingBox();
-        assert(copy && mock && Math.abs(copy.width - mock.width) < 1,
-          'Homepage demo and copy must use equal desktop columns');
+        const copy = await demoSection.getByRole('heading').boundingBox();
+        assert(copy && placeholder && copy.x + copy.width <= placeholder.x,
+          'Homepage demo and copy must fit side by side on larger screens');
       }
-      assert.equal(await demoSection.locator('figure.homepage-demo img').count(), 0);
-      assert.equal(await demo.getAttribute('loading'), 'lazy');
-      await demo.scrollIntoViewIfNeeded();
-      const frame = page.frameLocator(demoSelector);
+      assert.deepEqual(demoRequests, [], 'The homepage must not fetch the demo on initial load');
+      await setup.press('Enter');
+      await page.waitForURL(`${home}#setup`);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'setup');
+      if (width === 390) {
+        await demoPanel.scrollIntoViewIfNeeded();
+      } else {
+        await tryDemo.press('Enter');
+        await page.waitForURL(`${home}#a-look-at-the-web-editor`);
+        assert(await demoSection.evaluate(section => section === document.activeElement));
+      }
+      assert.equal(await demo.getAttribute('src'), './editor/index.html');
       const slack = frame.getByRole('button', { name: 'Slack', exact: true });
       await slack.waitFor();
+      const panel = await demoPanel.boundingBox();
+      assert(placeholder && panel && Math.abs(panel.height - placeholder.height) < 1,
+        'Loading the touchscreen must not shift the setup steps');
+      assert.equal(demoRequests.filter(url => url === `${home}editor/index.html`).length, 1);
       touchscreenIcons = await checkLauncher(frame, true);
       const frameScheme = await demo.evaluate(iframe => getComputedStyle(iframe).colorScheme);
       const demoScheme = await frame.locator('html').evaluate(html => getComputedStyle(html).colorScheme);
@@ -196,7 +217,14 @@ async function checkBrowser() {
       assert(await calendar.evaluate(tile => tile.classList.contains('demo-app-on')),
         'Tapping another app transfers the on state');
     }
-    await page.getByRole('link', { name: 'Preview Editor', exact: true }).click();
+    assert.equal(await demoSection.getByRole('button').count(), 0, 'The app demo opens directly without a layout selector');
+
+    assert(await page.locator('.docs-faq details').count() >= 12);
+    const question = page.locator('.docs-faq details').filter({ hasText: 'Do I need Home Assistant?' });
+    await question.locator('summary').click();
+    await question.getByText(/put the display on 2.4 GHz Wi-Fi/).waitFor();
+
+    await page.getByRole('link', { name: 'Try the layout editor', exact: true }).click();
     const editorUrl = `${home}editor-demo/index.html`;
     await page.waitForURL(editorUrl);
     await page.getByRole('tab', { name: 'Layout', exact: true }).waitFor();
@@ -314,7 +342,7 @@ async function checkBrowser() {
         `The editor exit must fit a ${width}px viewport`);
       await backToWebsite.press('Enter');
       await page.waitForURL(`${home}#a-look-at-the-web-editor`);
-      assert(await page.getByRole('heading', { name: 'EspDesktop in action' }).isVisible());
+      await frame.getByRole('button', { name: 'Finder', exact: true }).waitFor();
     }
 
     const docsHeadingId = 'supported-display-4-inch-guition-4848s040';
@@ -337,7 +365,11 @@ async function checkBrowser() {
     }
     await page.goto(home);
     await setup.press('Enter');
-    await page.waitForURL(`${home}screens/4848s040`);
+    await page.waitForURL(`${home}#setup`);
+    const buyGuide = page.locator('.homepage-steps').getByRole('link', { name: 'Where to buy', exact: true });
+    await buyGuide.press('Enter');
+    const displayGuideUrl = `${home}screens/4848s040#where-to-buy`;
+    await page.waitForURL(displayGuideUrl);
     const platformActions = page.locator('section[aria-labelledby="download"] .display-setup-actions');
     const macSetupLink = platformActions.getByRole('link', { name: 'Mac', exact: true });
     assert.equal(await macSetupLink.getAttribute('href'), '/macos');
@@ -347,7 +379,7 @@ async function checkBrowser() {
     await page.getByRole('heading', { name: 'Windows setup', level: 1 }).waitFor();
     assert.equal(await page.locator('.VPSidebar').getByRole('link', { name: 'Windows setup', exact: true }).getAttribute('href'), '/windows');
     await page.goBack();
-    await page.waitForURL(`${home}screens/4848s040`);
+    await page.waitForURL(displayGuideUrl);
     console.log('Homepage checks passed at desktop, tablet and phone widths.');
     await assertSupportedInstaller();
     const wizard = page.locator('.display-setup-step a.docs-primary-action').getByText('View setup wizard', { exact: true });
