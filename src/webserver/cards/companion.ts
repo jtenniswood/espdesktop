@@ -1,9 +1,10 @@
+import { renderArtworkIconSettings, renderIconModeSettings } from "./artwork_app";
 import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
-import { configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
+import { COMPANION_DEFAULT_BROWSER, companionWebsiteIconId, APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { preserveArtworkApplication, configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
 export type { CompanionAction } from "../api/companion_catalogue";
@@ -41,6 +42,7 @@ import {
     COMPANION_SHORTCUT_PREFIX,
     COMPANION_SHORTCUT_PRESET_OPTION,
     COMPANION_SHORTCUT_APP_ICON_OPTION,
+    companionCustomShortcutArtwork,
     companionShortcutAppIconId,
     companionShortcutCatalogApps,
     companionShortcutDefaultTabs,
@@ -92,7 +94,6 @@ import { APPLE_SHORTCUT_CUSTOM_ICON_OPTION, APPLE_SHORTCUTS_APP_ID, APPLE_SHORTC
 import { appleShortcutPreview } from "../model/finder_folder_preview";
 
 const COMPANION_URL_PREFIX = "url.";
-const COMPANION_DEFAULT_BROWSER = "system.default_browser";
 const COMPANION_STATS_PLACEHOLDER = "stats";
 const COMPANION_WINDOW_ACTION_ICONS: Readonly<Record<string, string>> = {
     "window.close": "Window Close",
@@ -224,8 +225,8 @@ function shortcutSearchKeys(value: string): string[] {
 }
 
 export function companionShortcutCatalogSelection(card: any) {
-    const options = setConfigOption(withoutCardColorOptions(card?.options),
-        COMPANION_SHORTCUT_APP_ICON_OPTION, false);
+    const presentationRemoved = setConfigOptionValue(withoutCardColorOptions(card?.options), "artwork_app", "");
+    const options = setConfigOption(presentationRemoved, COMPANION_SHORTCUT_APP_ICON_OPTION, false);
     const marker = configOptionValue(options, COMPANION_SHORTCUT_PRESET_OPTION);
     const separator = marker.lastIndexOf(":");
     if (separator < 0 || !/^(0|[1-9][0-9]{0,2})$/.test(marker.slice(separator + 1))) return undefined;
@@ -926,31 +927,6 @@ export function registerCompanionCardTypes(
         });
     }
 
-    function renderShortcutIconSettings(panel: HTMLElement, helpers: any, appLabel: string,
-        useAppIcon: boolean, customIcon: string, selectAppIcon: (enabled: boolean) => void,
-        selectCustomIcon: (icon: string) => void): void {
-        const picker = helpers.iconPickerField(
-            helpers.idPrefix + "icon-picker", helpers.idPrefix + "icon", customIcon,
-            selectCustomIcon, "Choose an icon", false,
-        );
-        const control = helpers.segmentControl([
-            ["app", appLabel], ["custom", "Custom Icon"],
-        ], useAppIcon ? "app" : "custom", (value: "app" | "custom") => {
-            selectAppIcon(value === "app");
-            syncIconControls(value === "app");
-            cardUi.renderPreview();
-        });
-        function syncIconControls(enabled: boolean): void {
-            control.buttons.app.setAttribute("aria-pressed", String(enabled));
-            control.buttons.custom.setAttribute("aria-pressed", String(!enabled));
-            picker.style.display = enabled ? "none" : "";
-        }
-        control.segment.setAttribute("role", "group");
-        control.segment.setAttribute("aria-label", "Icon");
-        syncIconControls(useAppIcon);
-        panel.append(helpers.fieldWithControl("Icon", null, control.segment), picker);
-    }
-
     function renderAppShortcutSettings(panel: HTMLElement, card: any, page: number,
         helpers: { idPrefix: string; saveField: (field: string, value: unknown) => void }, showAll = false): void {
         loadAppShortcuts(card.entity, panel);
@@ -1351,7 +1327,7 @@ export function registerCompanionCardTypes(
                 const defaultIcon = companionSubtypeDefaultIcon("apple_shortcut");
                 const useAppIcon = appleShortcutUsesAppIcon(card);
                 let customIcon = useAppIcon ? defaultIcon : card.icon;
-                renderShortcutIconSettings(panel!, helpers, "Shortcuts App Icon", useAppIcon, customIcon, enabled => {
+                renderIconModeSettings(panel!, helpers, "Shortcuts App Icon", useAppIcon, customIcon, enabled => {
                     card.icon = enabled ? defaultIcon : customIcon;
                     card.options = setConfigOption(card.options, APPLE_SHORTCUT_CUSTOM_ICON_OPTION, !enabled);
                     helpers.saveField("icon", card.icon);
@@ -1359,7 +1335,7 @@ export function registerCompanionCardTypes(
                 }, icon => {
                     customIcon = card.icon = icon;
                     helpers.saveField("icon", icon);
-                });
+                }, () => cardUi.renderPreview());
                 return;
             }
 
@@ -1414,6 +1390,7 @@ export function registerCompanionCardTypes(
             const shortcutField = document.createElement("div");
             shortcutField.className = "sp-field sp-shortcut-settings";
             if (initialMode === "shortcut") panel?.classList.add("sp-shortcut-card-settings");
+            const shortcutOptions = (options: string) => preserveCardColorOptions(card.options, options);
             const savedCatalogShortcut = companionShortcutCatalogSelection(card);
             const isNewShortcut = initialMode === "shortcut" && !!state.settingsDraft?.isNew;
             const owner = (key: number | null) => previewSubpageOwner(key, state.buttons, page => state.subpages[page]);
@@ -1423,7 +1400,7 @@ export function registerCompanionCardTypes(
             const inAppSubpage = !!ownerApp ||
                 !!(parentPage && appShortcutPageOwner(owner(parentPageKey(parentPage))));
             let useShortcutAppIcon = card._shortcutAppIcon ??
-                (savedCatalogShortcut ? !!companionShortcutAppIconId(card) : isNewShortcut && !inAppSubpage);
+                (configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION) || (isNewShortcut && !inAppSubpage));
             const windowsShortcuts = useWindowsShortcuts();
             const windowsCustomKeys = windowsShortcuts || !!scopedCustomApp;
             const platform = connectorStatus.companionPlatform();
@@ -1450,7 +1427,8 @@ export function registerCompanionCardTypes(
                     !String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX)) {
                     card.entity = SCOPED_SHORTCUT_PREFIX + card.entity.slice(COMPANION_SHORTCUT_PREFIX.length);
                 }
-                card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
+                card.options = shortcutOptions(setConfigOption("app_shortcut_preset=custom",
+                    COMPANION_SHORTCUT_APP_ICON_OPTION, !!ownerApp && useShortcutAppIcon));
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
                 renderButtonSettings();
@@ -1574,7 +1552,9 @@ export function registerCompanionCardTypes(
                 const selected = modifiers.map(([modifier]) => modifier).filter((modifier) => selectedModifiers.has(modifier));
                 const prefix = scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
                 card.entity = prefix + [...selected, selectedKey].join("+");
-                card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
+                const options = setConfigOption("app_shortcut_preset=custom",
+                    COMPANION_SHORTCUT_APP_ICON_OPTION, !!ownerApp && useShortcutAppIcon);
+                card.options = shortcutOptions(preserveArtworkApplication(card.options, options));
                 helpers.clearFieldError(keySelect);
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
@@ -1696,7 +1676,7 @@ export function registerCompanionCardTypes(
                         card.icon = companionGeneratedIcon(card.icon || "", savedCatalogShortcut?.icon || companionSubtypeDefaultIcon("shortcut"), preset.icon);
                         card.entity = preset.entity;
                         card._shortcutAppIcon = useShortcutAppIcon;
-                        card.options = preserveCardColorOptions(card.options, setConfigOption(
+                        card.options = shortcutOptions(setConfigOption(
                             preset.options, COMPANION_SHORTCUT_APP_ICON_OPTION, useShortcutAppIcon));
                         for (const field of ["entity", "options", "label", "icon"]) helpers.saveField(field, card[field]);
                         const scrollTop = list.scrollTop;
@@ -1762,7 +1742,7 @@ export function registerCompanionCardTypes(
                 card._shortcutCatalogApp = catalogApp.value;
                 card._shortcutAppIcon = useShortcutAppIcon;
                 card.entity = COMPANION_SHORTCUT_PREFIX;
-                card.options = normalizedCardColorOptions(card.options);
+                card.options = shortcutOptions("");
                 helpers.saveField("entity", card.entity);
                 helpers.saveField("options", card.options);
                 renderButtonSettings();
@@ -2227,21 +2207,46 @@ export function registerCompanionCardTypes(
                     helpers.saveField("label", nextLabel);
                 }
             });
-            const showShortcutIconMode = initialMode === "shortcut" && shortcutType === "catalog" && !!savedCatalogShortcut;
+            const shortcutApp = initialMode === "shortcut" &&
+                (shortcutType === "catalog" ? savedCatalogShortcut?.appId : ownerApp);
             helpers.renderBasicCardFields(panel, card, helpers, COMPANION_CARD_METADATA, {
                 entity: false,
-                icon: initialMode !== "app" && !showShortcutIconMode,
+                icon: initialMode !== "app" && initialMode !== "shortcut" && initialMode !== "url",
             });
-            if (showShortcutIconMode && panel) {
-                renderShortcutIconSettings(panel, helpers, "App Icon", useShortcutAppIcon, card.icon, enabled => {
+            const customMacArtwork = initialMode === "shortcut" && shortcutType === "custom" && !windowsCustomKeys;
+            if (initialMode === "shortcut" && !shortcutApp && !customMacArtwork) {
+                helpers.renderCardIconPicker(panel, card, helpers, { ...COMPANION_CARD_METADATA.icon, label: "Choose an icon" });
+            }
+            if (initialMode === "url" && panel) {
+                renderIconModeSettings(panel, helpers, "Browser Icon", !!companionWebsiteIconId(card), card.icon,
+                    enabled => {
+                        card.options = setConfigOptionValue(card.options, "artwork_app", enabled ? COMPANION_DEFAULT_BROWSER : "");
+                        helpers.saveField("options", card.options);
+                    }, icon => {
+                        card.icon = icon;
+                        helpers.saveField("icon", icon);
+                    }, () => cardUi.renderPreview());
+            }
+            if ((customMacArtwork || shortcutApp) && panel) {
+                const setAppIcon = (enabled: boolean) => {
                     useShortcutAppIcon = enabled;
                     card._shortcutAppIcon = enabled;
                     card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, enabled);
-                    helpers.saveField("options", card.options);
-                }, icon => {
-                    card.icon = icon;
-                    helpers.saveField("icon", icon);
-                });
+                };
+                if (customMacArtwork) {
+                    renderArtworkIconSettings(panel, card, helpers, loadCompanionActions, () => cardUi.renderPreview(),
+                        shortcutApp ? { enabled: useShortcutAppIcon, setEnabled: setAppIcon } : undefined);
+                } else {
+                    renderIconModeSettings(panel, helpers, "App Icon", useShortcutAppIcon, card.icon,
+                        enabled => {
+                            setAppIcon(enabled);
+                            card.options = setConfigOptionValue(card.options, "artwork_app", "");
+                            helpers.saveField("options", card.options);
+                        }, icon => {
+                            card.icon = icon;
+                            helpers.saveField("icon", icon);
+                        }, () => cardUi.renderPreview());
+                }
             }
             if (canAddSubpage && companionShortcutFolderEditorAvailable(card, savedParent)) {
                 const editButton = document.createElement("button");
@@ -2367,10 +2372,17 @@ export function registerCompanionCardTypes(
             }
             const shortcutLabel = formatCompanionShortcutActionId(card.entity, useWindowsShortcuts());
             const windowLabel = companionWindowActionLabel(card.entity);
-            const appLabel = mode === "app" || mode === "url"
-                ? companionApplicationLabel(card.entity) : "";
+            const appLabel = mode === "app" ? companionApplicationLabel(card.entity) : "";
             let urlLabel = "";
-            try { urlLabel = new URL(companionUrlValue(card.sensor || "")).hostname; } catch { /* incomplete URL */ }
+            if (mode === "url") {
+                urlLabel = "Open URL";
+                try {
+                    const url = new URL(companionUrlValue(card.sensor || ""));
+                    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+                        urlLabel = url.hostname || urlLabel;
+                    }
+                } catch { /* An incomplete website keeps the default label. */ }
+            }
             const preview = cardBadgePreview(card, helpers, {
                 label: card.label || (mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
                     shortcutLabel || windowLabel || urlLabel || appLabel || card.entity ||
@@ -2378,8 +2390,9 @@ export function registerCompanionCardTypes(
                 iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
                 badge: COMPANION_CARD_METADATA.preview.badge,
             });
-            const shortcutAppIcon = mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
-                ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" ? companionShortcutAppIconId(card) : "";
+            const shortcutAppIcon = mode === "url" ? companionWebsiteIconId(card) :
+                mode === "apple_shortcut" && appleShortcutUsesAppIcon(card) ? APPLE_SHORTCUTS_APP_ID :
+                mode === "shortcut" ? companionCustomShortcutArtwork(card) || companionShortcutAppIconId(card, helpers?.shortcutOwner) : "";
             if (shortcutAppIcon || companionAppIconEnabled(card)) {
                 preview.appIconId = shortcutAppIcon || card.entity;
                 if (shortcutAppIcon) preview.appIconSize = "small";

@@ -31,12 +31,12 @@ inline bool basic_action_driver_matches(const Context &context,
 
 inline bool basic_action_driver_setup_visual(
     BtnSlot &slot, const ParsedCfg &config, const Context &context,
-    uint32_t sensor_color = theme_display_color(current_theme().surface_secondary)) {
+    uint32_t sensor_color, const ParsedCfg *parent) {
   using Driver = card_runtime::CardDriverId;
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     case Driver::COMPANION:
-      setup_companion_card(slot, config, sensor_color);
+      setup_companion_card(slot, config, sensor_color, companion_subpage_shortcut_application(config, parent));
       break;
     default:
       setup_toggle_visual(slot, config);
@@ -337,13 +337,8 @@ inline bool basic_action_driver_bind_subpage(
   switch (context.runtime.driver) {
     case Driver::COMPANION: {
       if (companion_metric_key_valid(config.entity) || companion_obs_status_card(config.entity)) break;
-      std::string subpage_application;
-      if (config.type == "companion" && environment.parent_config &&
-          companion_app_shortcuts_enabled(*environment.parent_config) &&
-          config.entity.rfind("shortcut.", 0) == 0)
-        subpage_application = environment.parent_config->entity;
-      auto *click = grid_delete_with_owner(slot.btn,
-        new CompanionSubpageActionContext{config, subpage_application});
+      auto *click = grid_delete_with_owner(slot.btn, new CompanionSubpageActionContext{
+          config, companion_subpage_shortcut_application(config, environment.parent_config)});
       const auto action = [](lv_event_t *event) {
         auto *context = static_cast<CompanionSubpageActionContext *>(lv_event_get_user_data(event));
         if (!context) return;

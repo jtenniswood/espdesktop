@@ -1179,7 +1179,8 @@ final class CompanionConnection: NSObject {
         let pixelSide = supportsHighResolutionAppIcons
             ? CompanionCapabilities.appIconSide : CompanionCapabilities.appIconLegacySide
         guard supportsAlphaAppIcons,
-              resources.launchableApps().contains(where: { $0.bundleIdentifier == payload.appId }),
+              CompanionBrowserOpen.urlForIcon(payload.appId) != nil ||
+                resources.launchableApps().contains(where: { $0.bundleIdentifier == payload.appId }),
               let pixels = resources.appIconPixels(bundleIdentifier: payload.appId, pixelSide: pixelSide),
               pixels.count == pixelSide * pixelSide * 3 else {
             sendJSON(["type": "app_icon.unavailable", "appId": payload.appId])

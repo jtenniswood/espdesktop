@@ -82,9 +82,10 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, companionWebsiteIconId, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
+    artworkApplication,
     configOptionEnabled,
     configOptionValue,
     setConfigOption,
@@ -229,8 +230,8 @@ export function normalizeCompanionCardOptions(card: any): string {
     }
     if (mode === "url") {
         const behavior = configOptionValue(card.options, COMPANION_URL_OPEN_BEHAVIOR);
-        return preserveCardColorOptions(card.options, setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR,
-            behavior === "new_window" ? behavior : ""));
+        const options = setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR, behavior === "new_window" ? behavior : "");
+        return preserveCardColorOptions(card.options, setConfigOptionValue(options, "artwork_app", companionWebsiteIconId(card)));
     }
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);
@@ -241,6 +242,11 @@ export function normalizeCompanionCardOptions(card: any): string {
             options = setConfigOptionValue(options, "obs_confirm", confirmation);
         for (const key of ["confirm_message", "confirm_yes", "confirm_no"])
             options = setConfigOptionValue(options, key, configOptionValue(card.options, key));
+    }
+    if (mode === "shortcut") {
+        options = setConfigOptionValue(options, "artwork_app", companionCustomShortcutArtwork(card));
+        return setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
+            companionShortcutActionIdValid(card.entity) && configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION));
     }
     if (mode !== "app") return options;
 
@@ -472,11 +478,17 @@ function companionShortcutPresetIdentity(card: any, preserveUnavailablePreset = 
     return companionShortcutChoices(bundleIdentifier).some(item => item.id === id) ? raw : "";
 }
 
-export function companionShortcutAppIconId(card: any): string {
+export function companionCustomShortcutArtwork(card: Partial<CardConfig>): string {
+    const preset = configOptionValue(card.options, COMPANION_SHORTCUT_PRESET_OPTION);
+    return card.type === "companion" && !card.sensor && (!preset || preset === COMPANION_SHORTCUT_CUSTOM_PRESET) &&
+        companionShortcutActionIdValid(card.entity) ? artworkApplication(card.options) : "";
+}
+
+export function companionShortcutAppIconId(card: any, subpageApplication = ""): string {
     if (!configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION) ||
         !companionShortcutActionIdValid(card.entity)) return "";
     const preset = companionShortcutPresetIdentity(card, true);
-    return preset.slice(0, preset.lastIndexOf(":"));
+    return preset ? preset.slice(0, preset.lastIndexOf(":")) : subpageApplication;
 }
 
 export function reconnectAthenaShortcutSubpage(

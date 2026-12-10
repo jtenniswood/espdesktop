@@ -9,6 +9,7 @@
 #include "esphome/core/log.h"
 #include "esphome/components/json/json_util.h"
 
+#include "../espdesktop/companion_browser_icon.h"
 #include "../espdesktop/companion_controls.h"
 
 #include <esp_random.h>
@@ -761,7 +762,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       if (page == 0) {
         this->catalogue_actions_.clear();
         this->catalogue_limits_ = {};
-        this->catalogue_enabled_icons_.clear();
+        // The companion resolves these icons from OS settings when requested.
+        this->catalogue_enabled_icons_ = {espdesktop::DEFAULT_BROWSER_APP_ICON_ID, espdesktop::HTTP_BROWSER_APP_ICON_ID};
         this->catalogue_generation_ = catalogue_generation;
         this->catalogue_next_page_ = 0;
         this->catalogue_obs_only_ = obs_only;
@@ -880,6 +882,12 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
             requested_app_icons.end());
       }
       if (payload->appId == this->app_icon_application_id_) this->reset_app_icon_transfer_();
+      std::array<uint8_t, 32> cached_hash{};
+      if (espdesktop::is_browser_app_icon(payload->appId) &&
+          app_icon_store().hash_for(payload->appId, &cached_hash) && app_icon_store().remove(payload->appId)) {
+        const auto id = payload->appId;
+        this->defer_session_([id] { companion_app_icon_ready(id); }, "browser icon");
+      }
       return true;
     }
     if (const auto *payload = std::get_if<companion_protocol::AppIconEnd>(&*decoded)) {
@@ -1346,7 +1354,7 @@ bool CompanionService::invoke_url_(const std::string &encoded_url, const std::st
   companion_protocol::ActionInvoke payload;
   payload.requestId = request_id;
   payload.kind = "url";
-  payload.appId = "system.default_browser";  // Required by older Companion versions.
+  payload.appId = espdesktop::DEFAULT_BROWSER_APP_ICON_ID;  // Required by older Companion versions.
   payload.encodedUrl = encoded_url;
   if (new_window) payload.urlOpenBehavior = "new_window";
   return this->send_(socket_fd, json::build_json([&payload](JsonObject root) {

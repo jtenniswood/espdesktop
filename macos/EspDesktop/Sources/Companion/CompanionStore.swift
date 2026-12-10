@@ -424,10 +424,14 @@ final class CompanionStore: NSObject, ObservableObject {
     }
 
     func appIconPixels(bundleIdentifier: String, pixelSide: Int) -> Data? {
-        guard let application = launchableApps().first(where: { $0.bundleIdentifier == bundleIdentifier }) else {
-            return nil
+        let applicationURL: URL?
+        if let website = CompanionBrowserOpen.urlForIcon(bundleIdentifier) {
+            applicationURL = NSWorkspace.shared.urlForApplication(toOpen: website)
+        } else {
+            applicationURL = launchableApps().first(where: { $0.bundleIdentifier == bundleIdentifier })?.url
         }
-        let icon = NSWorkspace.shared.icon(forFile: application.url.path)
+        guard let applicationURL else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: applicationURL.path)
         guard [CompanionCapabilities.appIconSide, CompanionCapabilities.appIconLegacySide].contains(pixelSide) else { return nil }
         guard let bitmap = NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: pixelSide, pixelsHigh: pixelSide,

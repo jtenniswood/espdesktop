@@ -5239,7 +5239,7 @@ async function assertWindowsShortcutSettings(browser, testCase) {
 async function assertShortcutIconSettings(browser, testCase) {
   if (testCase.slug !== "guition-esp32-s3-4848s040") return;
   const nativeState = nativeConfigState(testCase.slug);
-  nativeState.document.buttons[1] = "shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2";
+  nativeState.document.buttons[1] = "shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2,artwork_app=com.apple.finder";
   nativeState.document.buttons[4] = "com.apple.Safari;Safari;Auto;Auto;;;companion;;app_shortcuts";
   nativeState.document.subpages[4] = "~B,1|companion,shortcut.command%2Bl,Address,Keyboard";
   const context = await browser.newContext({ viewport: testCase.viewport });
@@ -5249,11 +5249,14 @@ async function assertShortcutIconSettings(browser, testCase) {
   } }));
   await context.route("**/companion/actions", route => route.fulfill({ json: [
     { id: "com.apple.Safari", label: "Safari" },
+    { id: "com.apple.Notes", label: "Notes" },
+    { id: "com.apple.finder", label: "Finder" },
   ] }));
   await mockCompanionAppIcon(context, "com.apple.Safari");
   const page = await context.newPage();
   await installFakeEventSource(page);
 
+  const artwork = page.getByLabel("Artwork app", { exact: true });
   const app = page.locator('[id$="shortcut-catalog-app"]');
   const cardSettings = page.getByRole("button", { name: "Card Settings", exact: true });
   const iconMode = page.getByRole("group", { name: "Icon", exact: true });
@@ -5294,6 +5297,7 @@ async function assertShortcutIconSettings(browser, testCase) {
 
     await editTile(page.locator('.sp-main [data-slot="1"]'));
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true", "existing presets keep their glyph");
+    assert.equal(await artwork.count(), 0);
     await page.locator(".sp-settings-close").click();
 
     await addReaderShortcut();
@@ -5309,6 +5313,7 @@ async function assertShortcutIconSettings(browser, testCase) {
     await selectShortcut("Open Reader");
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "changing presets keeps the app mode");
     assert.equal(await picker.isVisible(), false);
+    assert.equal(await artwork.count(), 0, "preset artwork follows its app without an independent picker");
     await saveCard();
 
     const standalone = page.locator(".sp-main [data-slot]").filter({
@@ -5318,13 +5323,27 @@ async function assertShortcutIconSettings(browser, testCase) {
     assert.equal(await standalone.getAttribute("data-icon-size"), "small");
     await editTile(standalone);
     assert.equal(await appIcon.getAttribute("aria-pressed"), "true", "saved app artwork is restored");
+    assert.equal(await artwork.count(), 0);
+    const reader = page.getByRole("radio", { name: /^Open Reader / });
+    assert.equal(await reader.count(), 1, "the catalogue contains the original preset once when reopened");
+    assert(await reader.isChecked());
     await customIcon.click();
+    assert.equal(await artwork.count(), 0);
     assert.equal(await picker.inputValue(), "Timer", "the custom glyph survives saving app artwork");
     await saveCard();
     await standalone.locator(".sp-btn-icon.mdi-timer-outline").waitFor();
     assert.equal(await standalone.locator("img.sp-companion-app-icon").count(), 0);
 
     await page.locator('.sp-main [data-slot="4"] .sp-subpage-badge').click();
+    const address = page.locator(".sp-main [data-slot]").filter({
+      has: page.getByText("Address", { exact: true }),
+    });
+    await editTile(address);
+    assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
+    await appIcon.click();
+    assert.equal(await artwork.isVisible(), true, "custom shortcuts in app subpages can pick other artwork");
+    await saveCard();
+    await address.locator("img.sp-companion-app-icon").waitFor();
     await addReaderShortcut();
     assert.equal(await customIcon.getAttribute("aria-pressed"), "true", "app subpage presets start with the glyph");
     assert.equal(await picker.isVisible(), true);
@@ -5355,6 +5374,7 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     { id: "com.openai.codex", label: "ChatGPT" },
     { id: "com.example.NoShortcuts", label: "No Shortcuts" },
   ] }));
+  await mockCompanionAppIcon(context, "com.example.NoShortcuts");
   const page = await context.newPage();
   await installFakeEventSource(page);
   const toggles = ["Keyboard Shortcut", "Card Settings", "Custom Colours"].map(name => page.getByRole("button", { name, exact: true }));
@@ -5534,7 +5554,16 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     const control = modifiers.getByRole("button", { name: "⌃ Control", exact: true });
     const key = page.locator('[id$="shortcut-key"]');
     await settingsToggle.click();
-    const icon = settingsPanel.getByRole("textbox", { name: "Icon", exact: true });
+    const icon = settingsPanel.getByRole("textbox", { name: "Choose an icon", exact: true });
+    const appIcon = settingsPanel.getByRole("button", { name: "App Icon", exact: true });
+    const customIcon = settingsPanel.getByRole("button", { name: "Custom Icon", exact: true });
+    const artwork = settingsPanel.getByLabel("Artwork app", { exact: true });
+    assert.equal(await artwork.isVisible(), false);
+    await appIcon.click();
+    await artwork.selectOption("com.example.NoShortcuts");
+    assert.equal(await icon.isVisible(), false);
+    await customIcon.click();
+    assert.equal(await artwork.isVisible(), false);
     await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
@@ -5544,7 +5573,10 @@ async function assertShortcutCatalogSettings(browser, testCase) {
       await page.setViewportSize(viewport);
       await assertPanelSpacing();
       await assertPanelBottomPadding(shortcutPanel, key, "Key field");
-      await assertPanelBottomPadding(settingsPanel, icon, "Icon field");
+      await assertPanelBottomPadding(settingsPanel, icon, "Custom icon field");
+      await appIcon.click();
+      await assertPanelBottomPadding(settingsPanel, artwork, "Artwork app field");
+      await customIcon.click();
       await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");
@@ -5554,11 +5586,18 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     await coloursToggle.click();
     assert.strictEqual(await command.getAttribute("aria-pressed"), "true", "saved shortcut restores modifier buttons");
     assert.strictEqual(await key.inputValue(), "a", "saved shortcut restores key selector");
+    await appIcon.click();
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts");
     await key.selectOption("w");
     assert.strictEqual(await key.inputValue(), "w");
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts", "changing the shortcut preserves the artwork");
     await saveCard();
+    assert.match(nativeState.document.buttons[1], /artwork_app=com\.example\.NoShortcuts/);
+    await page.locator('.sp-main [data-slot="1"] img.sp-companion-app-icon').waitFor();
     await openCard();
     assert.strictEqual(await key.inputValue(), "w", "click-built Command-W survives save");
+    if (await settingsToggle.getAttribute("aria-expanded") !== "true") await settingsToggle.click();
+    assert.equal(await artwork.inputValue(), "com.example.NoShortcuts", "artwork survives reopening");
     assert.strictEqual(await command.getAttribute("aria-pressed"), "true");
     await command.click();
     await shift.click();
@@ -5878,6 +5917,7 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     "~system.default_browser,Bookmark,Bookmark,Auto,url.https%253A%252F%252Fexample.com%252F,,companion";
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState });
+  await mockCompanionAppIcon(context, "system.default_browser");
   const page = await context.newPage();
   await installFakeEventSource(page);
   try {
@@ -5885,22 +5925,39 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
     const urlMode = page.getByRole("combobox", { name: "Open in", exact: true });
+    const cardSettings = page.getByRole("button", { name: "Card Settings", exact: true });
+    const iconMode = page.getByRole("group", { name: "Icon", exact: true });
+    const browserIcon = iconMode.getByRole("button", { name: "Browser Icon", exact: true });
+    const customIcon = iconMode.getByRole("button", { name: "Custom Icon", exact: true });
+    const tile = page.locator('.sp-main [data-slot="2"]');
     async function openURLCard() {
       await page.locator('.sp-main [data-slot="2"]').click();
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await urlMode.waitFor({ state: "visible" });
+      if (await cardSettings.getAttribute("aria-expanded") !== "true") await cardSettings.click();
     }
+    await tile.getByText("Bookmark", { exact: true }).waitFor();
     await openURLCard();
+    assert.equal(await page.getByRole("combobox", { name: "Browser", exact: true }).count(), 0,
+      "website cards always use the system default browser");
+    await page.getByRole("textbox", { name: "Label", exact: true }).fill("");
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
     const urlInput = page.getByRole("textbox", { name: "URL", exact: true });
     await urlInput.fill("www.example.com/dashboard");
     await urlInput.press("Tab");
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL adds HTTPS when leaving the field");
+    assert.equal(await customIcon.getAttribute("aria-pressed"), "true");
+    await browserIcon.click();
+    assert.equal(await page.getByLabel("Artwork app", { exact: true }).count(), 0, "websites offer no unrelated apps");
+    assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), false);
     await urlMode.selectOption("new_window");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => nativeState.document.buttons[2].includes("url_open_behavior=new_window"),
       "Open URL saves the new window option");
+    assert.match(nativeState.document.buttons[2], /artwork_app=system\.default_browser/);
+    await tile.locator("img.sp-companion-app-icon").waitFor();
+    await tile.getByText("www.example.com", { exact: true }).waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__eventSources?.length > 0);
     await seedNativeDocument(page, nativeState);
@@ -5908,10 +5965,18 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     assert.strictEqual(await urlMode.inputValue(), "new_window", "the new window choice survives reload");
     assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
       "Open URL keeps the HTTPS address after saving and reloading");
+    assert.equal(await browserIcon.getAttribute("aria-pressed"), "true");
+    await customIcon.click();
+    assert.equal(await page.getByRole("textbox", { name: "Choose an icon", exact: true }).isVisible(), true);
+    assert.equal(await page.getByRole("textbox", { name: "Label", exact: true }).inputValue(), "");
     await urlMode.selectOption("new_tab");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
       "Open URL removes the override when switching back to a new tab");
+    assert.doesNotMatch(nativeState.document.buttons[2], /artwork_app/);
+    assert.match(nativeState.document.buttons[2], /example\.com/);
+    await tile.getByText("www.example.com", { exact: true }).waitFor();
+    assert.equal(await tile.locator("img.sp-companion-app-icon").count(), 0);
   } finally {
     await context.close();
   }

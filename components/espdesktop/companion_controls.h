@@ -22,6 +22,7 @@
 #include "companion_obs_confirmation.h"
 #include "companion_runtime_access.h"
 #include "companion_shortcut_page.h"
+#include "config_field_decode.h"
 #include "icons.h"
 #ifdef USE_COMPANION
 #include "../companion/app_icon_store.h"
@@ -794,14 +795,43 @@ inline std::string companion_encoded_url(const std::string &url_config) {
   return encoded;
 }
 
+inline std::string companion_website_hostname(const std::string &url_config) {
+  const auto encoded = companion_encoded_url(url_config);
+  if (encoded.empty()) return {};
+  const auto url = decode_compact_field(encoded);
+  const size_t scheme_end = url.find("://");
+  if (scheme_end == std::string::npos) return {};
+  const size_t authority_start = scheme_end + 3;
+  const size_t authority_end = url.find_first_of("/?#", authority_start);
+  const auto authority = url.substr(authority_start, authority_end - authority_start);
+  if (authority.empty() || authority.find_first_of("@\\%") != std::string::npos) return {};
+
+  size_t host_end = authority.find(':');
+  if (authority.front() == '[') {
+    const size_t bracket = authority.find(']');
+    if (bracket == std::string::npos || (bracket + 1 < authority.size() && authority[bracket + 1] != ':'))
+      return {};
+    host_end = bracket + 1;
+  }
+  auto hostname = authority.substr(0, host_end);
+  if (!std::all_of(hostname.begin(), hostname.end(), [](unsigned char ch) { return ch > 0x20 && ch < 0x7f; }))
+    return {};
+  std::transform(hostname.begin(), hostname.end(), hostname.begin(),
+                 [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+  return hostname;
+}
+
 inline std::string companion_default_action_label(const std::string &action_id,
                                                   const std::string &url_config = "",
                                                   const CompanionRuntimeSnapshot *state = nullptr) {
+  if (url_config.rfind("url.", 0) == 0) {
+    const auto hostname = companion_website_hostname(url_config);
+    return hostname.empty() ? espdesktop_i18n("Open URL") : hostname;
+  }
   const std::string shortcut_label = companion_shortcut_label(action_id);
   if (!shortcut_label.empty()) return shortcut_label;
   const std::string window_label = companion_window_action_label(action_id);
   if (!window_label.empty()) return window_label;
-  if (!companion_encoded_url(url_config).empty()) return espdesktop_i18n("Open URL");
   const auto owned = state ? CompanionRuntimeSnapshot{} : companion_runtime_snapshot();
   const auto &snapshot = state ? *state : owned;
   const auto *action = companion_published_action(snapshot, action_id);
