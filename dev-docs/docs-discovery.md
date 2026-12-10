@@ -57,10 +57,12 @@ reference material through a described, linked guide. Runtime coverage belongs i
 `dev-docs/generated/card-runtime-coverage.md`. Do not hand-edit generated tables.
 
 Retired URLs in `docs/.vitepress/discovery.ts` get immediate HTML redirects with
-a canonical destination, `noindex`, and a visible fallback link. GitHub Pages
-does not provide configurable HTTP 301 redirects. These pages are intentionally
-absent from the sitemap. Keep redirect destinations and existing FAQ question
-anchors working when reorganising content.
+a canonical destination and a visible fallback link. GitHub Pages does not
+provide configurable HTTP 301 redirects. Leave `noindex` off these redirects
+so Google can treat them as permanent moves. Keep retired URLs out of the
+sitemap, and preserve destinations and FAQ anchors when reorganising content.
+The standalone editor and editor demo intentionally use `noindex` because
+they are interactive tools.
 
 ### Prepare HTTP redirects
 

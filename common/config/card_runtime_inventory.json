@@ -354,6 +354,22 @@
       "config": { "label": "Studio Control", "icon": "Movie", "icon_on": "Auto", "type": "subpage", "options": "subpage_connector=mac_companion,subpage_kind=obs_studio_control" },
       "lifecycle": { "subscriptions": ["none"], "actions": ["navigation"], "modalOwner": "none" }
     },
+    "companion_window_subpage": {
+      "classification": "picker_alias",
+      "canonicalType": "subpage",
+      "surfaces": ["web_registry"],
+      "webRegistration": "companion_window_subpage",
+      "config": { "label": "Window", "icon": "Window Open", "icon_on": "Auto", "type": "subpage", "options": "subpage_connector=mac_companion,subpage_kind=window_management" },
+      "lifecycle": { "subscriptions": ["none"], "actions": ["navigation"], "modalOwner": "none" }
+    },
+    "companion_mac_window_subpage": {
+      "classification": "picker_alias",
+      "canonicalType": "subpage",
+      "surfaces": ["web_registry"],
+      "webRegistration": "companion_mac_window_subpage",
+      "config": { "label": "Window", "icon": "Window Open", "icon_on": "Auto", "type": "subpage", "options": "subpage_connector=mac_companion,subpage_kind=window_management_mac" },
+      "lifecycle": { "subscriptions": ["none"], "actions": ["navigation"], "modalOwner": "none" }
+    },
     "companion_obs_audio": {
       "classification": "picker_alias",
       "canonicalType": "subpage",

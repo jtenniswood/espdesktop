@@ -308,6 +308,10 @@ inline void companion_set_actions(CompanionActionList actions) {
   companion_runtime_service().set_actions(std::move(actions));
 }
 
+inline void companion_set_window_actions(std::vector<std::string> actions) {
+  companion_runtime_service().set_window_actions(std::move(actions));
+}
+
 inline void companion_set_keyboard_actions_supported(bool supported) {
   companion_runtime_service().set_keyboard_actions_supported(supported);
 }
@@ -443,7 +447,7 @@ inline bool companion_action_focused(const CompanionRuntimeSnapshot &snapshot,
   if (!snapshot.connected) return false;
   if (visual_only && snapshot.application_highlight_known &&
       action_id.rfind("folder.", 0) != 0 &&
-      action_id.rfind("urlcard.", 0) != 0 &&
+      action_id.rfind("urlcard.", 0) != 0 && action_id.rfind("window.", 0) != 0 &&
       action_id.rfind("stat.", 0) != 0)
     return snapshot.application_highlight_id == action_id;
   return companion_reported_focus_matches(action_id, snapshot.focused_action_id, snapshot.focused_action_ids);
@@ -715,12 +719,23 @@ inline const CompanionAction *companion_published_action(const CompanionRuntimeS
   return item == snapshot.actions.end() ? nullptr : &*item;
 }
 
+inline bool companion_window_action_valid(const std::string &action_id) {
+  return companion_window_capability(action_id) != nullptr;
+}
+
+inline std::string companion_window_action_label(const std::string &action_id) {
+  const auto *capability = companion_window_capability(action_id);
+  return capability ? espdesktop_i18n(capability->label) : "";
+}
+
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
   if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
-  // An older Companion may still advertise retired window identifiers.
-  if (action_id.rfind("window.", 0) == 0) return false;
+  if (companion_window_action_valid(action_id)) {
+    return std::find(snapshot.window_actions.begin(), snapshot.window_actions.end(), action_id) !=
+           snapshot.window_actions.end();
+  }
   const auto *action = companion_published_action(snapshot, action_id);
   return action && action->obs_available != false &&
     (!companion_obs_tokenized_card(action_id) || action->id != action_id);
@@ -784,6 +799,8 @@ inline std::string companion_default_action_label(const std::string &action_id,
                                                   const CompanionRuntimeSnapshot *state = nullptr) {
   const std::string shortcut_label = companion_shortcut_label(action_id);
   if (!shortcut_label.empty()) return shortcut_label;
+  const std::string window_label = companion_window_action_label(action_id);
+  if (!window_label.empty()) return window_label;
   if (!companion_encoded_url(url_config).empty()) return espdesktop_i18n("Open URL");
   const auto owned = state ? CompanionRuntimeSnapshot{} : companion_runtime_snapshot();
   const auto &snapshot = state ? *state : owned;
@@ -1809,7 +1826,8 @@ class CompanionActionsHandler : public esphome::web_server_idf::AsyncWebHandler 
 
   void handleRequest(esphome::web_server_idf::AsyncWebServerRequest *request) override {
     if (!companion_authorize_web_request(request)) return;
-    std::string json = "[";
+    // A large application list can produce a sizeable response alongside TLS buffers.
+    std::basic_string<char, std::char_traits<char>, EspDesktopExternalAllocator<char>> json = "[";
     bool first = true;
     char url_buf[esphome::web_server_idf::AsyncWebServerRequest::URL_BUF_SIZE];
     const std::string requested_url = request->url_to(url_buf);

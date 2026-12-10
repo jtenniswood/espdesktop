@@ -43,6 +43,7 @@ def append_scalar_settings(cpp, ts, settings, time_yaml):
     rows = []
     choice_lists = []
     profile_defaults = []
+    rotation_options = {}
     for name, entry in settings.items():
         if not name_is_valid(name) or not isinstance(entry, dict):
             raise ValueError(f"invalid scalar setting {name!r}")
@@ -76,6 +77,7 @@ def append_scalar_settings(cpp, ts, settings, time_yaml):
                 rotation = profile["rotation"]
                 if not rotation.get("enabled"):
                     continue
+                rotation_options[slug] = rotation["options"]
                 choices.extend(option for option in rotation["options"] if option not in choices)
                 default = rotation.get("default", "0")
                 if default not in rotation["options"]:
@@ -101,6 +103,7 @@ def append_scalar_settings(cpp, ts, settings, time_yaml):
             accepted = "return " + " || ".join(f'value == {json.dumps(choice)}' for choice in choices) + ";"
             ts_choices = json.dumps(choices)
         rows.append((name, entry["default"], f"choices: {ts_choices}", accepted))
+    all_rotation_options = {angle for options in rotation_options.values() for angle in options}
     cpp.extend([
         "",
         "enum class ScalarSetting : uint8_t {",
@@ -128,6 +131,16 @@ def append_scalar_settings(cpp, ts, settings, time_yaml):
         *(f'  if (setting == ScalarSetting::{name.upper()} && profile == {json.dumps(slug)}) return {json.dumps(value)};'
           for name, slug, value in profile_defaults),
         "  return SCALAR_RULES[size_t(setting)].default_value;",
+        "}",
+        "",
+        "// Keep legacy rotation records readable when a panel supports fewer angles.",
+        "inline constexpr std::string_view effective_rotation(std::string_view value, std::string_view profile) {",
+        *(f'  if (profile == {json.dumps(slug)} && ' +
+          " && ".join(f'value != {json.dumps(angle)}' for angle in options) +
+          ') return scalar_setting_default(ScalarSetting::SCREEN_ROTATION, profile);'
+          for slug, options in rotation_options.items()
+          if set(options) != all_rotation_options),
+        "  return value;",
         "}",
         "",
         "inline size_t scalar_setting_index(std::string_view key) {",

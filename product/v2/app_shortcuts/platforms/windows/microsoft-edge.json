@@ -28,7 +28,7 @@
     {"id": "14", "label": "History", "shortcut": "control+h", "icon": "History"},
     {"id": "15", "label": "Downloads", "shortcut": "control+j", "icon": "Keyboard"},
     {"id": "16", "label": "Mute Tab", "shortcut": "control+m", "icon": "Tab"},
-    {"id": "17", "label": "Full Screen", "shortcut": "f11", "icon": "Full Screen"},
+    {"id": "17", "label": "Toggle Full Screen", "shortcut": "f11", "icon": "Full Screen"},
     {"id": "18", "label": "Set focus on the first item in the favorites bar", "shortcut": "option+shift+b", "icon": "Keyboard"},
     {"id": "19", "label": "Save the tab as a favorite", "shortcut": "control+d", "icon": "Tab"},
     {"id": "20", "label": "Save all open tabs as favorites in a new folder", "shortcut": "control+shift+d", "icon": "Tab"},

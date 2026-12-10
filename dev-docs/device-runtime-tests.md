@@ -159,7 +159,11 @@ between two complete screens instead of changing two tiles. Allow about
 copy fallback, alongside the sparse tile results.
 
 The opt-in `guition-esp32-s3-4848s040-deferred-copy.yaml` profile tests
-skipping the copy for full-width rows overwritten by the next frame.
+skipping the copy for full-width rows or full-height columns overwritten by the next frame.
+For a rotation comparison, apply the same LVGL rotation to both test builds
+before the page workload starts. At 90° and 270° the driver receives vertical
+strips. Check that consecutive whole-page redraws avoid copying the old page
+in both orientations, and that the first partial update preserves untouched pixels.
 Use the same tile and page workload flags when comparing it with the
 synchronous reference. Compare copy bytes as well as device-loop p95:
 any remaining copy moves earlier in the next frame.

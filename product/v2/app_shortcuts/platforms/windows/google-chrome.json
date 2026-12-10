@@ -29,7 +29,7 @@
     {"id": "16", "label": "Bookmark Page", "shortcut": "control+d", "icon": "Bookmark"},
     {"id": "17", "label": "Bookmark All Tabs", "shortcut": "control+shift+d", "icon": "Folder Plus"},
     {"id": "18", "label": "Clear Browsing Data", "shortcut": "control+shift+forwarddelete", "icon": "Delete"},
-    {"id": "19", "label": "Full Screen", "shortcut": "f11", "icon": "Full Screen"},
+    {"id": "19", "label": "Toggle Full Screen", "shortcut": "f11", "icon": "Full Screen"},
     {"id": "20", "label": "Developer Tools", "shortcut": "control+shift+i", "icon": "Open File"},
     {"id": "21", "label": "Tab Search", "shortcut": "control+shift+a", "icon": "Web"},
     {"id": "22", "label": "Refresh Without Cache", "shortcut": "control+shift+r", "icon": "Keyboard"},

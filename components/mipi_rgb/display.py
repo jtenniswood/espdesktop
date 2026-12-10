@@ -213,6 +213,10 @@ def model_schema(config):
     return schema
 
 
+def driver_rotation(config):
+    return config[CONF_MODEL] == "GUITION-4848S040" and config["double_buffered"]
+
+
 def _config_schema(config):
     config = cv.Schema(
         {
@@ -234,7 +238,7 @@ def _config_schema(config):
             config[CONF_ID],
             width,
             height,
-            has_hardware_rotation=False,
+            has_hardware_rotation=driver_rotation(config),
             byte_order=config[CONF_BYTE_ORDER],
             has_writer=has_writer,
             rotation=model.rotation_as_transform(config),
@@ -248,7 +252,7 @@ def _config_schema(config):
             width,
             height,
             has_writer=has_writer,
-            has_hardware_rotation=False,
+            has_hardware_rotation=driver_rotation(config),
         )
     return config
 
@@ -279,6 +283,8 @@ async def to_code(config):
     width, height = model_dimensions(config, model)
     var = cg.new_Pvariable(config[CONF_ID], width, height)
     cg.add(var.set_model(model.name))
+    if driver_rotation(config):
+        cg.add(var.set_driver_rotation())
     cg.add(var.set_double_buffered(config["double_buffered"]))
     if enable_pin := config.get(CONF_ENABLE_PIN):
         enable = [await cg.gpio_pin_expression(pin) for pin in enable_pin]

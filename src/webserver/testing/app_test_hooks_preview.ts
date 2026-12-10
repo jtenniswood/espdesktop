@@ -50,6 +50,8 @@ export function installAppTestHooksPreview(
                 state.screensaverAction = oldScreensaverAction;
                 return visible;
             },
+            screenRotationOptions: screenRotation.activeOptions,
+            screenRotationLabel: screenRotation.display,
             webserverMockNow: webserverMockNow,
             webserverNow: webserverNow,
             buttonTypePreviewFor: function (this: any, type?: any, button?: any, options?: any) {

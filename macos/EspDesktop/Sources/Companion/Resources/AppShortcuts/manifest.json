@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 27,
+  "catalogueVersion": 29,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -145,6 +145,9 @@
     },
     {
       "path": "google-meet.json"
+    },
+    {
+      "path": "granola.json"
     },
     {
       "path": "hermes-agent.json",
@@ -342,6 +345,9 @@
     {
       "path": "xcode.json",
       "offline": true
+    },
+    {
+      "path": "yogurt.json"
     },
     {
       "path": "zoom.json",

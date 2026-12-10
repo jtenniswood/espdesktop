@@ -41,7 +41,7 @@ Choose **Keyboard Shortcut → Application → iRacing** to browse **General / I
 
 If you used the earlier standalone iRacing test app, pair the standard Windows companion and add the iRacing application card again to pick up its Windows app ID.
 
-The Display page shows the paired display’s name when available and its current address. If the display gets a new address on your local network, EspDesktop can rediscover it and resume the saved pairing. A new address is saved only after the display proves its identity and accepts the pairing. If you reset or replace the display, forget it in EspDesktop and pair again.
+The Display page shows the paired display’s name when available and its current address. If the display gets a new address on your local network, EspDesktop can rediscover it and resume the saved pairing. A new address is saved only after the display proves its identity and accepts the pairing. If a display refuses its saved pairing, select **Re-pair** on its card. Confirm **Reset pairing** on the touchscreen if asked, then enter the new code in Windows. If the prompt does not appear, unlock the touchscreen and select **Show on display**, or open **Settings → Paired** on the touchscreen. If you replace the display or its identity changes, choose **Forget** and add it again.
 
 If **Display** says it needs a newer version of EspDesktop for Windows, get the latest Windows installer from [GitHub Releases](https://github.com/jtenniswood/espdesktop/releases). EspDesktop keeps your pairing for the updated app.
 

@@ -1348,6 +1348,16 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
   assert.strictEqual(settingsPlacement.Backlight, "Display", `${label}: Backlight is under Screen > Display`);
   if (settingsPlacement.Rotation) {
     assert.strictEqual(settingsPlacement.Rotation, "Display", `${label}: Rotation is under Screen > Display`);
+    if (options.slug === "guition-esp32-s3-4848s040") {
+      const rotation = page.locator("#sp-set-screen-rotation");
+      for (const angle of ["90", "270"]) {
+        await page.evaluate(value => window.__seedEspState([{
+          id: "select-screen__rotation", state: value, value, option: ["0", "90", "180", "270"],
+        }]), angle);
+        assert.deepStrictEqual(await rotation.locator("option").allTextContents(), ["0 deg", "180 deg"]);
+        assert.strictEqual(await rotation.inputValue(), "180", "old S3 rotations display as upright");
+      }
+    }
   }
   assert(!devicePlacement.Backlight && !devicePlacement.Rotation, `${label}: System does not duplicate display controls`);
   assert.strictEqual(devicePlacement.Language, "Preferences", `${label}: Language is under System > Preferences`);
@@ -1525,12 +1535,12 @@ async function assertSettingsPage(page, label, options = {}, posts = []) {
     assert.strictEqual(
       await firmwareCard.locator(".sp-fw-overview .sp-fw-btn").innerText(),
       "Installing…",
-      `${label}: install progress should stay in the action button`,
+      `${label}: the action button should indicate installation is in progress`,
     );
     assert.strictEqual(
-      await firmwareCard.locator("#sp-fw-status").innerText(),
-      "",
-      `${label}: install progress should not be duplicated below the action`,
+      await firmwareCard.locator("#sp-fw-updates-panel #sp-fw-status.sp-update-installing").innerText(),
+      "Installing on the display. It may briefly disconnect while restarting.",
+      `${label}: install progress should explain what is happening beside the action`,
     );
   }
   await page.getByRole("tab", { name: "Screen", exact: true }).click();
@@ -2213,8 +2223,10 @@ async function assertAutomaticAppIcons(browser, testCase) {
         iconBytes[iconSide * iconSide * 2 + index] = 255;
       }
     let iconRequests = 0;
-    await context.route("**/companion/app-icon?*", route => {
+    let iconsReady = Promise.resolve();
+    await context.route("**/companion/app-icon?*", async route => {
       iconRequests++;
+      await iconsReady;
       return route.fulfill({
         status: 200, contentType: "application/octet-stream",
         headers: { "X-EspDesktop-Companion-Online": "true" }, body: iconBytes,
@@ -2298,6 +2310,34 @@ async function assertAutomaticAppIcons(browser, testCase) {
         await page.mouse.up();
       }
 
+      const empty = page.locator(".sp-main .sp-empty-cell:not(.sp-info-only-hidden)").first();
+      const cell = await empty.elementHandle();
+      const artwork = await card(1).locator("img.sp-companion-app-icon").elementHandle();
+      const originalSource = await artwork.getAttribute("src");
+      let finishIcons;
+      iconsReady = new Promise(resolve => { finishIcons = resolve; });
+      await empty.hover();
+      await page.mouse.down();
+      try {
+        const refreshRequest = page.waitForRequest("**/companion/app-icon?*");
+        await page.evaluate(() => {
+          document.dispatchEvent(new Event("espdesktop:app-icon-cache-cleared"));
+          window.__seedEspState([{ id: "switch-screen__subpage_chevron", state: "ON", value: true }]);
+        });
+        await refreshRequest;
+        assert(await cell.evaluate(el => el.isConnected && el.matches(":hover")),
+          "refresh preserves the hovered add button and its click target");
+        assert(await artwork.evaluate(image => image.isConnected),
+          "previous artwork stays visible while icons are requested again");
+        iconBytes.writeUInt16LE(0xf800, (iconSide * (iconSide / 2) + iconSide / 2) * 2);
+        finishIcons();
+        await page.waitForFunction(({ image, src }) => image.isConnected && image.getAttribute("src") !== src,
+          { image: artwork, src: originalSource });
+      } finally {
+        finishIcons();
+        await page.mouse.up();
+      }
+      await page.locator(".sp-card-type-picker-field").waitFor();
       assert.deepStrictEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -3363,7 +3403,8 @@ async function assertBackupImportSmoke(page, posts, testCase) {
   );
   await waitForPost(
     posts,
-    { domain: "select", name: "screen__rotation", action: "set", option: "90" },
+    { domain: "select", name: "screen__rotation", action: "set",
+      option: testCase.slug === "guition-esp32-s3-4848s040" ? "180" : "90" },
     "backup rotation import",
     before,
   );
@@ -5851,6 +5892,11 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     }
     await openURLCard();
     assert.strictEqual(await urlMode.inputValue(), "new_tab", "existing URL cards default to a new tab");
+    const urlInput = page.getByRole("textbox", { name: "URL", exact: true });
+    await urlInput.fill("www.example.com/dashboard");
+    await urlInput.press("Tab");
+    assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
+      "Open URL adds HTTPS when leaving the field");
     await urlMode.selectOption("new_window");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => nativeState.document.buttons[2].includes("url_open_behavior=new_window"),
@@ -5860,6 +5906,8 @@ async function assertCompanionURLOpenBehavior(browser, testCase) {
     await seedNativeDocument(page, nativeState);
     await openURLCard();
     assert.strictEqual(await urlMode.inputValue(), "new_window", "the new window choice survives reload");
+    assert.strictEqual(await urlInput.inputValue(), "https://www.example.com/dashboard",
+      "Open URL keeps the HTTPS address after saving and reloading");
     await urlMode.selectOption("new_tab");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(nativeState, () => !nativeState.document.buttons[2].includes("url_open_behavior"),
@@ -6477,6 +6525,12 @@ async function assertHostedCompatibility(browser) {
   const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
+  const versions = publicFirmwareVersions(testCase.slug);
+  versions.versions = versions.versions.filter(entry => entry.version !== "v1.12.0");
+  await context.route("https://espdesktop.com/firmware/**/versions.json", route => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" },
+    json: versions,
+  }));
   const firmwareBody = "test firmware download";
   let releaseDownload;
   const downloadReady = new Promise(resolve => { releaseDownload = resolve; });
@@ -6511,7 +6565,9 @@ async function assertHostedCompatibility(browser) {
     await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
     await page.waitForSelector("#sp-app");
     await page.waitForFunction(() => window.__eventSources?.length > 0);
-    await page.evaluate(events => window.__seedEspState(events), seededEvents());
+    await page.evaluate(events => window.__seedEspState([
+      ...events, { id: "text_sensor-firmware__version", state: "v1.13.0" },
+    ]), seededEvents());
     await page.waitForFunction(() => ["manifest.json", "versions.json"].every(name =>
       window.__compatRequests.some(item => item.url.startsWith("https://espdesktop.com/firmware/") && item.url.endsWith(name) && item.status === 200)));
     const requests = await page.evaluate(() => window.__compatRequests);
@@ -6538,10 +6594,11 @@ async function assertHostedCompatibility(browser) {
     assert.equal(download.url, `https://espdesktop.com/firmware/${testCase.slug}/versions/v1.11.0/${testCase.slug}.ota.bin`,
       "rollback downloads the selected version directly from the firmware host");
     await page.evaluate(() => window.__seedEspState([
-      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.12.0", latest_version: "v1.13.0" },
+      { id: "update-firmware__update", state: "NO UPDATE", current_version: "v1.13.0", latest_version: "v1.13.0" },
     ]));
     assert.equal(await page.locator("#sp-fw-previous-panel .sp-fw-btn").innerText(), "Installing…", "routine status must not cancel a pending download");
     assert(await page.locator("#sp-fw-previous-panel .sp-fw-btn").isDisabled(), "duplicate uploads stay disabled");
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Downloading firmware…", { exact: true }).waitFor();
     releaseDownload();
     await page.waitForFunction(() => window.__compatRequests.some(item => item.url.endsWith("/update") && item.status === 204));
     const upload = await page.evaluate(() => window.__compatRequests.find(item => item.url.endsWith("/update")));
@@ -6551,16 +6608,19 @@ async function assertHostedCompatibility(browser) {
     assert(uploads[0].postData().includes(firmwareBody), "the downloaded firmware reaches the device upload");
     assert(uploads[0].postData().includes(`${testCase.slug}.ota.bin`), "the upload retains the device firmware filename");
     await page.getByText("Firmware uploaded. Waiting for device to restart…", { exact: true }).waitFor();
+    await page.locator("#sp-fw-previous-panel #sp-fw-status").getByText("Firmware sent. Waiting for the display to restart and reconnect…", { exact: true }).waitFor();
     await page.evaluate(() => window.__seedEspState([
       { id: "text_sensor-firmware__version", state: "v1.11.0" },
     ]));
+    await page.locator("#sp-fw-previous-panel").waitFor({ state: "hidden" });
     await firmwareCard.getByText("Firmware v1.11.0 installed.", { exact: true }).waitFor();
   } finally { await context.close(); }
 }
 
 async function assertFirmwareRetryFeedback(browser) {
-  const testCase = CASES.find(item => item.slug === "guition-esp32-p4-jc8012p4a1-v2");
   for (const action of ["check", "install", "check_then_install"]) {
+    const slug = action === "install" ? "guition-esp32-s3-4848s040" : "guition-esp32-p4-jc8012p4a1-v2";
+    const testCase = CASES.find(item => item.slug === slug);
     const context = await browser.newContext({ viewport: testCase.viewport });
     await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
     await context.route("https://espdesktop.com/firmware/**/*.ota.bin", route => route.fulfill({
@@ -6593,6 +6653,16 @@ async function assertFirmwareRetryFeedback(browser) {
       await page.locator("#sp-fw-updates-panel .sp-fw-btn").click();
       assert(!(await status.textContent()).includes("Firmware update failed"), `${action}: new attempt clears previous failure`);
       assert.equal(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText(), action === "check" ? "Checking…" : "Installing…");
+      if (action === "install") {
+        const activeStatus = page.locator("#sp-fw-updates-panel #sp-fw-status");
+        await activeStatus.getByText("Installing on the display. It may briefly disconnect while restarting.", { exact: true }).waitFor();
+        assert(await page.locator("#sp-fw-updates-panel .sp-fw-btn").isDisabled(), "install stays busy until its version is verified");
+        await page.evaluate(() => window.__seedEspState([
+          { id: "update-firmware__update", state: "INSTALLING", current_version: "v1.13.0", latest_version: "v1.13.0" },
+        ]));
+        await activeStatus.getByText("Firmware v1.13.0 installed.", { exact: true }).waitFor();
+        assert(!/Installing/.test(await page.locator("#sp-fw-updates-panel .sp-fw-btn").innerText()), "confirmed install clears the busy button");
+      }
     } finally { await context.close(); }
   }
 }
@@ -7885,6 +7955,92 @@ async function assertSubpageClockBar(browser, testCase) {
   await assertSubpageTitleBarSetting(browser, testCase);
 }
 
+async function assertWindowManagementCard(browser) {
+  const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+  for (const [platform, action, unavailable] of [
+    ["macos", "window.split.left", "window.windows.snap-layouts"],
+    ["windows", "window.windows.snap-layouts", "window.split.left"],
+  ]) {
+    const fixture = nativeConfigState(testCase.slug);
+    const legacyAction = "window.windows.browser-fullscreen";
+    fixture.document.buttons = platform === "windows"
+      ? { 1: legacyAction + ";Saved Browser Full Screen;Full Screen;Auto;;;companion" }
+      : {};
+    fixture.document.subpages = {};
+    fixture.document.settings = { button_order: platform === "windows" ? "1" : "", web_onboarding_complete: "1" };
+    const connectorsStatus = { onboarding_complete: true, mac_companion: {
+      available: true, configured: true, paired: true, connected: true, platform,
+    } };
+    const context = await browser.newContext({ viewport: testCase.viewport });
+    try {
+      await installRoutes(context, testCase.slug, { nativeState: fixture, connectorsStatus, nativeV2: true });
+      const page = await context.newPage();
+      await installFakeEventSource(page);
+      await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
+      await page.waitForFunction(() => window.__eventSources?.at(-1)?.readyState === 1);
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(events => window.__seedEspState(events), nativeDocumentEvents(fixture.document));
+      await page.locator('.sp-main[aria-disabled="false"] .sp-empty-cell').first().click();
+      await chooseCardType(page, "Window Management");
+      const groupedPages = page.getByRole("region", { name: "Grouped pages" });
+      const template = groupedPages.getByRole("button", { name: "Window Management card type" });
+      await template.waitFor();
+      assert.equal(await template.count(), 1, "only the paired platform's template is offered");
+      assert.equal(await template.getAttribute("data-card-type"),
+        platform === "windows" ? "companion_window_subpage" : "companion_mac_window_subpage");
+      await chooseCardType(page, "Window Action");
+      const selector = page.getByRole("combobox", { name: "Window action", exact: true });
+      await selector.waitFor();
+      assert.equal(await selector.locator(`option[value="${unavailable}"]`).count(), 0);
+      const legacyOption = selector.locator(`option[value="${legacyAction}"]`);
+      assert.equal(await legacyOption.count(), 0, "new Window Management tiles cannot select browser full screen");
+      assert.equal(await selector.locator('option[value="window.restore"]').textContent(), "Return to Previous Size");
+      await selector.selectOption(action);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await waitForNativeState(fixture, () => Object.values(fixture.document.buttons)
+        .some(value => value.startsWith("~" + action + ",") || value.startsWith(action + ";")),
+        `${platform} Window Management action is saved`);
+      if (platform === "windows") {
+        await page.locator('.sp-main [data-slot="1"]').click();
+        await page.getByRole("button", { name: "Edit", exact: true }).click();
+        assert.equal(await selector.inputValue(), legacyAction, "a saved browser tile keeps its action");
+        assert.equal(await legacyOption.isEnabled(), true, "the saved action can still be edited");
+        await page.locator(".sp-settings-close").click();
+
+      }
+
+      await page.locator('.sp-main[aria-disabled="false"] .sp-empty-cell').first().click();
+      await chooseCardType(page, "Window Management");
+      await template.click();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      const order = platform === "windows" ? "B,1,2,3,4,5,6,7," : "B,1,2,3,4,5,6,7,8";
+      const findPage = () => fixture.puts.at(-1)?.layout?.pages.find(group => group.order === order);
+      await waitForNativeState(fixture, findPage, `${platform} Window Management creates its default editable subpage`);
+      const savedPage = findPage();
+      assert.deepEqual(savedPage.cards.map(card => card.config.entity), platform === "windows" ? [
+        "window.top", "window.windows.snap-layouts", "window.left", "window.restore",
+        "window.right", "window.windows.maximize", "window.bottom",
+      ] : [
+        "window.top", "window.fullscreen", "window.left", "window.fill",
+        "window.right", "window.hide", "window.bottom", "window.restore",
+      ]);
+      const folder = page.locator(`.sp-main [data-slot="${savedPage.key}"]`);
+      await folder.getByText("Window", { exact: true }).waitFor();
+      await folder.locator(".sp-subpage-badge").click();
+      const labels = platform === "windows"
+        ? [[4, "Return to Previous Size"], [6, "Maximise"], [7, "Bottom"]]
+        : [[2, "Toggle Full Screen"], [4, "Fill Desktop"], [6, "Hide App"], [8, "Return to Previous Size"]];
+      if (platform === "windows") await page.locator('.sp-main .sp-empty-cell[data-pos="8"]').waitFor();
+      for (const [position, label] of labels) {
+        await page.locator(`.sp-main [data-pos="${position}"]`).getByText(label, { exact: true }).waitFor();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  console.log("Window Management card picker and save checks passed for Mac and Windows.");
+}
+
 async function assertRetiredCardRemoval(browser) {
   const contract = JSON.parse(fs.readFileSync(path.join(ROOT, "product/v2/card_contract.json"), "utf8"));
   const types = [...Object.keys(contract.releaseAvailability.preview), ...contract.retiredCardTypes, ...contract.retiredSubpageTypeCodes];
@@ -7892,17 +8048,14 @@ async function assertRetiredCardRemoval(browser) {
   const compactDateTypes = Object.entries(contract.subpageTypeCodes)
     .filter(([type]) => ["calendar", "clock", "timezone"].includes(type));
   const cases = [
-    ...types.filter(type => type !== "companion_window").map(type => ({ type, subpageType: type === "companion_webapp" ? "companion" : type, nativeV2: false })),
+    ...types.map(type => ({ type, subpageType: type === "companion_webapp" ? "companion" : type, nativeV2: false })),
     ...compactDateTypes.map(([type, code]) => ({ type, subpageType: code, nativeV2: true })),
     { type: "companion_webapp", subpageType: "companion", nativeV2: true },
-    { type: "companion_window", subpageType: contract.subpageTypeCodes.companion, nativeV2: true },
-    { type: "companion_window", subpageType: contract.subpageTypeCodes.companion, nativeV2: true, subpageOnly: true },
   ];
-  for (const { type: savedType, subpageType, nativeV2, subpageOnly } of cases) {
+  for (const { type: savedType, subpageType, nativeV2 } of cases) {
     const isWebApp = savedType === "companion_webapp";
-    const removeSavedWindow = savedType === "companion_window";
-    const type = isWebApp || removeSavedWindow ? "companion" : savedType;
-    const entity = removeSavedWindow ? "window.minimize" : isWebApp ? "webapp.google-docs" : "old.entity";
+    const type = isWebApp ? "companion" : savedType;
+    const entity = isWebApp ? "webapp.google-docs" : "old.entity";
     const nativeState = nativeConfigState(testCase.slug);
     nativeState.document.buttons = {
       1: `${entity};Retired;Gauge;Auto;sensor.old;C;${type};1;old=value`,
@@ -7910,10 +8063,6 @@ async function assertRetiredCardRemoval(browser) {
       3: ";Room;Folder;Auto;;;subpage",
     };
     nativeState.document.settings.button_order = "1,2,3";
-    if (subpageOnly) {
-      delete nativeState.document.buttons[1];
-      nativeState.document.settings.button_order = ",2,3";
-    }
     nativeState.document.subpages = {
       3: `~B,1w,,2|${subpageType},${entity},Retired,Gauge,,sensor.old,C,1,old%3Dvalue|,light.lamp,Neighbour,Lightbulb`,
     };
@@ -7929,17 +8078,7 @@ async function assertRetiredCardRemoval(browser) {
     try {
       await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("#sp-app");
-      const saved = removeSavedWindow ? page.waitForResponse(response =>
-        new URL(response.url()).pathname === "/api/v1/config" &&
-        response.request().method() === "PUT" && response.ok()) : null;
       await seedNativeDocument(page, nativeState);
-      if (saved) {
-        await saved;
-        assert.equal(nativeState.document.buttons[1], undefined, "the old Window Control card is removed from storage");
-        assert.equal(nativeState.document.settings.button_order, ",2,3", "the saved order frees the retired home slot");
-        assert.equal(nativeState.document.subpages[3], "~B,,,2||,light.lamp,Neighbour,Lightbulb");
-        assert.equal(nativeState.puts.length, 1, "one transaction cleans the home and subpage records");
-      }
       assert.equal(await page.locator('.sp-main [data-slot="1"]').count(), 0, `${type}: old main tile is removed`);
       if (isWebApp) {
         await waitForNativeState(nativeState, () => nativeState.puts.length > 0 &&
@@ -9256,10 +9395,12 @@ async function assertFirstRunSetup(browser, testCase) {
     if (new URL(route.request().url()).searchParams.get("show_on_display") === "1") displayCodeRequests++;
     return pairingUnavailable ? route.fulfill({ status: 503, body: "" }) : route.fulfill({ json: pairingState });
   });
+  const lateApp = { id: "org.example.zenith", label: "Zenith Studio" };
   const actions = [
     { id: "com.apple.Safari", label: "Safari" },
     { id: "com.apple.Notes", label: "Notes" },
-    ...Array.from({ length: testCase.slots + 1 }, (_, i) => ({ id: `org.example.app${i}`, label: `App ${i}` })),
+    ...Array.from({ length: 517 }, (_, i) => ({ id: `org.example.app${i}`, label: `App ${i}` })),
+    lateApp,
   ];
   let catalogueReady = false;
   await context.route("**/companion/actions", route => route.fulfill({ status: 200, json: catalogueReady ? actions : [] }));
@@ -9326,12 +9467,18 @@ async function assertFirstRunSetup(browser, testCase) {
     catalogueReady = true;
     const addPages = dialog.getByRole("radio", { name: "Add keyboard shortcut pages", exact: true });
     const launchOnly = dialog.getByRole("radio", { name: "Launch apps only", exact: true });
-    await setChecked(dialog.getByLabel("App 0", { exact: true }), true);
+    const search = dialog.getByRole("searchbox", { name: "Search apps" });
+    await search.fill("zenith");
+    const zenith = dialog.getByLabel(lateApp.label, { exact: true });
+    await setChecked(zenith, true);
+    assert.equal(await dialog.getByLabel("App 0", { exact: true }).count(), 0);
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     assert(await addPages.isDisabled(), "apps without presets cannot add shortcut pages");
     assert(await launchOnly.isChecked(), "setup falls back to launch-only when no selected apps have presets");
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
-    await setChecked(dialog.getByLabel("App 0", { exact: true }), false);
+    await search.fill("zenith");
+    await setChecked(zenith, false);
+    await search.clear();
     await setChecked(dialog.getByLabel("Safari", { exact: true }), true);
     // The selection cap disables remaining apps while allowing deselection.
     for (let i = 0; i < appLimit - 1; i++) await setChecked(dialog.getByLabel(`App ${i}`, { exact: true }), true);
@@ -9388,6 +9535,16 @@ async function assertFirstRunSetup(browser, testCase) {
     await open();
     await page.waitForTimeout(200);
     assert.equal(await dialog.count(), 0, "completion survives page reload");
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.getByRole("tab", { name: "Layout", exact: true }).click();
+    await page.locator(".sp-main .sp-empty-cell").first().click();
+    await chooseCardType(page, "Applications");
+    const application = page.getByRole("combobox", { name: "Application", exact: true });
+    const lateOption = application.getByRole("option", { name: lateApp.label, exact: true });
+    await lateOption.waitFor({ state: "attached" });
+    await application.selectOption(lateApp.id);
+    await application.locator(`option[value="${lateApp.id}"]:checked`).waitFor({ state: "attached" });
+    await page.locator(".sp-settings-modal .sp-settings-close").click();
     const beforeSetupLink = JSON.stringify(fixture.document);
     await open("&setup=1");
     await title.waitFor();
@@ -9584,10 +9741,210 @@ async function assertFirstRunSetup(browser, testCase) {
   } finally { await context.close(); }
 }
 
+async function assertLayoutMcp(browser, testCase, nativeV2 = false) {
+  const fixture = nativeConfigState(testCase.slug);
+  const portrait = testCase.slug === "guition-esp32-p4-jc8012p4a1-v3";
+  if (portrait) fixture.document.buttons[19] = "url;Hidden Card;Open In New;Auto;;;url";
+  const initialOrder = portrait ? ["19", "2", ...Array(16).fill(""), "1"].join(",") : "1,2";
+  fixture.document.settings.button_order = initialOrder;
+  const profile = readManifest().devices[testCase.slug];
+  const grid = portrait ? { order: "2,1", columns: 3, cells: 18, configuredSlots: 24 }
+    : { order: initialOrder, columns: profile.layout.cols,
+        cells: testCase.slots, configuredSlots: testCase.slots };
+  const target = 4 % grid.columns === 0 ? 3 : 4;
+  const expectedMove = `Copy: cell ${portrait ? 1 : 2} → ${target}, 2 × 1`;
+  const savedOrder = portrait ? ["", "1", "", "2w", ...Array(14).fill(""), "19"].join(",")
+    : ["1", ...Array(target - 2).fill(""), "2w"].join(",");
+  const context = await browser.newContext({ viewport: { width: 450, height: 810 } });
+  await installRoutes(context, testCase.slug, { nativeState: fixture, nativeV2 });
+  const page = await context.newPage();
+  await installFakeEventSource(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    document.execCommand = command => {
+      if (command !== "copy") return false;
+      window.copiedText = document.querySelector("textarea[readonly]:focus")?.value ??
+        [...document.querySelectorAll("textarea")].at(-1)?.value;
+      return true;
+    };
+  });
+  const id = "1234567890abcdef".repeat(2);
+  const url = `http://espdesktop.test/${testCase.slug}?events=1`;
+  let draftGeneration = 0;
+  let draftAvailable = true;
+  let changes = [{ slot: 2, position: target, size: 3 }];
+  await page.route("**/api/v1/espdesktop/mcp/status", route =>
+    route.fulfill({ json: { enabled: fixture.document.settings.ai_layout_access === "1" } }));
+  await page.route("**/api/v1/espdesktop/draft", route => {
+    assert.strictEqual(route.request().headers()["x-espdesktop-draft"], id);
+    return draftAvailable && fixture.document.settings.ai_layout_access === "1"
+      ? route.fulfill({ json: { generation: draftGeneration, ...grid, changes } })
+      : route.fulfill({ status: 404 });
+  });
+
+  try {
+    await page.goto(url);
+    async function openSetup() {
+      await page.getByRole("tab", { name: "System", exact: true }).click();
+      await page.getByRole("heading", { name: "MCP Server", exact: true }).click();
+      await page.waitForFunction(() => !document.querySelector("#sp-set-ai-layout-access")?.disabled);
+    }
+    await openSetup();
+    const toggle = page.getByLabel("Allow AI layout access");
+    const track = page.locator("#sp-set-ai-layout-access + .sp-toggle-track");
+    assert.strictEqual(await toggle.isChecked(), false);
+    assert.strictEqual(await page.getByLabel("Server URL").isVisible(), false);
+    assert.strictEqual(fixture.puts.length, 0);
+
+    await track.click();
+    await waitForNativeState(fixture, () => fixture.document.settings.ai_layout_access === "1", "opt in to layout access");
+    await page.getByRole("button", { name: "Manual setup" }).click();
+    const serverUrl = "http://espdesktop.test/api/v1/espdesktop/mcp";
+    assert.strictEqual(await page.getByLabel("Server URL").inputValue(), serverUrl);
+    await page.getByRole("button", { name: "Copy URL" }).click();
+    assert.strictEqual(await page.evaluate(() => window.copiedText), serverUrl);
+
+    draftGeneration = fixture.generation;
+    await page.goto(`${url}#layout-draft=${id}`);
+    const review = page.getByRole("dialog", { name: "Review AI layout" });
+    const apply = review.getByRole("button", { name: "Apply layout" });
+    await review.getByText(expectedMove).waitFor();
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "review never applies a draft itself");
+    if (portrait) assert(await review.getByText("Applying this portrait layout can also move cards in landscape.").isVisible());
+    assert.strictEqual(new URL(page.url()).hash, "", "the draft token is cleared from the address");
+    draftAvailable = false;
+    await apply.click();
+    await review.getByText("The layout could not be saved. Ask for a new draft.").waitFor();
+    assert.strictEqual(fixture.document.settings.button_order, initialOrder, "expired drafts cannot be applied");
+
+    draftAvailable = true;
+    await page.goto(`${url}#layout-draft=${id}`);
+    await review.getByText(expectedMove).waitFor();
+    await apply.click();
+    await waitForNativeState(fixture, () => fixture.document.settings.button_order === savedOrder, "apply the reviewed order");
+    await review.waitFor({ state: "hidden" });
+    if (!portrait) {
+      await page.waitForFunction(() => document.readyState === "complete");
+      grid.order = savedOrder;
+      draftGeneration = fixture.generation;
+      changes = [{ slot: 1, position: target, size: 1 }, { slot: 2, position: 1, size: 3 }];
+      await page.goto(`${url}#layout-draft=${id}`);
+      await review.getByText(`Copy: cell ${target} → 1, 2 × 1`).waitFor();
+      assert.strictEqual(fixture.document.settings.button_order, savedOrder, "review never applies a swap itself");
+      await apply.click();
+      const swapped = ["2w", ...Array(target - 2).fill(""), "1"].join(",");
+      await waitForNativeState(fixture, () => fixture.document.settings.button_order === swapped, "apply the reviewed swap");
+      await review.waitFor({ state: "hidden" });
+    }
+    await openSetup();
+    assert.strictEqual(await toggle.isChecked(), true);
+    await track.click();
+    await waitForNativeState(fixture, () => !("ai_layout_access" in fixture.document.settings), "revoke layout access");
+    await page.goto(`${url}#layout-draft=${id}`);
+    await review.getByText("This draft is no longer valid. Ask for a new draft.").waitFor();
+    assert.strictEqual(await apply.isEnabled(), false);
+    console.log(`${testCase.slug}: MCP opt-in, setup, draft review, expiry and revocation passed.`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function assertDisplayDiagnostics(browser, testCase) {
+  const context = await browser.newContext({ viewport: { width: 480, height: 800 } });
+  await installRoutes(context, testCase.slug, { nativeState: nativeConfigState(testCase.slug) });
+  const page = await context.newPage();
+  await page.route(/^blob:/, route => route.continue());
+  await installFakeEventSource(page);
+  let enabled = false;
+  let supported = true;
+  let badFrame = true;
+  await page.route("**/api/v1/diagnostics/tools", route => supported
+    ? route.fulfill({ json: { screen_capture: true, log_export: true, enabled } })
+    : route.fulfill({ status: 404 }));
+  await page.route(/\/switch\/diagnostics\/turn_(on|off)$/i, route => {
+    assert.strictEqual(route.request().method(), "POST");
+    enabled = route.request().url().endsWith("turn_on");
+    return route.fulfill({ status: 200 });
+  });
+  await page.route("**/display-test/frame", route => {
+    assert(enabled, "capture must follow explicit enablement");
+    return badFrame
+      ? route.fulfill({ status: 503, contentType: "text/plain", body: "Wake the panel and try again." })
+      : route.fulfill({
+          contentType: "application/octet-stream",
+          headers: { "X-Frame-Geometry": "2,1,90" },
+          body: Buffer.from([0xf8, 0, 0, 0x1f]),
+        });
+  });
+  const logText = "[I][test] Display is ready.\n";
+  await page.route("**/api/v1/diagnostics/logs", route => {
+    assert(enabled, "log export must follow explicit enablement");
+    return route.fulfill({ contentType: "text/plain; charset=utf-8", body: logText });
+  });
+
+  try {
+    const url = `http://espdesktop.test/${testCase.slug}?events=1#diagnostics`;
+    await page.goto(url);
+    const card = page.locator("#sp-diagnostics-card");
+    const toggle = card.getByLabel("Enable Diagnostics");
+    const capture = card.getByRole("button", { name: "Capture current frame" });
+    const toggleTrack = card.locator(".sp-toggle-track");
+    await toggleTrack.waitFor();
+    assert.strictEqual(await toggle.isChecked(), false);
+    assert.strictEqual(await capture.isVisible(), false);
+    await toggleTrack.click();
+    await card.getByText("Wake the panel and open the view you want to capture.").waitFor();
+    await capture.click();
+    await card.getByText("Wake the panel and try again.").waitFor();
+    badFrame = false;
+    await capture.click();
+    const image = card.getByRole("img", { name: "Captured panel screen" });
+    await card.getByText("1 × 2 pixels").waitFor();
+    await page.waitForFunction(() => document.querySelector("#sp-diagnostics-card img")?.naturalWidth === 1);
+    assert.deepStrictEqual(await image.evaluate(img => [img.naturalWidth, img.naturalHeight]), [1, 2]);
+
+    const save = card.getByRole("link", { name: "Download capture" });
+    assert.strictEqual(await save.getAttribute("href"), await image.getAttribute("src"));
+    const [png] = await Promise.all([page.waitForEvent("download"), save.click()]);
+    assert.strictEqual(png.suggestedFilename(), "espdesktop-screen.png");
+    assert.strictEqual(fs.readFileSync(await png.path()).subarray(1, 4).toString(), "PNG");
+    const [logs] = await Promise.all([
+      page.waitForEvent("download"), card.getByRole("button", { name: "Export device logs" }).click(),
+    ]);
+    assert.strictEqual(logs.suggestedFilename(), "espdesktop-device-logs.txt");
+    assert.strictEqual(fs.readFileSync(await logs.path(), "utf8"), logText);
+
+    await toggleTrack.click();
+    await capture.waitFor({ state: "hidden" });
+    assert.strictEqual(enabled, false);
+    assert.strictEqual(await image.isVisible(), false);
+
+    supported = false;
+    await page.reload();
+    await card.getByText("Update the display firmware to use Diagnostics.").waitFor();
+    assert.strictEqual(await toggleTrack.isVisible(), false);
+    console.log("Display Diagnostics opt-in, PNG capture, log export, and firmware fallback passed.");
+  } finally { await context.close(); }
+}
+
 (async function main() {
   const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
+    if (process.env.ESPDESKTOP_LAYOUT_MCP_ONLY === "1") {
+      await assertLayoutMcp(browser, ACTIVE_CASES[0], process.env.ESPDESKTOP_LAYOUT_MCP_V2 === "1");
+      return;
+    }
+    if (process.env.ESPDESKTOP_DIAGNOSTICS_ONLY === "1") {
+      await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
+      return;
+    }
+    if (process.env.ESPDESKTOP_FIRMWARE_FEEDBACK_ONLY === "1") {
+      await assertHostedCompatibility(browser);
+      await assertFirmwareRetryFeedback(browser);
+      console.log("Firmware installation feedback checks passed.");
+      return;
+    }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
       for (const testCase of ACTIVE_CASES) await assertCompanionScreenSleep(browser, testCase);
       console.log(`Companion screen sleep browser checks passed for ${ACTIVE_CASES.length} layouts.`);
@@ -9646,6 +10003,10 @@ async function assertFirstRunSetup(browser, testCase) {
       await assertAppleShortcutCard(browser);
       await assertAppleShortcutSubpage(browser);
       await assertAppleShortcutSubpage(browser, true);
+      return;
+    }
+    if (process.env.ESPDESKTOP_WINDOW_MANAGEMENT_ONLY === "1") {
+      await assertWindowManagementCard(browser);
       return;
     }
     if (process.env.ESPDESKTOP_OBS_ONLY === "1") {
@@ -9715,6 +10076,7 @@ async function assertFirstRunSetup(browser, testCase) {
     await assertAppleShortcutSubpage(browser, true);
     await assertFileFolderCardPicker(browser);
     await assertRetiredCardRemoval(browser);
+    await assertWindowManagementCard(browser);
     if (process.env.ESPDESKTOP_RETIRED_CARDS_ONLY === "1") return;
     await assertMacLockCard(browser);
     await assertAppVolumeCard(browser);
@@ -9798,6 +10160,8 @@ async function assertFirstRunSetup(browser, testCase) {
       await assertPreviewOutlines(browser, testCase);
     }
     if (process.env.ESPDESKTOP_CORNERS_ONLY === "1") { console.log(`Continuous preview checks passed for ${ACTIVE_CASES.length} generated layouts.`); return; }
+    await assertLayoutMcp(browser, ACTIVE_CASES[0]);
+    await assertDisplayDiagnostics(browser, ACTIVE_CASES[0]);
     await assertScreensaverPinRemoval(browser);
     if (process.env.ESPDESKTOP_PIN_ONLY === "1") { console.log("PIN removal and legacy backup restore browser checks passed."); return; }
 

@@ -87,12 +87,12 @@ internal sealed record NativeWindowsDesktop(WindowsDesktop Desktop, string Drive
             scans++;
             if (scans == 2) nextScan.SetResult();
             return Task.FromResult<DiscoveredDisplay[]>(scans >= 2 ? [lateDisplay] : []);
-        }, store: store, pairDisplay: (address, code, _, savedFingerprints) =>
+        }, store: store, pairDisplay: (address, code, _, savedFingerprints, expectedFingerprint) =>
         {
-            if (address != lateDisplay.Address || code != "ABCD" || savedFingerprints.Count != 0)
+            if (address != lateDisplay.Address || code != "ABCD" || savedFingerprints.Count != 0 || expectedFingerprint is not null)
                 throw new InvalidOperationException("The setup must submit the selected display and the complete pairing code.");
             return Task.FromResult(new Pairing(address, lateDisplay.Fingerprint, new byte[32], DisplayName: lateDisplay.Name));
-        }, requestPairingPrompt: (uri, _) => uri.Host == "127.0.0.1"
+        }, requestPairingPrompt: (endpoint, _, _) => endpoint.Settings?.Host == "127.0.0.1"
             ? prompt.Task : Task.FromResult(PairingPrompt.Unavailable));
         try
         {
@@ -238,6 +238,65 @@ internal sealed record NativeWindowsDesktop(WindowsDesktop Desktop, string Drive
         {
             window.Quit();
             prompt.TrySetCanceled();
+        }
+    });
+
+    internal static Task VerifyRePairing(Pairing saved, byte[] replacementSecret, CancellationToken token) => RunOnDesktop(async () =>
+    {
+        _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var store = new LocalStore(Directory.CreateTempSubdirectory("EspDesktop repair test ").FullName);
+        store.SavePairing(saved);
+        var promptRequests = 0;
+        var window = new SettingsWindow(smoke: false, store: store, requestPairingPrompt: (endpoint, fingerprint, _) =>
+        {
+            if (endpoint != DisplayEndpoint.Parse(saved.Address) || fingerprint != saved.Fingerprint)
+                throw new InvalidOperationException("Re-pair must request the prompt for the saved display.");
+            return Task.FromResult(++promptRequests == 1 ? PairingPrompt.Unavailable :
+                new PairingPrompt(PairingPromptKind.Reset, PairingPrompt.ShortLength));
+        });
+        try
+        {
+            window.Show();
+            Button RepairButton() => Descendants(window).OfType<Button>().Single(button => Equals(button.Content, "Re-pair"));
+            void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var toggle = Descendants(window).OfType<System.Windows.Controls.Primitives.ToggleButton>()
+                .Single(control => AutomationProperties.GetName(control) == $"Connection for {saved.DisplayName}");
+            if (RepairButton().IsVisible) throw new InvalidOperationException("A manually disconnected display must hide Re-pair.");
+            toggle.IsChecked = true;
+            while (!RepairButton().IsVisible || !RepairButton().IsEnabled) await Task.Delay(25, token);
+
+            Click(RepairButton());
+            var showOnDisplay = Descendants(window).OfType<TextBlock>().SelectMany(text => text.Inlines.OfType<System.Windows.Documents.Hyperlink>())
+                .Single(link => link.Inlines.OfType<System.Windows.Documents.Run>().Single().Text == "Show on display");
+            showOnDisplay.RaiseEvent(new RoutedEventArgs(System.Windows.Documents.Hyperlink.ClickEvent));
+            if (promptRequests != 2 || !Descendants(window).OfType<TextBlock>().Any(text =>
+                text.Text.StartsWith("Confirm Reset pairing", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Show on display must retry the touchscreen reset prompt.");
+            Click(Descendants(window).OfType<Button>().Single(button => Equals(button.Content, "Cancel")));
+            if (!store.LoadPairings().Single().Key.SequenceEqual(saved.Key) || !RepairButton().IsEnabled || !RepairButton().IsVisible)
+                throw new InvalidOperationException("Cancelling must keep the saved pairing and leave Re-pair available.");
+
+            Click(RepairButton());
+            var code = Descendants(window).OfType<PairingCodeBoxes>().Single();
+            var letters = code.Children.OfType<TextBox>().ToArray();
+            for (var i = 0; i < letters.Length; i++) letters[i].Text = "WXYZ"[i].ToString();
+            if (!RepairButton().IsEnabled) throw new InvalidOperationException("A complete code must enable Re-pair.");
+            var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.ConnectionStatusChanged += status =>
+            {
+                if (status == $"Connected to {saved.DisplayName}") connected.TrySetResult();
+            };
+            Click(RepairButton());
+            await connected.Task.WaitAsync(token);
+            var replacement = store.LoadPairings().Single();
+            if (replacement.Fingerprint != saved.Fingerprint || replacement.DisplayName != saved.DisplayName ||
+                replacement.Sequence != 1 || !replacement.Key.SequenceEqual(replacementSecret) || RepairButton().IsVisible)
+                throw new InvalidOperationException("Re-pair must update the same display, reconnect, and hide the recovery action.");
+            Console.WriteLine("Passed Windows re-pair from a rejected saved credential, including cancel and reconnect.");
+        }
+        finally
+        {
+            window.Quit();
         }
     });
 

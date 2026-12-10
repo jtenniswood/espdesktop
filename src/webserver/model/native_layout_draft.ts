@@ -1,4 +1,4 @@
-import { isStudioControlPage, studioControlPage } from "./studio_control_page";
+import { companionPresetPageKind, MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, studioControlPage, windowManagementPage } from "./companion_preset_page";
 import { excludeGeneratedCards } from "./generated_page_cards";
 import { APPLE_SHORTCUT_PREFIX } from "./companion_card_codec";
 import { appleShortcutExclusionKey, hiddenAppleShortcuts, isAppleShortcutsPage, setHiddenAppleShortcuts } from "./companion_shortcut_page";
@@ -111,8 +111,11 @@ export class NativeLayoutDraft {
       if (card.first !== 0 && this.records(K.Page).get(card.first!)?.first !== 0)
         throw new PanelConfigError("Subpages can be at most two levels deep.");
       if (!page) page = this.allocate({ kind: K.Page, first: card.first!, second: card.id!, flags: card.first === 0 ? ABSENT : 0 });
-      if (isStudioControlPage(config.options) && !page.third) {
-        const preset = studioControlPage(geometry?.columns ?? 3, geometry?.slots ?? 6);
+      const kind = companionPresetPageKind(config.options);
+      if (kind && !page.third) {
+        const columns = geometry?.columns ?? 3, slots = geometry?.slots ?? 6;
+        const preset = kind === STUDIO_CONTROL_PAGE ? studioControlPage(columns, slots)
+          : windowManagementPage(kind === MAC_WINDOW_MANAGEMENT_PAGE ? "macos" : "windows", columns, slots);
         page.flags = RAW;
         this.setPageOrder(page, preset.order, preset.cards, []);
         preset.cards.forEach((child, index) =>

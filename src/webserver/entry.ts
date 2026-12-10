@@ -1,6 +1,7 @@
 import { screenSchedulePreferencesFromState } from "./model/screen_schedule_preferences";
 import { displayThemePreferencesFromState } from "./model/display_theme_preferences";
 import { createFirstRunSetup } from "./application/first_run_setup";
+import { reviewEspDesktopDraft } from "./application/espdesktop_mcp_review";
 import { resetAwareFetch } from "./api/reset_session";
 import type { CardConfig } from "./contracts/types";
 import * as DeviceConfig from "./device_config";
@@ -165,6 +166,7 @@ function registerCards(
     context.layout.numSlots,
     context.controllers.connectorsPage,
     publishGeneratedActions,
+    context.controllers.settingsUi,
   );
   registerClimateCardTypes(
     registry,
@@ -712,7 +714,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       homeAssistantConfigured: () => connectorsPage
         ? connectorsPage.homeAssistantConfigured()
         : true,
-      windowsCompanionConnected: () => connectorsPage?.windowsCompanionConnected() ?? false,
+      companionPlatform: () => connectorsPage?.companionPlatform(),
     },
   );
   const configEvents = createAppConfigEventsFeature(configurationPersistence, configurationCodec, layout, renderQueue);
@@ -767,6 +769,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       updateFrequency: state.updateFrequency,
       updateFrequencyOptions: state.updateFreqOptions,
       screenRotationOptions: screenRotation.allOptions(),
+      screenRotationDefault: layout.config.features?.screenRotationDefault ?? "0",
     });
   };
   const gridColsForImportedSettings = (importedSettings: any): number => {
@@ -915,6 +918,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     runtime, screenScheduleState, schedulePostApi, fields, settingsHelpers,
   );
   const systemSection = createSettingsSystemSectionFeature({
+    nativePanelConfig,
     buildIdentityCard: identity.buildCard,
     exportBackup: backupApplication.exportConfig,
     importBackup: backupApplication.importConfig,
@@ -931,17 +935,17 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
   );
   let pickerHomeAssistantEnabled = connectorsPage.homeAssistantCardPickerEnabled();
   let pickerHomeAssistantConfigured = connectorsPage.homeAssistantConfigured();
-  let pickerWindowsCompanion = connectorsPage.windowsCompanionConnected();
+  let pickerCompanionPlatform = connectorsPage.companionPlatform();
   connectorsPage.onStatusChange(() => {
     const enabled = connectorsPage.homeAssistantCardPickerEnabled();
     const configured = connectorsPage.homeAssistantConfigured();
-    const windows = connectorsPage.windowsCompanionConnected();
+    const platform = connectorsPage.companionPlatform();
     if (enabled === pickerHomeAssistantEnabled && configured === pickerHomeAssistantConfigured &&
-      windows === pickerWindowsCompanion) return;
+      platform === pickerCompanionPlatform) return;
     pickerHomeAssistantEnabled = enabled;
     pickerHomeAssistantConfigured = configured;
-    const windowsChanged = windows !== pickerWindowsCompanion;
-    pickerWindowsCompanion = windows;
+    const windowsChanged = (platform === "windows") !== (pickerCompanionPlatform === "windows");
+    pickerCompanionPlatform = platform;
     if (windowsChanged) preview.render();
     buttonSettings.render();
   });
@@ -1096,6 +1100,12 @@ function startEspDesktop(): void {
       if (result === true) {
         void context.configuration.codec.refreshNativePages();
         context.controllers.buttonSettings.render();
+        const openLayoutDraft = () => {
+          const id = /^#layout-draft=([a-f0-9]{32})$/.exec(context.dom.window.location.hash)?.[1];
+          if (id) void reviewEspDesktopDraft(context, id);
+        };
+        context.dom.window.addEventListener("hashchange", openLayoutDraft);
+        openLayoutDraft();
       }
     });
   };

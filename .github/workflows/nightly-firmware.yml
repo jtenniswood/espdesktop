@@ -59,7 +59,7 @@ jobs:
 
   browser-smoke:
     name: Browser Smoke Validation
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
@@ -324,7 +324,7 @@ jobs:
     name: Report Nightly Failure
     needs: [device-matrix, editor, compile]
     if: ${{ always() && (needs.device-matrix.result == 'failure' || needs.editor.result == 'failure' || needs.compile.result == 'failure') }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     permissions:
       issues: write
     steps:

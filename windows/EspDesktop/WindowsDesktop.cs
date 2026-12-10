@@ -164,6 +164,13 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         var id = Text(message, "actionId");
         if (id.StartsWith("obs.", StringComparison.Ordinal))
             return obs != null && await obs.Select(id, () => SessionState.Locked, token) ? "performed" : "not_allowed";
+        if (id.StartsWith("window.", StringComparison.Ordinal))
+        {
+            if (!ShortcutsEnabled || !WindowsWindowActions.Supported) return "not_allowed";
+            if (id == WindowsWindowActions.Maximize || WindowsWindowActions.Strokes(id) is not null)
+                return await PerformWindowAction(id, token);
+            return "not_allowed";
+        }
         if (id == "shortcut.command+control+q")
             return ShortcutsEnabled && LockWorkStation() ? "performed" : "not_allowed";
         if (id.StartsWith("shortcut.", StringComparison.Ordinal))
@@ -198,6 +205,56 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         var selected = apps.FirstOrDefault(a => a.Id == id && Allowed(a));
         if (selected is null) return "not_allowed";
         return await ActivateApplication(selected, token);
+    }
+
+    private const int ShowMaximized = 3;
+    private const int ShowRestored = 9;
+
+    private async Task<string> PerformWindowAction(string id, CancellationToken token)
+    {
+        await shortcutReplay.WaitAsync(token);
+        try
+        {
+            var window = InputSession.GetForegroundWindow();
+            if (SessionState.Locked || !ShortcutsEnabled || window == 0 || !InputSession.IsDefaultInputDesktop())
+                return "not_allowed";
+            // Win+Up can move a previously snapped window into a corner.
+            if (id == WindowsWindowActions.Maximize)
+            {
+                token.ThrowIfCancellationRequested();
+                var maximize = !IsZoomed(window);
+                if (InputSession.GetForegroundWindow() != window ||
+                    !ShowWindowAsync(window, maximize ? ShowMaximized : ShowRestored))
+                    return "failed";
+
+                // Keep the replay lock until Windows has applied the asynchronous change.
+                var started = Stopwatch.GetTimestamp();
+                while (IsWindowVisible(window))
+                {
+                    if (IsZoomed(window) == maximize) return "performed";
+                    if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromMilliseconds(750)) break;
+                    await Task.Delay(20, token);
+                }
+                return "failed";
+            }
+            if (WindowsWindowActions.Strokes(id) is not { } strokes) return "not_allowed";
+            if (id == "window.windows.browser-fullscreen" &&
+                Path.GetFileName(ReadWindow(window).Executable)?.ToLowerInvariant() is not ("msedge.exe" or "chrome.exe" or "firefox.exe" or "brave.exe"))
+                return "not_allowed";
+
+            for (var index = 0; index < strokes.Length; index++)
+            {
+                if (index > 0) await Task.Delay(40, token);
+                token.ThrowIfCancellationRequested();
+                if (SessionState.Locked || !ShortcutsEnabled || !InputSession.Replay(window, strokes[index]))
+                {
+                    ShortcutFailed?.Invoke("Windows couldn’t run the window action. Bring the window to the front and release any held keys.");
+                    return "failed";
+                }
+            }
+            return "performed";
+        }
+        finally { shortcutReplay.Release(); }
     }
 
     private async Task<string> ReplayShortcut(string id, string target, ushort[][] strokes, CancellationToken token)
@@ -277,7 +334,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private void RequestWindowFocus(nint window, CancellationToken token)
     {
         if (token.IsCancellationRequested || SessionState.Locked) return;
-        if (IsIconic(window)) _ = ShowWindowAsync(window, 9);
+        if (IsIconic(window)) _ = ShowWindowAsync(window, ShowRestored);
         if (SetForegroundWindow(window) || windowFocusRequest is { IsCompleted: false }) return;
 
         // Try the target window's UI Automation provider when Windows denies
@@ -752,6 +809,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool FlashWindowEx(ref FlashInfo info);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool ShowWindowAsync(nint window, int command);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsIconic(nint window);
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsZoomed(nint window);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
     [DllImport("user32.dll")] private static extern nint GetTopWindow(nint window);

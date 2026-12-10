@@ -2,6 +2,7 @@ using EspDesktop.Tests;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.WebSockets;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -125,6 +126,14 @@ await VerifyUsbFrames();
 await UsbEditorChecks.Run();
 
 Check(SafeActions.WebUrl("https%3A%2F%2Fexample.org")?.Host == "example.org", "valid URL");
+Check(WindowsWindowActions.Identifiers.Contains(WindowsWindowActions.Maximize) &&
+      WindowsWindowActions.Strokes(WindowsWindowActions.Maximize) is null, "advertise native maximise independently of Snap keystrokes");
+Check(WindowsWindowActions.Strokes("window.left") is [[0x5b, 0x25]], "route Snap Left through the Windows shortcut");
+Check(WindowsWindowActions.Strokes("window.windows.snap-layouts") is [[0x5b, 0x5a]], "route native Snap Layouts");
+Check(WindowsWindowActions.Strokes("window.top-right") is [[0x5b, 0x27], [0x5b, 0x26]], "send both strokes for a corner");
+Check(WindowsWindowActions.Strokes("window.split.left") is null &&
+      WindowsWindowActions.Strokes("window.windows.unknown") is null, "reject unsupported window actions");
+
 foreach (var bad in new[] { "file:///C:/Windows", "https://a:b@example.org", "ms-settings:windowsupdate", "https:%5c%5cexample.com", "https://example.org/%0a" })
     Check(SafeActions.WebUrl(bad) is null, "refuse unsafe URL");
 Check(SafeActions.Shortcut("shortcut.command+shift+t")?.SequenceEqual(new ushort[] { 0x11, 0x10, 0x54 }) == true, "map Command to Ctrl");
@@ -164,6 +173,14 @@ foreach (var (executable, target, firstKey) in new (string?, string, string)[]
 }
 Check(WindowsPresets.For(null, "MSEdge._pin_example") is null,
     "a pinned website does not inherit Edge browser presets");
+foreach (var (browser, id) in new[] { ("msedge", "17"), ("chrome", "19"), ("firefox", "20"), ("brave", "20") })
+{
+    var presets = WindowsPresets.For(browser + ".exe", browser)?.Shortcuts ?? [];
+    Check(presets.Count(preset => preset.DisplayShortcut == "scoped.f11") == 1 &&
+          presets.Any(preset => preset.Id == id && preset.Label == "Toggle Full Screen" &&
+                                preset.DisplayShortcut == "scoped.f11"),
+        $"the existing {browser} full-screen preset keeps its ID and scoped F11 binding");
+}
 Check(WindowsPresets.For(@"C:\Apps\codex.exe", "Codex CLI") is null,
     "the Codex command-line executable does not inherit ChatGPT Desktop presets");
 Console.WriteLine("Passed Windows application shortcut preset checks.");
@@ -224,6 +241,14 @@ builder.WebHost.ConfigureKestrel(k =>
 await using var server = builder.Build();
 server.UseWebSockets();
 var pairingPromptState = "paired";
+var usbPromptRequests = 0;
+server.MapPost("/companion/usb-pairing", (HttpContext context) =>
+{
+    Check(context.Request.IsHttps && (context.Request.ContentLength ?? 0) == 0,
+        "USB pairing requests use TLS and an empty POST");
+    Interlocked.Increment(ref usbPromptRequests);
+    return Results.Json(new { available = true, active = false, paired = true, code_length = 4 });
+});
 server.MapGet("/companion/pairing", IResult (HttpContext context) =>
 {
     Check(context.Request.Query["show_on_display"] == "1", "request the pairing prompt on the touchscreen");
@@ -241,6 +266,7 @@ if (exerciseDesktopActions)
         server.MapGet(page.Path, page.Visit);
 #endif
 var secret = RandomNumberGenerator.GetBytes(32);
+var replacementSecret = RandomNumberGenerator.GetBytes(32);
 var checks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var authorizedRequests = 0;
@@ -257,13 +283,29 @@ server.Map(SocketPath, async context =>
         var first = await Receive(socket);
         if (Text(first, "type") == "pair.request")
         {
-            Check(Text(first, "code") == "ABCD-EFGH", "pairing code");
-            await Send(socket, "pair.accepted", ("credential", Convert.ToHexStringLower(secret)));
+            var code = Text(first, "code");
+            Check(code is "ABCD-EFGH" or "WXYZ", "pairing code");
+            await Send(socket, "pair.accepted",
+                ("credential", Convert.ToHexStringLower(code == "WXYZ" ? replacementSecret : secret)));
             return;
         }
         Check(Valid(first, "mac_to_panel", "authenticating"), "valid authentication");
         var seq = UInt(first, "sequence");
-        Check(Text(first, "signature") == Sign(secret, seq, Text(first, "nonce")), "auth HMAC");
+        var nonce = Text(first, "nonce");
+        var signature = Text(first, "signature");
+        if (seq == 15)
+        {
+            await Send(socket, "error", ("code", "authentication_failed"));
+            return;
+        }
+        if (seq == 1 && signature == Sign(replacementSecret, seq, nonce))
+        {
+            await Send(socket, "auth.accepted", ("capabilityVersion", 1));
+            await FindMessage(socket, "focus.changed", _ => true);
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+            return;
+        }
+        Check(signature == Sign(secret, seq, nonce), "auth HMAC");
         Interlocked.Increment(ref authenticated);
         if (seq == 1)
         {
@@ -303,7 +345,7 @@ server.Map(SocketPath, async context =>
             return;
         }
         Check(seq == 8, "repair stale authentication sequence");
-        await Send(socket, "auth.accepted", ("capabilityVersion", 24));
+        await Send(socket, "auth.accepted", ("capabilityVersion", 25));
 #if WINDOWS
         if (windowsBackend is not null)
         {
@@ -318,6 +360,8 @@ server.Map(SocketPath, async context =>
         var supported = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString()).ToArray();
         Check(supported.Contains("obs_output_controls") && supported.Contains("obs_brb"),
             "advertise Windows OBS output and Break capabilities");
+        Check(!supported.Any(id => id?.StartsWith("window.", StringComparison.Ordinal) == true),
+            "hide window actions when keyboard shortcuts are disabled");
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
         Check(catalogue.GetProperty("items").EnumerateArray().Any(item => Text(item, "id") == FakeDesktop.ObsFader),
             "publish OBS controls alongside existing apps on connect");
@@ -457,6 +501,16 @@ await VerifyAddressRecovery();
 await VerifyPairingSaveFailure();
 await VerifyPairingPrompts();
 await VerifyMultipleDisplayConnections();
+try
+{
+    await DisplaySession.PairAsync(address, "WXYZ", lifetime.Token, expectedFingerprint: new('0', 64));
+    throw new InvalidOperationException("Re-pairing must reject an unexpected certificate.");
+}
+catch (SessionException e) when (e.Message.Contains("different display", StringComparison.Ordinal)) { }
+#if WINDOWS
+await NativeWindowsDesktop.VerifyRePairing(pairing with { Sequence = 14, DisplayName = "Desk display" },
+    replacementSecret, lifetime.Token);
+#endif
 await ObsChecks.Run();
 
 async Task VerifyPairingPrompts()
@@ -470,6 +524,29 @@ async Task VerifyPairingPrompts()
     pairingPromptState = "unavailable";
     Check(await DisplayPairingPrompt.Request(web, lifetime.Token) == PairingPrompt.Unavailable,
         "an unavailable pairing endpoint falls back to manual setup");
+
+    async ValueTask<Stream> ConnectUsbFixture(string port, CancellationToken token)
+    {
+        Check(port == "COM12", "request the prompt on the selected USB port");
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            await socket.ConnectAsync(IPAddress.Loopback, new Uri(address).Port, token);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    Check(await DisplayPairingPrompt.RequestUsb("COM12", pairing.Fingerprint, ConnectUsbFixture, lifetime.Token) ==
+        new PairingPrompt(PairingPromptKind.Reset, PairingPrompt.ShortLength) && usbPromptRequests == 1,
+        "Windows USB re-pair requests the touchscreen reset prompt");
+    Check(await DisplayPairingPrompt.RequestUsb("COM12", new string('0', 64), ConnectUsbFixture, lifetime.Token) ==
+        PairingPrompt.Unavailable && usbPromptRequests == 1,
+        "a different USB display cannot receive the saved display's reset prompt");
 
     for (var sequence = 11u; sequence <= 13; sequence++)
     {
@@ -966,6 +1043,7 @@ async Task VerifyWindowsLock(WebSocket socket)
     await FindMessage(socket, "session.lock", message => message.GetProperty("locked").GetBoolean());
     await Invoke("folder.lock-test", "locked-folder", "not_allowed");
     await Invoke("shortcut.command+c", "locked-shortcut", "not_allowed");
+    await Invoke("window.left", "locked-window-action", "not_allowed");
     await Send(socket, "value.set", ("controlId", "media.output_volume"), ("value", 40), ("requestId", "locked-speaker"));
     await CheckResult("locked-speaker", "not_allowed");
     Console.WriteLine("Passed native Windows workstation lock, lock-state publication, and blocked commands over TLS.");
@@ -985,6 +1063,11 @@ async Task VerifyWindowsLock(WebSocket socket)
 
 async Task VerifyNativeDesktop(WebSocket socket, NativeWindowsDesktop fixture)
 {
+    var capabilities = await FindMessage(socket, "capabilities", _ => true);
+    var windowActions = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString())
+        .OfType<string>().Where(id => id.StartsWith("window.", StringComparison.Ordinal)).ToHashSet();
+    Check(windowActions.SetEquals(fixture.Desktop.ShortcutsEnabled && WindowsWindowActions.Supported
+          ? WindowsWindowActions.Identifiers : []), "advertise the enabled Windows window actions");
     var entries = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
     uint catalogueGeneration = 0;
     int? explorerPosition = null;
@@ -1216,6 +1299,15 @@ async Task VerifyAppActions(WebSocket socket, WindowsAppActions app, string deni
     await Invoke("app-launch", app.Entry.Id, "activated");
     await app.CheckForeground(lifetime.Token);
     await FindMessage(socket, "focus.changed", m => Text(m, "actionId") == app.Entry.Id);
+
+    var window = InputSession.GetForegroundWindow();
+    var originalBounds = WindowsAppActions.Bounds(window);
+    await Invoke("window-maximise", WindowsWindowActions.Maximize, "performed");
+    var maximisedBounds = WindowsAppActions.Bounds(window);
+    Check(maximisedBounds.Width > originalBounds.Width && maximisedBounds.Height > originalBounds.Height,
+        "Maximise expands the foreground window");
+    await Invoke("window-toggle-restore", WindowsWindowActions.Maximize, "performed");
+    Check(WindowsAppActions.Bounds(window) == originalBounds, "Maximise restores the previous window bounds on a second press");
     await Invoke("shortcut-denied", "shortcut.option+tab", "not_allowed");
     await Invoke("shortcut-delivered", WindowsAppActions.Shortcut, "performed");
     await app.WaitForShortcut(lifetime.Token);

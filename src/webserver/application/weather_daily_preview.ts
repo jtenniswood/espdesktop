@@ -1,8 +1,7 @@
 import type { DeviceConfig } from "../state/types";
 import { planWeatherCardLayout } from "./weather_daily_layout";
 
-// Use the firmware's grid rules in display pixels. One observer serves
-// all weather cards and is disconnected whenever the preview is rebuilt.
+// Use the firmware's grid rules in display pixels. One observer serves all weather cards.
 export function createWeatherDailyPreviewLayout(
     document: Document,
     config: Pick<DeviceConfig, "displayWidth" | "displayHeight">,
@@ -85,6 +84,9 @@ export function createWeatherDailyPreviewLayout(
             cards.add(card);
             layout(card);
             if (observer) observer.observe(card);
+        },
+        unobserve(card: Element) {
+            if (cards.delete(card as HTMLElement)) observer?.unobserve(card);
         },
         disconnect() {
             if (observer) observer.disconnect();

@@ -665,7 +665,7 @@ jobs:
   prepare-candidate:
     name: Prepare Release Candidate
     needs: [preflight, assemble-release, espdesktop-release, windows-release]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - uses: actions/checkout@v7.0.1
         with:

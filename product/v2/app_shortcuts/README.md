@@ -76,7 +76,7 @@ Athena uses a template identifier in the catalogue. Mac Companion matches the in
 Use `moreShortcuts` for additional presets. These are available in the shortcut picker and when editing an app subpage. Include their IDs in `defaultShortcutIds` to preselect them on new subpages. Finder presets are offered only in the standalone picker. The expanded list shares permanent IDs with the starter and other lists and allows up to 900 entries per app.
 
 - Use `scoped.` for app-specific commands, for example `scoped.space`, `scoped.shift+left` or `scoped.command+k~command+s`. Companion checks that the approved app is frontmost before sending each key. The separator `~` denotes a sequence of up to three strokes. Scoped keys also support `function` and distinct keypad keys, such as `keypad0` and `keypadenter`.
-- Use the regular shortcut syntax for documented global hotkeys. The display sends those to macOS regardless of the frontmost app.
+- App presets activate their target before sending keys, including presets that use the regular single-stroke syntax. For global hotkeys that act on the current window or insert text at the cursor, use a standalone **Custom** card on Home or in an ordinary subpage.
 - Add a preset for each documented action and useful key alternative. Context-dependent actions can share the same keys. Avoid adding gestures, held keys, user-assigned shortcuts, or commands without a verified Mac binding.
 - Preserve the starter list order and existing IDs for older Companion and display builds. Older Companion installations ignore the expanded field. Current displays request additional choices when you select an app. With an older display, Companion sends the existing bounded legacy catalogue.
 

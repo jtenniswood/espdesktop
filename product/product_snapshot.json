@@ -1548,9 +1548,7 @@
         "enabled": true,
         "options": [
           "0",
-          "90",
-          "180",
-          "270"
+          "180"
         ],
         "default": "180",
         "displayOffset": 180
@@ -6127,12 +6125,7 @@
         "companion_input_device",
         "subpage"
       ],
-      "preview": {
-        "companion_window": {
-          "label": "Window Control",
-          "issue": 309
-        }
-      },
+      "preview": {},
       "removeOnEdit": [
         "companion_webapp",
         "companion_audio",

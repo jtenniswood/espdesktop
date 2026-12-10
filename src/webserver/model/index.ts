@@ -138,6 +138,7 @@ export {
   normalizeScheduleTrigger,
   normalizeScheduleWakeBrightness,
   normalizeScheduleWakeTimeout,
+  normalizeScreenRotationValue,
   normalizeScreensaverAction,
   normalizeScreensaverCameraImageMode,
   normalizeScreensaverCameraDimming,
