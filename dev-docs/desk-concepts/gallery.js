@@ -7,7 +7,7 @@ let current
 let filtered = false
 let galleryY = 0
 const favourites = new Set()
-const key = 'espdesktop-desk-concepts'
+const key = 'espdesktop-real-desks'
 const press = (el,on)=>el.setAttribute('aria-pressed',String(on))
 try {
   const saved = JSON.parse(localStorage.getItem(key) || '[]')
@@ -70,7 +70,7 @@ function route() {
   viewer.hidden = !current
   refresh()
   if (!current) {
-    document.title = 'EspDesktop — The desk collection'
+    document.title = 'EspDesktop — Real desks'
     stage.replaceChildren()
     if (last) cards[desks.indexOf(last)].querySelector('.caption a').focus({preventScroll:true})
     scrollTo(0,galleryY)
@@ -92,11 +92,24 @@ function change(by) {
     }
   }
 }
-function openPhoto() {
+function openPhoto(which) {
   const img = lightbox.querySelector('img')
-  img.src = photoURL(current.id)
-  img.alt = current.alt
-  lightbox.querySelector('p').textContent = current.id+' · '+current.name+' — AI-generated desk study'
+  const caption = lightbox.querySelector('p')
+  if (which==='controller') {
+    const [label,,,photo] = figures[current.shot]
+    img.src = detailURL(photo)
+    img.alt = 'EspDesktop showing '+label.toLowerCase()+' controls'
+    caption.textContent = 'EspDesktop · '+label
+  } else {
+    img.src = photoURL(current.id)
+    img.alt = current.alt
+    const credit = document.createElement('a')
+    credit.textContent = current.photographer+' on Unsplash'
+    credit.href = current.source
+    credit.target = '_blank'
+    credit.rel = 'noopener noreferrer'
+    caption.replaceChildren(current.name+' · Photo by ',credit,' · '+current.year)
+  }
   lightbox.showModal()
 }
 $('#all').onclick = $('#empty button').onclick = ()=>{filtered=false;refresh()}
@@ -104,7 +117,7 @@ $('#saved').onclick = ()=>{filtered=true;refresh()}
 $('#next').onclick = ()=>change(1)
 $('#prev').onclick = ()=>change(-1)
 $('#like').onclick = ()=>toggle(current)
-$('#view').onclick = openPhoto
+$('#view').onclick = ()=>openPhoto('photo')
 $('#phone').onclick = ()=>{
   const small = stage.classList.toggle('phone')
   press($('#phone'),small)
@@ -119,7 +132,7 @@ stage.onclick = event=>{
   if (detail) {
     for (const option of stage.querySelectorAll('[data-detail]')) press(option,option===b)
     stage.querySelector('.detail').innerHTML = detailContent(detail)
-  } else if (show==='photo') openPhoto()
+  } else if (show==='photo' || show==='controller') openPhoto(show)
   else if (show==='top') { $('#back').focus({preventScroll:true}); scrollTo(0,0) }
   else if (show) {
     const section = stage.querySelector('.'+show)

@@ -67,3 +67,4 @@ body:has(dialog[open]) { overflow:hidden }
   #current small { padding-right:6px }
   .caption { margin-top:5px }
 }
+dialog a, #overview footer a { text-decoration:underline; text-underline-offset:.2em }

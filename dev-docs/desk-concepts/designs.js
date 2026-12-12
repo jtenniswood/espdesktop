@@ -39,11 +39,21 @@ function header(first='What it does',last='Get started') {
   </header>`
 }
 
+function controller(d) {
+  const [label,,,image] = figures[d.shot]
+  return `<button class="device" data-show="controller" aria-label="Enlarge EspDesktop — ${label}">
+    <img src="${detailURL(image)}" alt="EspDesktop showing ${label.toLowerCase()} controls">
+    <span>${icon('expand')}</span>
+  </button>`
+}
+
 const desks = [
   {
-    id:11, name:'Maple House', theme:'maple', first:'keys',
-    summary:'A garden view, warm oak and a quiet place to write.',
-    alt:'A small EspDesktop display next to a keyboard on a sunlit oak desk overlooking Japanese maples',
+    id:11, name:'Window Seat', theme:'maple', first:'keys', shot:'apps',
+    summary:'A laptop, an external monitor and a tangle of leads in a converted loft.',
+    alt:'Laptop, trackpad and monitor by a brick wall and a tall window',
+    photographer:'Jonathan Kemper', year:2020,
+    source:'https://unsplash.com/photos/black-flat-screen-computer-monitor-on-brown-wooden-desk-H488ymQgIgM',
     hero: d=>`${picture(d)}${header('How it works','Set up')}
       <div class="copy">
         <h1>Room to<br><em>think.</em></h1>
@@ -52,9 +62,11 @@ const desks = [
       </div><div class="footnote">${explore('Explore the controls')}</div>`
   },
   {
-    id:12, name:'Blue Hour', theme:'night', first:'apps',
-    summary:'Rain on the window, a city at dusk and a pool of amber light.',
-    alt:'EspDesktop on a dark walnut desk in a high-rise apartment, surrounded by amber lamplight and blue city lights',
+    id:12, name:'Off Hours', theme:'night', first:'apps', shot:'keys',
+    summary:'A coffee cup and a second screen on a narrow desk by the blinds.',
+    alt:'A monitor, a laptop and a takeaway cup on a wooden desk beside a window',
+    photographer:'Max Andrey', year:2019,
+    source:'https://unsplash.com/photos/home-office-workspace-with-wooden-desk-TlRQin0iwjE',
     hero: d=>`${picture(d)}${header('Controls','Pair a display')}
       <div class="copy">
         <small>${icon('moon')} AFTER HOURS</small>
@@ -64,9 +76,11 @@ const desks = [
       </div><div class="night-line"><i></i><span>macOS &nbsp; / &nbsp; Windows</span></div>`
   },
   {
-    id:13, name:'Colour Study', theme:'colour', first:'keys',
-    summary:'A sunny overhead still life with a pop of cobalt and a paper note.',
-    alt:'A yellow desktop with a square touchscreen, cream keyboard, headphones, blue pen and a red coiled cable seen from above',
+    id:13, name:'Out of Office', theme:'colour', first:'keys', shot:'apps',
+    summary:'The everyday kit that travels with a laptop.',
+    alt:'Laptop, earbuds, phone and plant seen from above on a wooden table',
+    photographer:'Julian Steenbergen', year:2021,
+    source:'https://unsplash.com/photos/macbook-pro-on-brown-wooden-table-eSr6s_8OOs4',
     hero: d=>`${header('Shortcuts','Start here')}${picture(d)}
       <div class="copy">
         <h1>Tap. <br>Done!</h1>
@@ -76,9 +90,11 @@ const desks = [
       <div class="sticker"><span>4-inch</span><b>touch</b><span>display</span></div>`
   },
   {
-    id:14, name:'Aegean', theme:'sea', first:'apps',
-    summary:'A bright Mediterranean workspace framed by a plaster arch.',
-    alt:'A white desk with a monitor, small controller and olive branch at an arched seaside window',
+    id:14, name:'Daylight', theme:'sea', first:'apps', shot:'apps',
+    summary:'A white iMac desk between two tall windows.',
+    alt:'A desktop computer and speakers by two windows in a bright office',
+    photographer:'Gabriel Beaudry', year:2018,
+    source:'https://unsplash.com/photos/white-imac-on-top-white-desk-ntX2TjKrzLc',
     hero: d=>`${header('Explore','Get started')}
       <div class="copy"><h1>A clearer <em>desktop.</em></h1>
         <p>Put your apps and shortcuts on a separate touchscreen for Mac and Windows.</p>
@@ -86,9 +102,11 @@ const desks = [
       ${picture(d)}<div class="sea-link">${explore('See how it works')}</div>`
   },
   {
-    id:15, name:'Graphite', theme:'graphite', first:'keys',
-    summary:'A close-up in brushed metal, black leather and hard daylight.',
-    alt:'EspDesktop with glowing app tiles between a black keyboard, steel lamp and silver headphones',
+    id:15, name:'Graphite', theme:'graphite', first:'keys', shot:'keys',
+    summary:'A compact workspace with a mesh chair and a long keyboard mat.',
+    alt:'Desk with computer, silver bottle, tiny plants and a black mesh chair',
+    photographer:'Nubelson Fernandes', year:2021,
+    source:'https://unsplash.com/photos/a-desk-with-a-computer-monitor-keyboard-mouse-and-a-plant-O2brMEPASGc',
     hero: d=>`${picture(d)}${header('Functions','Setup')}
       <div class="copy"><small>01 &nbsp; / &nbsp; TOUCH CONTROLLER</small>
         <h1>Within<br>reach<span>.</span></h1>
@@ -98,9 +116,11 @@ const desks = [
       <div class="specs"><span>ESP32-S3</span><span>4″ DISPLAY</span><span>480 × 480</span><span>2.4 GHz WI-FI</span></div>`
   },
   {
-    id:16, name:'Side A', theme:'vinyl', first:'sound',
-    summary:'A home studio built around a record player, a synth and warm walnut.',
-    alt:'A small touchscreen at a music desk with a synthesiser, vinyl player, bookshelf speakers and a glowing orange lamp',
+    id:16, name:'Side A', theme:'vinyl', first:'sound', shot:'sound',
+    summary:'A recording desk tucked between a microphone and a stack of synths.',
+    alt:'Audio equipment, boom microphone and keyboards in a recording studio',
+    photographer:'TStudio_lv', year:2021,
+    source:'https://unsplash.com/photos/a-recording-studio-with-a-microphone-and-keyboard-gGhHU8Ji7Gs',
     hero: d=>`${header('Controls','Get started')}
       ${picture(d)}
       <div class="copy"><i class="record" aria-hidden="true"></i>
@@ -111,9 +131,11 @@ const desks = [
       <div class="sleeve">SIDE A &nbsp; • &nbsp; THE HOME STUDIO</div>`
   },
   {
-    id:17, name:'Petal Studio', theme:'petal', first:'apps',
-    summary:'Tulips, gloss and a lilac keyboard in a Paris design studio.',
-    alt:'A blush desk with a pink monitor, a lilac keyboard, a tiny touch display and pink tulips in the sunlight',
+    id:17, name:'Olive', theme:'petal', first:'apps', shot:'apps',
+    summary:'An iMac, a green chair and a single pot plant.',
+    alt:'An iMac and a potted plant on a mid-century desk with a green chair',
+    photographer:'Fujiphilm', year:2021,
+    source:'https://unsplash.com/photos/a-desk-with-a-computer-and-a-potted-plant-4-tL5J-N-JA',
     hero: d=>`${header('Layouts','Set up')}
       <div class="copy">
         <h1>Make it <em>personal.</em></h1>
@@ -124,9 +146,11 @@ const desks = [
       <div class="bloom" aria-hidden="true">${Array.from({length:8},(_,i)=>`<i style="rotate:${i*45}deg"></i>`).join('')}<b></b></div>`
   },
   {
-    id:18, name:'Drawing Office', theme:'architect', first:'apps',
-    summary:'A loft, a scale model and a layout borrowed from an architectural plan.',
-    alt:'EspDesktop near a silver laptop, architectural drawings and a scale model in a sunny loft office',
+    id:18, name:'Wide Angle', theme:'architect', first:'apps', shot:'apps',
+    summary:'A developer’s home office with an ultrawide monitor and a mechanical keyboard.',
+    alt:'An ultrawide monitor, MacBook, succulents and speakers on a wood desk',
+    photographer:'Luke Peters', year:2020,
+    source:'https://unsplash.com/photos/black-flat-screen-computer-monitor-on-brown-wooden-desk-rDxfSzXyBqU',
     hero: d=>`${header('Applications','Setup guide')}
       <div class="title-block"><h1>Tools at hand.</h1><p>One touch opens a project folder, app or website. A dedicated touchscreen for Mac and Windows.</p></div>
       ${picture(d)}
@@ -134,26 +158,30 @@ const desks = [
       <div class="drawing-link">${action('Build your setup')}</div>`
   },
   {
-    id:19, name:'First Light', theme:'alpine', first:'keys',
-    summary:'An alpine sunrise, a coffee and the first task of the day.',
-    alt:'A small controller on a pale birch desk looking out over snow-covered peaks at sunrise',
+    id:19, name:'First Light', theme:'alpine', first:'keys', shot:'keys',
+    summary:'Sun through the leaves, a notebook and a quiet spot to work.',
+    alt:'Sunlit desk with a potted plant, open laptop, pen and notebook',
+    photographer:'Mikey Harris', year:2020,
+    source:'https://unsplash.com/photos/macbook-pro-beside-green-plant-on-table-qVnyj4NYLZs',
     hero: d=>`${picture(d)}${header('Features','Get started')}
       <div class="copy">
-        <small>${icon('sun')} A DIFFERENT MORNING ROUTINE</small>
+        <small>${icon('sun')} MORNING ROUTINE</small>
         <h1>Good morning,<br><em>desktop.</em></h1>
         <p>Start your day with a tap. Open your inbox, your calendar or today’s project on Mac or Windows from one small touchscreen.</p>
         ${action('See what you need')}
       </div>`
   },
   {
-    id:20, name:'Final Cut', theme:'cinema', first:'obs',
-    summary:'A filmmaker’s suite lit by the last frame of a desert shoot.',
-    alt:'A touchscreen beside a video editing keyboard, with a sports car on the monitor at sunset',
+    id:20, name:'On Air', theme:'cinema', first:'obs', shot:'obs',
+    summary:'A two-screen recording setup with panel lights and a boom mic.',
+    alt:'Two desktop monitors flanked by lamps and a microphone on an arm',
+    photographer:'Eric Prouzet', year:2020,
+    source:'https://unsplash.com/photos/silver-imac-on-brown-wooden-desk-mF_6d_xSsHU',
     hero: d=>`${header('OBS Studio','Get started')}
       ${picture(d)}
-      <div class="frame"><small><i></i> ESPDESKTOP &nbsp; / &nbsp; EDIT SUITE</small><small>01:00:04:12</small></div>
-      <div class="copy"><h1>Stay in the cut.</h1>
-        <p>Put editing shortcuts and OBS Studio controls on a 4-inch touchscreen for Mac or Windows.</p>
+      <div class="frame"><small><i></i> ESPDESKTOP &nbsp; / &nbsp; LIVE STUDIO</small><small>01:00:04:12</small></div>
+      <div class="copy"><h1>Run the show.</h1>
+        <p>Put scene changes and audio controls for OBS Studio on a 4-inch touchscreen for Mac or Windows.</p>
         ${button('features',icon('play')+' See controls','primary')}
       </div>`
   }
@@ -184,5 +212,5 @@ function details(d) {
   <footer>${mark}${docsLink('/download','Downloads')}${docsLink(demo,'Try the editor')}${button('top','Back to top ↑')}</footer>`
 }
 function render(d,preview=false) {
-  return `<article class="${d.theme}"><section class="hero">${d.hero(d)}</section>${preview?'':details(d)}</article>`
+  return `<article class="${d.theme}"><section class="hero">${d.hero(d)}${controller(d)}</section>${preview?'':details(d)}</article>`
 }
