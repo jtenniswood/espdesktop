@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>EspDesktop · Ten homepage concepts</title>
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="homepages.css">
+</head>
+<body>
+  <noscript>Enable JavaScript to see the ten homepage concepts.</noscript>
+  <main id="overview">
+    <header class="intro">
+      <div>
+        <div class="signature"><i></i> EspDesktop</div>
+        <h1>Ten homepage concepts</h1>
+        <p>Open a design to try it. Use the arrow keys to browse or Esc to come back.</p>
+      </div>
+      <div class="filter">
+        <button id="everything" aria-pressed="true">All 10</button>
+        <button id="saved" aria-pressed="false">Favourites <span>0</span></button>
+      </div>
+    </header>
+    <div id="grid"></div>
+    <p id="empty" hidden>Star a design to add it here. <button>Show all ten</button></p>
+  </main>
+  <main id="reader" hidden>
+    <nav aria-label="Concept viewer" class="toolbar">
+      <button id="back" aria-label="All concepts"></button>
+      <div id="current" aria-live="polite"></div>
+      <button id="favourite" aria-pressed="false" aria-label="Favourite"></button>
+      <button id="phone" aria-pressed="false" aria-label="Toggle phone preview"></button>
+      <button id="prev" aria-label="Previous concept" title="Previous (←)"></button>
+      <button id="next" aria-label="Next concept" title="Next (→)"></button>
+    </nav>
+    <div id="stage" class="sheet"></div>
+  </main>
+  <script src="art.js"></script>
+  <script src="concepts.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>

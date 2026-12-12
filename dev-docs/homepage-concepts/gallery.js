@@ -1,0 +1,190 @@
+const $ = selector => document.querySelector(selector)
+const stage = $('#stage')
+const grid = $('#grid')
+const favourite = $('#favourite')
+const phone = $('#phone')
+const reader = $('#reader')
+const overview = $('#overview')
+let current = -1
+let filter = false
+let savedY = 0
+const picks = new Set()
+const storageKey = 'espdesktop-homepage-favourites'
+try {
+  for (const id of JSON.parse(localStorage.getItem(storageKey) || '[]')) {
+    if (concepts.some(c => c.id === id)) picks.add(id)
+  }
+} catch { /* A private file preview may have no storage. */ }
+
+$('#back').innerHTML = icon('grid') + '<span>All concepts</span>'
+$('#prev').innerHTML = icon('left')
+$('#next').innerHTML = icon('right')
+favourite.innerHTML = icon('star')
+phone.innerHTML = icon('phone') + '<span>Phone</span>'
+const pressed = (el, value) => el.setAttribute('aria-pressed', String(value))
+const resize = new ResizeObserver(entries => {
+  for (const {target,contentRect} of entries) {
+    target.firstElementChild.style.transform = `scale(${contentRect.width/1360})`
+  }
+})
+const cards = concepts.map((c,i)=>{
+  const card = document.createElement('section')
+  card.innerHTML = `<div class="snapshot">
+      <div inert aria-hidden="true" class="sheet">${render(c,true)}</div>
+      <a href="#${c.id}" tabindex="-1" aria-hidden="true"></a></div>
+    <div class="caption"><a href="#${c.id}"><b>${num(i+1)}</b>${c.name}${icon('northeast')}</a>
+    <button class="pick" aria-label="Favourite ${c.name}">${icon('star')}</button></div>
+    <p>${c.summary}</p>`
+  card.querySelector('.pick').onclick = () => togglePick(i)
+  grid.append(card)
+  resize.observe(card.firstElementChild)
+  return card
+})
+function updatePicks() {
+  $('#saved span').textContent = picks.size
+  pressed($('#saved'), filter)
+  pressed($('#everything'), !filter)
+  $('#empty').hidden = !filter || picks.size > 0
+  cards.forEach((card,i)=>{
+    const chosen = picks.has(concepts[i].id)
+    card.hidden = filter && !chosen
+    pressed(card.querySelector('.pick'), chosen)
+  })
+  if (current >= 0) pressed(favourite,picks.has(concepts[current].id))
+}
+function togglePick(i) {
+  const id = concepts[i].id
+  if (picks.has(id)) picks.delete(id)
+  else picks.add(id)
+  updatePicks()
+  try { localStorage.setItem(storageKey,JSON.stringify([...picks])) } catch {}
+}
+$('#saved').onclick = ()=>{filter=true;updatePicks()}
+$('#everything').onclick = $('#empty button').onclick = ()=>{filter=false;updatePicks()}
+favourite.onclick = ()=>togglePick(current)
+phone.onclick = ()=>{
+  const narrow = stage.classList.toggle('narrow')
+  pressed(phone,narrow)
+  phone.innerHTML = narrow ? icon('monitor')+'<span>Desktop</span>' : icon('phone')+'<span>Phone</span>'
+  window.scrollTo(0,0)
+}
+function step(by) {
+  const choices = concepts.filter(c=>!filter || picks.size < 2 || picks.has(c.id))
+  const i = choices.indexOf(concepts[current])
+  location.hash = choices[(Math.max(i,0)+by+choices.length)%choices.length].id
+}
+$('#back').onclick = ()=>{location.hash = 'all'}
+$('#prev').onclick = ()=>step(-1)
+$('#next').onclick = ()=>step(1)
+window.addEventListener('keydown',event=>{
+  if (current < 0 || event.altKey || event.metaKey || event.ctrlKey) return
+  if (event.key === 'Escape') $('#back').click()
+  if (event.key === 'ArrowRight') step(1)
+  if (event.key === 'ArrowLeft') step(-1)
+})
+
+function route() {
+  const previous = current
+  current = concepts.findIndex(c=>'#'+c.id === location.hash)
+  if (previous < 0) savedY = scrollY
+  overview.hidden = current >= 0
+  reader.hidden = current < 0
+  updatePicks()
+  if (current < 0) {
+    document.title = 'EspDesktop · Ten homepage concepts'
+    stage.replaceChildren()
+    if (previous >= 0) cards[previous].querySelector('.caption a').focus({preventScroll:true})
+    window.scrollTo(0,savedY)
+    return
+  }
+  const c = concepts[current]
+  document.title = c.name+' · EspDesktop'
+  $('#current').innerHTML = `<b>${num(current+1)} / 10</b>${c.name}`
+  stage.innerHTML = render(c,false)
+  wirePage(c.id)
+  if (previous < 0) $('#back').focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+history.scrollRestoration = 'manual'
+window.addEventListener('hashchange',route)
+route()
+
+function wirePage(id) {
+  const find = s => stage.querySelector(s)
+  const all = s => [...stage.querySelectorAll(s)]
+  const show = selector => find(selector).scrollIntoView({block:'start'})
+  let scene = 0
+  const toggles = new Set([3])
+  function mix(i) {
+    if (i < 3) scene = i
+    else if (i===6 || i===7) scene = (scene + (i===6 ? 2 : 1))%3
+    else if (toggles.has(i)) toggles.delete(i)
+    else toggles.add(i)
+    const keys = all('.tiles button')
+    keys.forEach((el,j)=>{ if (j!==6 && j!==7) pressed(el,scene===j || toggles.has(j)) })
+    keys[3].innerHTML = icon(toggles.has(3)?'mic':'mute')+'<span>Mic</span>'
+    find('.signal').textContent = (toggles.has(5)?'● REC  ':'')+(toggles.has(8)?'● LIVE':'') || '● STANDBY'
+    find('.readout').textContent = mixer[scene][1]+' / MIC '+(toggles.has(3)?'ON':'OFF')+(toggles.has(4)?' / MUSIC':'')
+    find('.meter').classList.toggle('silent',!toggles.has(3) && !toggles.has(4))
+  }
+  function orbit(app) {
+    all('.switcher button').forEach(b=>pressed(b,b.getAttribute('aria-label')===app))
+    find('.app-story').innerHTML = `<h2>${app}</h2><p>${uses[app]}</p>`
+  }
+  let selected = 4
+  function select(i) {
+    selected = i
+    all('.tiles button').forEach((b,j)=>pressed(b,j===i))
+  }
+  function chooseKey(i) {
+    all('.shortcut-pad button').forEach((b,j)=>pressed(b,j===i))
+    find('.example').innerHTML = keyExample(i)
+  }
+  function chooseImage(i) {
+    find('figure').innerHTML = photo(layouts[i][0])
+    all('.choices button').forEach((b,j)=>pressed(b,j===i))
+    find('.choices p').textContent = layouts[i][2]
+  }
+  if (id==='studio') mix(0)
+  if (id==='orbit') orbit('Slack')
+  if (id==='lab') select(4)
+  if (id==='club') chooseKey(1)
+  if (id==='index') chooseImage(0)
+  stage.onclick = event=>{
+    const target = event.target.closest('[data-action]')
+    if (!target) return
+    const action = target.dataset.action
+    const [type,arg] = action.split('-')
+    if (action==='setup' || action==='story') show('.'+action)
+    if (action==='welcome' || action==='top') {
+      window.scrollTo(0,0)
+      find('.classic-window')?.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],160)
+    }
+    if (action.endsWith('-photo')) {
+      const figure = find('figure')
+      const next = (+figure.dataset.index+(type==='previous'?2:1))%3
+      figure.dataset.index = next
+      figure.innerHTML = galleryFrame(next)
+      find('[data-action="'+action+'"]').focus({preventScroll:true})
+    }
+    if (type==='orbit') { orbit(arg); show('.story') }
+    if (type==='key') chooseKey(+arg)
+    if (type==='view') chooseImage(+arg)
+    if (type==='mix') mix(+arg)
+    if (type==='select') select(+arg)
+    if (type==='paint') all('.tiles button')[selected].style.background = editorColours[+arg]
+    if (type==='app') {
+      const b = all('.tiles button')[selected]
+      b.innerHTML = appIcon(arg)
+      b.setAttribute('aria-label',arg)
+    }
+    if (type==='reset') {
+      all('.tiles button').forEach((b,i)=>{
+        b.style.background = ''
+        b.innerHTML = appIcon(apps[i])
+        b.setAttribute('aria-label',apps[i])
+      })
+      select(4)
+    }
+  }
+}
