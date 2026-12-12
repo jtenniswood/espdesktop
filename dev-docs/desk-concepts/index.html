@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>EspDesktop — The desk collection</title>
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="designs.css">
+</head>
+<body>
+  <noscript>Enable JavaScript to browse the ten EspDesktop homepages.</noscript>
+  <main id="overview">
+    <header>
+      <div class="folio"><strong>EspDesktop</strong> <span>Homepage concepts &nbsp;/&nbsp; 11–20</span></div>
+      <div class="intro">
+        <h1>The desk <em>collection.</em></h1>
+        <div id="filters">
+          <button id="all" aria-pressed="true">All ten</button>
+          <button id="saved" aria-pressed="false">Favourites <span>0</span></button>
+        </div>
+      </div>
+      <p>Choose a homepage to explore it. Use ← and → to switch designs, or Esc to come back.</p>
+    </header>
+    <div id="grid"></div>
+    <p id="empty" hidden>Use the heart on a design to save it here. <button>Show all designs</button></p>
+    <footer>These are AI-generated desk scenes based on EspDesktop’s product photo. Device sizes and screen details are illustrative.</footer>
+  </main>
+  <main id="reader" hidden>
+    <nav class="toolbar" aria-label="Design viewer">
+      <a id="back" href="#all" aria-label="Back to collection"></a>
+      <strong id="current" aria-live="polite"></strong>
+      <button id="like" aria-pressed="false" aria-label="Favourite"></button>
+      <button id="view" aria-label="View desk photo"></button>
+      <button id="phone" aria-pressed="false" aria-label="Toggle phone preview"></button>
+      <button id="prev" aria-label="Previous design" title="Previous (←)"></button>
+      <button id="next" aria-label="Next design" title="Next (→)"></button>
+    </nav>
+    <div id="stage" class="page"></div>
+  </main>
+  <dialog id="lightbox" aria-label="Desk photograph">
+    <form method="dialog"><button aria-label="Close photo" autofocus>×</button></form>
+    <img alt="">
+    <p></p>
+  </dialog>
+  <script src="designs.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>
