@@ -70,10 +70,21 @@ phone.onclick = ()=>{
 }
 // Keep the style in the URL so a shared link opens the same design.
 const styleControls = document.querySelectorAll('.brand-toggle')
+const journalColours = $('#journal-colours')
+const viewerStyle = $('.toolbar .brand-toggle')
 function conceptHash(id) {
-  return '#' + id + (document.body.classList.contains('branded') ? '/brand' : '')
+  if (document.body.classList.contains('branded')) return '#'+id+'/brand'
+  return '#'+id+(id === 'journal' && stage.dataset.palette ? '/'+stage.dataset.palette : '')
 }
-function setStyle(branded) {
+function setStyle(style) {
+  const branded = style === 'brand'
+  const journal = concepts[current]?.id === 'journal'
+  journalColours.hidden = !journal
+  viewerStyle.hidden = journal
+  journalColours.value = style || ''
+  if (journalColours.selectedIndex < 0) journalColours.value = ''
+  if (journal && !branded && journalColours.value) stage.dataset.palette = journalColours.value
+  else delete stage.dataset.palette
   document.body.classList.toggle('branded', branded)
   styleControls.forEach(button => pressed(button, branded))
   cards.forEach((card, i) => {
@@ -82,9 +93,13 @@ function setStyle(branded) {
     card.querySelector('.caption a').hash = hash
   })
 }
+journalColours.onchange = () => {
+  setStyle(journalColours.value)
+  history.replaceState(null, '', conceptHash('journal'))
+}
 for (const control of styleControls) {
   control.onclick = () => {
-    setStyle(!document.body.classList.contains('branded'))
+    setStyle(document.body.classList.contains('branded') ? '' : 'brand')
     history.replaceState(null, '', conceptHash(concepts[current]?.id || 'all'))
   }
 }
@@ -100,6 +115,7 @@ $('#next').onclick = ()=>step(1)
 window.addEventListener('keydown',event=>{
   if (current < 0 || event.altKey || event.metaKey || event.ctrlKey) return
   if (event.key === 'Escape') $('#back').click()
+  if (event.target === journalColours) return
   if (event.key === 'ArrowRight') step(1)
   if (event.key === 'ArrowLeft') step(-1)
 })
@@ -107,8 +123,8 @@ window.addEventListener('keydown',event=>{
 function route() {
   const previous = current
   const [id, style] = location.hash.slice(1).split('/')
-  setStyle(style === 'brand')
   current = concepts.findIndex(c=>c.id === id)
+  setStyle(style)
   if (previous < 0) savedY = scrollY
   overview.hidden = current >= 0
   reader.hidden = current < 0

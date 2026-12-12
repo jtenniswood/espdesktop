@@ -126,6 +126,28 @@
 .journal .story .photo { border-radius:0 }
 .journal .story .cta { color:inherit; padding:0; text-decoration:underline; text-underline-offset:.5em; background:none }
 
+/* Desk Journal shares the same photography, type and lower sections in all three blues. */
+.sheet[data-palette] .journal {
+  --paper:#dce8ff; --ink:#11275f; --accent:#173ce0;
+  --midnight:#10225a; --ice:#b6d7ff;
+}
+.sheet[data-palette="cobalt"] .journal .hero {
+  --paper:#153eee; --ink:white; --accent:var(--ice); --on:#0e2cc9;
+}
+.sheet[data-palette="navy"] .journal .hero {
+  --paper:#13286e; --ink:#fffef7; --accent:var(--ice); --on:#0f277a;
+}
+.sheet[data-palette] .journal .hero { background:var(--paper); color:var(--ink) }
+.sheet[data-palette] .journal-note { border-color:color-mix(in srgb,currentColor 30%,transparent) }
+.sheet[data-palette] .journal figure::after { background:linear-gradient(transparent,#001029b3) }
+.sheet[data-palette] .journal :is(.story,footer) { background:var(--midnight); color:white }
+.sheet[data-palette] .journal .story .cta { color:var(--ice) }
+.sheet[data-palette] .journal .launcher { background:#f4f8ff }
+.sheet[data-palette] .journal .launcher [aria-pressed=true] { background:var(--accent) }
+.sheet[data-palette] .journal :is(.steps a,.steps small,.questions a) { color:var(--accent) }
+.sheet[data-palette] .journal .questions { background:#f4f8ff }
+.sheet[data-palette] .journal footer { --ink:white; --paper:var(--midnight) }
+
 /* 03 */
 .sheet .studio { --paper:#0b0d0e; --ink:#f6f7f3; --accent:#a3ff63; --on:#101311 }
 .studio .hero { background:radial-gradient(ellipse 48% 52% at 81% 52%,#263d2c,transparent) }

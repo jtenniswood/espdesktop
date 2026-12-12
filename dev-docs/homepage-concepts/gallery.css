@@ -40,6 +40,10 @@ h1, h2, h3, p, figure { margin: 0 }
 .toolbar button:hover, .toolbar [aria-pressed=true] { background:#414143 }
 #current { flex:1; border-left: 1px solid #515151; margin-left:10px; padding-left:20px; font-weight:550 }
 #current b { color: #c2c2c4; margin-right:10px }
+#journal-colours {
+  color-scheme:dark; font:inherit; color:inherit; background:#343438;
+  border:1px solid #55555b; border-radius:6px; padding:0 6px; height:34px; cursor:pointer;
+}
 #prev { margin-left:12px }
 #stage { margin:auto; max-width:1850px }
 #stage.narrow { max-width:390px }
@@ -65,5 +69,6 @@ h1, h2, h3, p, figure { margin: 0 }
 .brand-toggle[aria-pressed=true], .toolbar .brand-toggle[aria-pressed=true] { background:#3451b2; border-color:#3451b2; color:white }
 @media(max-width:420px) {
   .toolbar button { padding-inline:6px }
+  #journal-colours { max-width:26vw; padding-inline:2px }
   #current b { display:block; font-size:11px }
 }
