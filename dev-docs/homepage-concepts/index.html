@@ -7,6 +7,7 @@
   <title>EspDesktop · Ten homepage concepts</title>
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="homepages.css">
+  <link rel="stylesheet" href="brand.css">
 </head>
 <body>
   <noscript>Enable JavaScript to see the ten homepage concepts.</noscript>
@@ -15,11 +16,14 @@
       <div>
         <div class="signature"><i></i> EspDesktop</div>
         <h1>Ten homepage concepts</h1>
-        <p>Open a design to try it. Use the arrow keys to browse or Esc to come back.</p>
+        <p>Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.</p>
       </div>
-      <div class="filter">
-        <button id="everything" aria-pressed="true">All 10</button>
-        <button id="saved" aria-pressed="false">Favourites <span>0</span></button>
+      <div class="options">
+        <button class="brand-toggle" aria-pressed="false"><i aria-hidden="true">Aa</i> EspDesktop style</button>
+        <div class="filter">
+          <button id="everything" aria-pressed="true">All 10</button>
+          <button id="saved" aria-pressed="false">Favourites <span>0</span></button>
+        </div>
       </div>
     </header>
     <div id="grid"></div>
@@ -30,6 +34,7 @@
       <button id="back" aria-label="All concepts"></button>
       <div id="current" aria-live="polite"></div>
       <button id="favourite" aria-pressed="false" aria-label="Favourite"></button>
+      <button class="brand-toggle" aria-pressed="false" aria-label="EspDesktop style" title="EspDesktop style"><i aria-hidden="true">Aa</i><span>EspDesktop style</span></button>
       <button id="phone" aria-pressed="false" aria-label="Toggle phone preview"></button>
       <button id="prev" aria-label="Previous concept" title="Previous (←)"></button>
       <button id="next" aria-label="Next concept" title="Next (→)"></button>

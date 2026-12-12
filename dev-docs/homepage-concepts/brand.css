@@ -1,0 +1,70 @@
+/* Compare the same compositions using EspDesktop’s light and dark website palettes. */
+.branded .sheet article {
+  --ink:#3c3c43; --paper:#f6f6f7; --accent:#3451b2; --on:white;
+  --tint:#e2e6f8; --indigo:#a8b1ff;
+}
+.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster) {
+  --ink:#dfdfd6; --paper:#1b1b1f; --accent:var(--indigo); --on:#161618;
+}
+.branded article :is(h1,h2,h3) {
+  font-family:var(--book); font-weight:400; letter-spacing:normal; text-transform:none;
+}
+.branded .sheet article h1 em {
+  color:var(--accent); font-style:italic; letter-spacing:normal;
+  text-shadow:none; -webkit-text-stroke:0;
+}
+.branded .sheet :is(.cta,.nav-cta) { background:var(--accent); color:var(--on) }
+.branded .sheet .brand i b:last-child { background:var(--indigo) }
+
+.branded .soft .hero { background:radial-gradient(ellipse 60% 58% at 50% 110%,#8797ef,#313760 50%,transparent) }
+.branded .soft h1 { font-size:8.2cqw }
+.branded .soft-title p, .branded .annotations { color:var(--ink) }
+.branded .annotations span::after { filter:brightness(1.9) }
+.branded .journal h1 { letter-spacing:-.022em }
+.branded .journal h1 em { white-space:nowrap }
+.branded .journal .story, .branded .lab .story { background:#202127; color:#dfdfd6 }
+.branded .journal .story .cta { background:none; color:var(--indigo) }
+
+.branded .studio .hero { background:radial-gradient(ellipse 48% 52% at 81% 52%,#303355,transparent) }
+.branded .spectrum i { background:linear-gradient(transparent,var(--indigo) 44% 56%,transparent) }
+.branded .studio h1, .branded .poster h1 { transform:none; word-spacing:normal }
+.branded .studio .meter { background:linear-gradient(90deg,#5672cd,var(--indigo) 69%,#474955 69%) }
+.branded .studio .story { background:#202127 }
+.branded .sheet .plan { --paper:#202127; --rim:#161618; --screen:#3451b2 }
+.branded .plan .story { background:#f6f6f7; color:#3451b2 }
+.branded .parts a:hover { background:var(--tint) }
+.branded .club :is(.tape,.big-key,.combo kbd:first-child,.shortcut-pad [aria-pressed=true]) { background:var(--indigo) }
+.branded .club .combo kbd:last-child { background:var(--tint) }
+.branded .club .key-art>svg:nth-child(2) { color:var(--accent) }
+.branded .club :is(.cta,.nav-cta) { border-color:var(--ink) }
+.branded .club .story, .branded .index .story { background:white }
+.branded .club h1 { font-size:9cqw }
+.branded .index h1 { font-size:18cqw; line-height:.84; margin-bottom:3.2cqw }
+.branded .choices :is(button[aria-pressed=true],button:first-of-type:not([aria-pressed]),button:hover), .branded .stats b { color:var(--accent) }
+
+.branded .orbit .hero { background:radial-gradient(ellipse at 50% 127%,#e2e6ff 0 17%,#a8b1ff 23%,#5672cd 31%,#2e3d79 42%,#202127 64%,#161618 80%) }
+.branded .orbit h1 em { background:none }
+.branded .orbit .actions .jump { background:#202127 }
+.branded .orbit-copy p { color:var(--ink) }
+.branded .lab .editor { border-color:var(--ink); box-shadow:.6cqw .6cqw var(--indigo),0 1.5cqw 3cqw #3451b222 }
+.branded .lab .canvas :is(button[aria-pressed=true],button:nth-child(5):not([aria-pressed])) { outline-color:var(--indigo) }
+.branded .lab .window-bar { background:white }
+.branded .lab :is(.canvas,.lab-caption svg) { background:var(--tint) }
+.branded .lab .story .cta { background:var(--indigo); color:#1b1b1f }
+.branded .poster h1 { font-size:10.35cqw }
+.branded .poster .panel { box-shadow:1.2cqw 3cqw 2.4cqw -1cqw #0009,2.4cqw 6cqw 5cqw #3451b24d }
+.branded .poster .sticker div, .branded .poster-foot { color:var(--paper) }
+.branded .poster .story { background:#202127 }
+.branded .classic .actions .jump { background:var(--paper); color:var(--ink) }
+.branded .classic .hero { background:linear-gradient(#a8b1ff,#e2e6f8) }
+.branded .classic .landscape::after { background:#5672cd }
+.branded .classic .taskbar button:first-child { background:var(--indigo) }
+.branded .classic :is(.top,.classic-window,.story,.titlebar strong,.titlebar i) { background:var(--paper) }
+
+@container (max-width:760px) {
+  .branded .soft h1 { font-size:15.2cqw }
+  .branded .studio h1 { width:100% }
+  .branded .club h1 { font-size:17cqw }
+  .branded .orbit .hero { background:radial-gradient(ellipse 100% 78% at 50% 114%,#e2e6ff 17%,#a8b1ff 23%,#5672cd 31%,#2e3d79 42%,#202127 64%,#161618 80%) }
+  .branded .poster h1 { font-size:19.4cqw }
+}

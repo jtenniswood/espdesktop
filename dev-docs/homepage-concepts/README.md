@@ -3,9 +3,10 @@
 Open [index.html](index.html) in a current browser from a local checkout. All assets come from this repository. The gallery is separate from the published documentation site.
 
 - Select a design and scroll through it. Use the left and right arrows to switch designs, or Esc to return to the gallery.
+- Switch on **EspDesktop style** in the gallery or the viewer to try each composition with Instrument Serif and the site’s light or dark palette. Copy the address to share that variation, for example [Pocket Money in EspDesktop style](index.html#poster/brand).
 - The phone button previews a 390-pixel layout. Stars save favourites in this browser when local storage is available.
 - Open `index.html#poster` for **09 · Pocket Money**. Try Pricing and See what you need.
-- In **03 · Live Console**, try switching scenes. In **08 · Layout Lab**, select a tile and change its colour or app. Both are local simulations. They do not connect to a display, OBS or your computer’s apps.
+- In any concept, use **Try the demo** to reach the app launcher after the feature story. In **08 · Layout Lab**, select a tile and change its colour or app. These previews run locally without opening apps or connecting to a device. Setup and sample FAQs follow the launcher.
 - Setup guides, downloads and the full editor open on espdesktop.com and require an internet connection.
 
 Product copy and indicative display prices come from [the homepage](../../docs/index.md). The illustrations are conceptual.

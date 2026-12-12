@@ -56,3 +56,14 @@ h1, h2, h3, p, figure { margin: 0 }
   #prev { margin-left:0 }
   .toolbar span { display:none }
 }
+
+.options, .brand-toggle { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.brand-toggle { font-weight:550; font-size:14px; gap:8px }
+.brand-toggle i { font:italic 23px/1 Instrument,Georgia,serif; letter-spacing:-.04em }
+.intro .brand-toggle { padding:9px 16px; border:1px solid #cacac9; border-radius:24px }
+.intro .brand-toggle:hover { border-color:#767676 }
+.brand-toggle[aria-pressed=true], .toolbar .brand-toggle[aria-pressed=true] { background:#3451b2; border-color:#3451b2; color:white }
+@media(max-width:420px) {
+  .toolbar button { padding-inline:6px }
+  #current b { display:block; font-size:11px }
+}

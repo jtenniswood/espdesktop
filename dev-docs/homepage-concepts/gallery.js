@@ -68,12 +68,33 @@ phone.onclick = ()=>{
   phone.innerHTML = narrow ? icon('monitor')+'<span>Desktop</span>' : icon('phone')+'<span>Phone</span>'
   window.scrollTo(0,0)
 }
+// Keep the style in the URL so a shared link opens the same design.
+const styleControls = document.querySelectorAll('.brand-toggle')
+function conceptHash(id) {
+  return '#' + id + (document.body.classList.contains('branded') ? '/brand' : '')
+}
+function setStyle(branded) {
+  document.body.classList.toggle('branded', branded)
+  styleControls.forEach(button => pressed(button, branded))
+  cards.forEach((card, i) => {
+    const hash = conceptHash(concepts[i].id)
+    card.querySelector('.snapshot > a').hash = hash
+    card.querySelector('.caption a').hash = hash
+  })
+}
+for (const control of styleControls) {
+  control.onclick = () => {
+    setStyle(!document.body.classList.contains('branded'))
+    history.replaceState(null, '', conceptHash(concepts[current]?.id || 'all'))
+  }
+}
+
 function step(by) {
   const choices = concepts.filter(c=>!filter || picks.size < 2 || picks.has(c.id))
   const i = choices.indexOf(concepts[current])
-  location.hash = choices[(Math.max(i,0)+by+choices.length)%choices.length].id
+  location.hash = conceptHash(choices[(Math.max(i,0)+by+choices.length)%choices.length].id)
 }
-$('#back').onclick = ()=>{location.hash = 'all'}
+$('#back').onclick = ()=>{location.hash = conceptHash('all')}
 $('#prev').onclick = ()=>step(-1)
 $('#next').onclick = ()=>step(1)
 window.addEventListener('keydown',event=>{
@@ -85,7 +106,9 @@ window.addEventListener('keydown',event=>{
 
 function route() {
   const previous = current
-  current = concepts.findIndex(c=>'#'+c.id === location.hash)
+  const [id, style] = location.hash.slice(1).split('/')
+  setStyle(style === 'brand')
+  current = concepts.findIndex(c=>c.id === id)
   if (previous < 0) savedY = scrollY
   overview.hidden = current >= 0
   reader.hidden = current < 0
@@ -112,20 +135,14 @@ route()
 function wirePage(id) {
   const find = s => stage.querySelector(s)
   const all = s => [...stage.querySelectorAll(s)]
-  const show = selector => find(selector).scrollIntoView({block:'start'})
-  let scene = 0
-  const toggles = new Set([3])
-  function mix(i) {
-    if (i < 3) scene = i
-    else if (i===6 || i===7) scene = (scene + (i===6 ? 2 : 1))%3
-    else if (toggles.has(i)) toggles.delete(i)
-    else toggles.add(i)
-    const keys = all('.tiles button')
-    keys.forEach((el,j)=>{ if (j!==6 && j!==7) pressed(el,scene===j || toggles.has(j)) })
-    keys[3].innerHTML = icon(toggles.has(3)?'mic':'mute')+'<span>Mic</span>'
-    find('.signal').textContent = (toggles.has(5)?'● REC  ':'')+(toggles.has(8)?'● LIVE':'') || '● STANDBY'
-    find('.readout').textContent = mixer[scene][1]+' / MIC '+(toggles.has(3)?'ON':'OFF')+(toggles.has(4)?' / MUSIC':'')
-    find('.meter').classList.toggle('silent',!toggles.has(3) && !toggles.has(4))
+  function show(selector) {
+    const section = find(selector)
+    section.scrollIntoView({block:'start'})
+    section.focus({preventScroll:true})
+  }
+  function launch(app) {
+    all('.launcher .tiles button').forEach(b => pressed(b, b.dataset.action === 'launch-'+app))
+    find('.feedback').innerHTML = `${appIcon(app)} Open ${app}`
   }
   function orbit(app) {
     all('.switcher button').forEach(b=>pressed(b,b.getAttribute('aria-label')===app))
@@ -134,7 +151,7 @@ function wirePage(id) {
   let selected = 4
   function select(i) {
     selected = i
-    all('.tiles button').forEach((b,j)=>pressed(b,j===i))
+    all('.canvas .tiles button').forEach((b,j)=>pressed(b,j===i))
   }
   function chooseKey(i) {
     all('.shortcut-pad button').forEach((b,j)=>pressed(b,j===i))
@@ -145,7 +162,6 @@ function wirePage(id) {
     all('.choices button').forEach((b,j)=>pressed(b,j===i))
     find('.choices p').textContent = layouts[i][2]
   }
-  if (id==='studio') mix(0)
   if (id==='orbit') orbit('Slack')
   if (id==='lab') select(4)
   if (id==='club') chooseKey(1)
@@ -155,7 +171,9 @@ function wirePage(id) {
     if (!target) return
     const action = target.dataset.action
     const [type,arg] = action.split('-')
-    if (action==='setup' || action==='story') show('.'+action)
+    if (['setup','story','launcher','questions'].includes(action)) {
+      show('.'+action)
+    }
     if (action==='welcome' || action==='top') {
       window.scrollTo(0,0)
       find('.classic-window')?.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],160)
@@ -170,16 +188,16 @@ function wirePage(id) {
     if (type==='orbit') { orbit(arg); show('.story') }
     if (type==='key') chooseKey(+arg)
     if (type==='view') chooseImage(+arg)
-    if (type==='mix') mix(+arg)
+    if (type==='launch') launch(arg)
     if (type==='select') select(+arg)
-    if (type==='paint') all('.tiles button')[selected].style.background = editorColours[+arg]
+    if (type==='paint') all('.canvas .tiles button')[selected].style.background = editorColours[+arg]
     if (type==='app') {
-      const b = all('.tiles button')[selected]
+      const b = all('.canvas .tiles button')[selected]
       b.innerHTML = appIcon(arg)
       b.setAttribute('aria-label',arg)
     }
     if (type==='reset') {
-      all('.tiles button').forEach((b,i)=>{
+      all('.canvas .tiles button').forEach((b,i)=>{
         b.style.background = ''
         b.innerHTML = appIcon(apps[i])
         b.setAttribute('aria-label',apps[i])
