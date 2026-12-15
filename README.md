@@ -35,7 +35,7 @@ You can organise controls into subpages, resize and rearrange cards, change icon
 5. **Approve access.** Choose the applications and folders the display may use. Follow the [permissions guide](https://espdesktop.com/mac-controls/security) to enable keyboard shortcuts and Lock Machine.
 6. **Build your control surface.** Add Companion cards and arrange them from the display's web page.
 
-Start with the [firmware installation steps](https://espdesktop.com/screens/4848s040#install), then follow the setup steps for your computer. On macOS, install the firmware and companion app from the same EspDesktop release.
+Start by [choosing your display](https://espdesktop.com/getting-started/choose-a-display), then follow the firmware and pairing steps for that model. On macOS, use the app and firmware from the same EspDesktop release.
 
 ## Designed to Stay Narrow
 
@@ -51,7 +51,7 @@ Pair on a trusted local network and remove a display from EspDesktop before repl
 
 ## What You Need
 
-- A 4-inch Guition ESP32-S3 4848S040 touchscreen
+- A [4-inch Guition ESP32-S3 4848S040](https://espdesktop.com/screens/4848s040) touchscreen with public firmware. The [7-inch Guition JC1060P470 V3](https://espdesktop.com/screens/jc1060p470-v3) has its own installation guide. The [10.1-inch Guition JC8012P4A1 V3](https://espdesktop.com/screens/jc8012p4a1-v3) uses manually installed firmware.
 - A USB-C data cable for the first firmware install
 - Chrome or Edge for browser-based flashing
 - A 2.4 GHz WiFi network shared by the display and computer
@@ -63,7 +63,7 @@ The 4848S040 panel is available from AliExpress ([US](https://s.click.aliexpress
 
 - [Install EspDesktop firmware](https://espdesktop.com/screens/4848s040#install)
 - [Download EspDesktop for your computer](https://espdesktop.com/download)
-- [Supported display](https://espdesktop.com/screens/4848s040)
+- [Choose your display](https://espdesktop.com/getting-started/choose-a-display)
 - [Touchscreen controls](https://espdesktop.com/#what-you-can-control)
 - [Code signing policy](https://espdesktop.com/reference/code-signing)
 - [Companion compatibility](https://espdesktop.com/reference/companion-compatibility)

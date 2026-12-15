@@ -74,7 +74,8 @@ async function checkBrowser() {
     const externalScripts = [];
     const manifests = [];
     const demoRequests = [];
-    page.on('pageerror', error => errors.push(error.message));
+    const s3Manifest = '/firmware/guition-esp32-s3-4848s040/manifest.json';
+    page.on('pageerror', error => errors.push(`${page.url()}: ${error.stack}`));
     await page.route('**/*', route => {
       const request = route.request();
       if (!request.url().startsWith(base)) {
@@ -96,9 +97,7 @@ async function checkBrowser() {
         throw new DOMException('Port selection canceled', 'NotFoundError');
       } } });
     });
-    // Public EspDesktop setup targets the supported S3, without a P4 picker.
-    const expected = '/firmware/guition-esp32-s3-4848s040/manifest.json';
-    async function assertSupportedInstaller() {
+    async function assertSupportedInstaller(expected) {
       await page.waitForFunction(() => !!customElements.get('esp-web-install-button'));
       const install = page.locator('esp-web-install-button');
       await install.waitFor();
@@ -110,6 +109,28 @@ async function checkBrowser() {
       await canceled.getByText('No port selected', { exact: true }).waitFor({ state: 'visible' });
       await canceled.getByText('Cancel', { exact: true }).click();
       await canceled.waitFor({ state: 'detached' });
+    }
+    async function assertSetupLayout() {
+      const steps = page.locator('.display-setup-step');
+      assert.equal(await steps.count(), 4);
+      assert.equal(await steps.locator('img').count(), 4);
+      for (const width of [320, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `Display setup must fit a ${width}px viewport`);
+      }
+      for (const step of await steps.all()) {
+        const copy = await step.locator('.display-setup-copy').boundingBox();
+        const photo = await step.locator('img').boundingBox();
+        assert(copy.x + copy.width <= photo.x, 'Desktop setup images must appear to the right of the instructions');
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const step of await steps.all()) {
+        const copy = await step.locator('.display-setup-copy').boundingBox();
+        const photo = await step.locator('img').boundingBox();
+        assert(copy.y + copy.height <= photo.y, 'Phone setup images must appear below the instructions');
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
     }
     const launcherApps = ['Finder', 'Safari', 'Calendar', 'Mail', 'Slack', 'Notes', 'Athena', 'ChatGPT', 'Claude'];
     async function checkLauncher(scope, touchscreen = false) {
@@ -143,6 +164,7 @@ async function checkBrowser() {
     const demoSection = page.locator('.homepage-editor');
     const demoPanel = demoSection.locator('.homepage-demo');
     const frame = page.frameLocator(demoSelector);
+    const chooser = '/getting-started/choose-a-display';
     for (const [width, height, colorScheme] of [
       [320, 640, 'light'],
       [390, 844, 'dark'],
@@ -360,7 +382,7 @@ async function checkBrowser() {
         `Docs must be visible in the navigation at ${width}px`);
       await docs.click();
       await page.waitForURL(docsUrl);
-      await page.getByRole('heading', { name: 'Getting started with EspDesktop', level: 1 })
+      await page.getByRole('heading', { name: '4-inch Guition 4848S040', level: 1 })
         .and(page.locator(`#${docsHeadingId}`)).waitFor();
     }
     await page.goto(home);
@@ -380,18 +402,50 @@ async function checkBrowser() {
     assert.equal(await page.locator('.VPSidebar').getByRole('link', { name: 'Windows setup', exact: true }).getAttribute('href'), '/windows');
     await page.goBack();
     await page.waitForURL(displayGuideUrl);
-    console.log('Homepage checks passed at desktop, tablet and phone widths.');
-    await assertSupportedInstaller();
+    await page.goto(`${base}${chooser}`);
+    const fourInch = page.getByRole('link', { name: 'Choose 4-inch', exact: true });
+    const sevenInch = page.getByRole('link', { name: 'Choose 7-inch', exact: true });
+    const tenInch = page.getByRole('link', { name: 'Choose 10.1-inch', exact: true });
+    assert.equal(await fourInch.getAttribute('href'), '/screens/4848s040');
+    assert.equal(await sevenInch.getAttribute('href'), '/screens/jc1060p470-v3');
+    assert.equal(await tenInch.getAttribute('href'), '/screens/jc8012p4a1-v3');
+    await page.setViewportSize({ width: 320, height: 640 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      'Display choices must fit a phone viewport');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await tenInch.click();
+    await page.waitForURL(`${home}screens/jc8012p4a1-v3`);
+    await page.getByRole('heading', { name: 'Install firmware over USB' }).waitFor();
+    await page.goBack();
+    await fourInch.click();
+    await page.waitForURL(`${home}screens/4848s040`);
+    console.log('Homepage and display chooser checks passed.');
+    await assertSupportedInstaller(s3Manifest);
     const wizard = page.locator('.display-setup-step a.docs-primary-action').getByText('View setup wizard', { exact: true });
     assert.equal(await wizard.getAttribute('href'), '/features/first-run');
     const setupPage = `${base}/screens/4848s040`;
+    const v3Page = `${base}/screens/jc1060p470-v3`;
     const gettingStarted = page.locator('.VPNavBarMenu .VPFlyout').filter({
       has: page.getByRole('button', { name: 'Getting started', exact: true }),
     });
     const gettingStartedButton = gettingStarted.getByRole('button', { name: 'Getting started', exact: true });
     await gettingStartedButton.hover();
-    await gettingStarted.getByRole('link', { name: 'Install', exact: true }).click();
+    await gettingStarted.getByRole('link', { name: 'Install 4-inch', exact: true }).click();
     await page.waitForURL(`${setupPage}#install`);
+    await gettingStartedButton.hover();
+    const requestedBeforeV3 = manifests.length;
+    await gettingStarted.getByRole('link', { name: 'Install 7-inch', exact: true }).click();
+    await page.waitForURL(`${v3Page}#install`);
+    const manualSetup = page.getByRole('link', { name: 'Install manually with ESPHome' });
+    await manualSetup.waitFor();
+    assert.equal(await page.locator('esp-web-install-button').count(), 0);
+    assert.equal(manifests.length, requestedBeforeV3, 'The manual guide must not request a web installer manifest');
+    await assertSetupLayout();
+    await manualSetup.click();
+    await page.waitForURL(`${v3Page}#esphome-manual-setup`);
+    await gettingStartedButton.hover();
+    await gettingStarted.getByRole('link', { name: 'Buy', exact: true }).click();
+    await page.waitForURL(`${base}${chooser}`);
     await gettingStartedButton.hover();
     await gettingStarted.getByRole('link', { name: 'Download', exact: true }).click();
     await page.waitForURL(`${base}/download`);
@@ -422,24 +476,7 @@ async function checkBrowser() {
     await buySection.getByRole('link', { name: 'AliExpress (Global)', exact: true }).waitFor();
     assert.equal(await buySection.getByRole('link', { name: 'Check Mac requirements' }).count(), 0);
     assert.equal(await page.locator('h2[id="_3-configure-your-cards"]').count(), 0);
-    for (const width of [320, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        `Display setup must fit a ${width}px viewport`);
-    }
-    const steps = page.locator('.display-setup-step');
-    assert.equal(await steps.count(), 4);
-    for (const step of await steps.all()) {
-      const copy = await step.locator('.display-setup-copy').boundingBox();
-      const photo = await step.locator('img').boundingBox();
-      assert(copy.x + copy.width <= photo.x, 'Desktop setup images must appear to the right of the instructions');
-    }
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const step of await steps.all()) {
-      const copy = await step.locator('.display-setup-copy').boundingBox();
-      const photo = await step.locator('img').boundingBox();
-      assert(copy.y + copy.height <= photo.y, 'Phone setup images must appear below the instructions');
-    }
+    await assertSetupLayout();
     const canonicalSetup = 'https://espdesktop.com/screens/4848s040';
     const canonicalMacSetup = 'https://espdesktop.com/macos';
     // Intercept canonical redirect targets without contacting production.
