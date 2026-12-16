@@ -481,6 +481,7 @@ class AsyncStreamResponse {
   std::atomic<int> fd_{};
   // Runs while sends make no progress; a running clock keeps its start time
   web_server_base::StallClock stall_;
+  std::optional<uint32_t> panel_configuration_generation_;
   uint32_t next_close_attempt_ms_{0};
   uint32_t last_lru_refresh_ms_{0};
   // Set on the main loop before queueing close work, cleared by the HTTPD-task callback when done.

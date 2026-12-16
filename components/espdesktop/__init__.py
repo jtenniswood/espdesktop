@@ -7,15 +7,21 @@ device-specific wiring.
 """
 from esphome import automation
 import esphome.codegen as cg
-from esphome.components.esp32 import VARIANT_ESP32P4, VARIANT_ESP32S3, get_esp32_variant
+from esphome.components.esp32 import (
+    VARIANT_ESP32P4,
+    VARIANT_ESP32S3,
+    add_idf_sdkconfig_option,
+    get_esp32_variant,
+)
 from esphome.components import switch, text
 import esphome.config_validation as cv
-from esphome.const import CONF_ID
+from esphome.const import CONF_ID, __version__
 from esphome.core import CORE, CoroPriority, coroutine_with_priority
 import os
 
 CODEOWNERS = ["@jtenniswood"]
 AUTO_LOAD = ["mdns", "json", "socket"]
+STATIC_CARD_BUTTONS = cv.Version.parse(__version__) >= cv.Version(2026, 12, 0)
 
 CONF_PANEL_CONFIG = "panel_config"
 CONF_DISPLAY_POWER = "display_power"
@@ -99,8 +105,25 @@ async def to_code(config):
         subpage_cards = slots - 1
         capacity = slots + slots * subpage_cards + slots * subpage_cards * subpage_cards
         cg.add_define("ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY", capacity)
-        for _ in range(capacity):
-            CORE.register_platform_component("button", None)
+        if STATIC_CARD_BUTTONS:
+            from esphome.core import app_lists
+
+            # Generated App lists require link-time addresses. Keep the button
+            # objects in PSRAM and populate them before ESPHome starts setup.
+            namespace = espdesktop_ns.namespace("home_assistant")
+            add_idf_sdkconfig_option("CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY", True)
+            cg.add(namespace.initialize_native_card_button_pool())
+            addresses = CORE.data.setdefault("static_pointer_addresses", {})
+            for index in range(capacity):
+                var = cg.MockObj(f"espdesktop_native_card_button_{index}", "->")
+                addresses[str(var.base)] = (
+                    "reinterpret_cast<esphome::button::Button *>("
+                    f"{namespace}::native_card_button_storage[{index}].bytes)"
+                )
+                app_lists.add_entity("button", var)
+        else:
+            for _ in range(capacity):
+                CORE.register_platform_component("button", None)
     if "lvgl" in CORE.config:
         from esphome.components.lvgl.defines import add_lv_use
 
@@ -110,7 +133,12 @@ async def to_code(config):
     # Run before safe_mode's early return and before any preference consumers.
     if CORE.config.get("preferences", {}).get("rtc_storage", False):
         raise cv.Invalid("EspDesktop reset requires flash preferences; remove preferences.rtc_storage")
-    cg.add_define("USE_OTA_STATE_LISTENER")
+    if STATIC_CARD_BUTTONS:
+        from esphome.components.ota import request_ota_state_listeners
+
+        request_ota_state_listeners()
+    else:
+        cg.add_define("USE_OTA_STATE_LISTENER")
     for operation in ("begin", "end", "abort"):
         cg.add_build_flag(f"-Wl,--wrap=esp_ota_{operation}")
     if "esp32_hosted" in CORE.config:
