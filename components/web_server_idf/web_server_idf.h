@@ -19,6 +19,7 @@ struct iovec;
 #include <list>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>

@@ -21,7 +21,7 @@ import os
 
 CODEOWNERS = ["@jtenniswood"]
 AUTO_LOAD = ["mdns", "json", "socket"]
-STATIC_CARD_BUTTONS = cv.Version.parse(__version__) >= cv.Version(2026, 12, 0)
+ESPHOME_VERSION = cv.Version.parse(__version__)
 
 CONF_PANEL_CONFIG = "panel_config"
 CONF_DISPLAY_POWER = "display_power"
@@ -105,7 +105,7 @@ async def to_code(config):
         subpage_cards = slots - 1
         capacity = slots + slots * subpage_cards + slots * subpage_cards * subpage_cards
         cg.add_define("ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY", capacity)
-        if STATIC_CARD_BUTTONS:
+        if ESPHOME_VERSION >= cv.Version(2026, 12, 0):
             from esphome.core import app_lists
 
             # Generated App lists require link-time addresses. Keep the button
@@ -133,7 +133,7 @@ async def to_code(config):
     # Run before safe_mode's early return and before any preference consumers.
     if CORE.config.get("preferences", {}).get("rtc_storage", False):
         raise cv.Invalid("EspDesktop reset requires flash preferences; remove preferences.rtc_storage")
-    if STATIC_CARD_BUTTONS:
+    if ESPHOME_VERSION >= cv.Version(2026, 12, 0):
         from esphome.components.ota import request_ota_state_listeners
 
         request_ota_state_listeners()

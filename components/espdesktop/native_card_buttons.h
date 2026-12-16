@@ -82,6 +82,12 @@ class NativeCardButton final : public esphome::button::Button {
                       id_.empty() ? (1U << esphome::ENTITY_FIELD_INTERNAL_SHIFT) : 0);
   }
 
+  void clear() {
+    id_.clear();
+    name_storage_.clear();
+    configure_entity_("Unassigned EspDesktop card", 0, 1U << esphome::ENTITY_FIELD_INTERNAL_SHIFT);
+  }
+
  protected:
   void press_action() override {
     if (native_api_actions_available() && !id_.empty()) press_card(id_);
@@ -107,7 +113,7 @@ inline NativeCardButton *native_card_button_at(size_t index) {
 inline void initialize_native_card_button_pool() {
   for (auto &storage : native_card_button_storage) {
     auto *button = new (storage.bytes) NativeCardButton();
-    button->configure({}, "Unassigned EspDesktop card", 0);
+    button->clear();
   }
 }
 #endif
@@ -172,7 +178,7 @@ class NativeCardButtons {
     for (const auto &entry : entries)
       native_card_button_at(index++)->configure(entry.id, entry.name, entry.key);
     for (; index < entries_.size(); ++index)
-      native_card_button_at(index)->configure({}, "Unassigned EspDesktop card", 0);
+      native_card_button_at(index)->clear();
 #else
     for (const auto &entry : entries) {
       if (index >= buttons_.size()) {
@@ -186,7 +192,7 @@ class NativeCardButtons {
       ++index;
     }
     for (; index < buttons_.size(); ++index)
-      buttons_[index]->configure({}, "Unassigned EspDesktop card", 0);
+      buttons_[index]->clear();
 #endif
     entries_ = std::move(entries);
   }
