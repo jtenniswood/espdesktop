@@ -1029,7 +1029,7 @@ void AsyncResponseStream::printf(const char *fmt, ...) {
 }
 
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
-// Stream transport from ESPHome 2026.12's web_server_idf.
+// Stream transport from ESPHome 2026.12's web_server_idf (GPLv3, see LICENSE).
 using web_server_base::advance_iovecs;
 using web_server_base::write_stream_head;
 

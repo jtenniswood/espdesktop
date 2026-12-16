@@ -421,7 +421,7 @@ class AsyncEventSource : public AsyncWebHandler {
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
 using web_server_base::HttpHeader;
 
-// Stream transport from ESPHome 2026.12's web_server_idf.
+// Stream transport from ESPHome 2026.12's web_server_idf (GPLv3, see LICENSE).
 /// A response that keeps its connection open and is written from the main loop, such as an event stream or
 /// an audio stream. Use it directly or derive from it. Call loop() and delete the object only through the type
 /// it was created as: subclasses hide loop() instead of overriding it, and the destructor is not virtual.
