@@ -14,6 +14,7 @@ def function(file, signature):
 
 
 code = r'''
+#include "app_shortcuts_generated.h"
 #include <algorithm>
 #include <cassert>
 #define ESP_LOGD(...) ((void)0)
@@ -160,6 +161,17 @@ int main() {
   app_active = true; invocations = 0;
   assert(navigation_handle_button_press(config, 1, &button));
   assert(invocations == 0 && (order == std::vector<int>{1, 2, 3}));
+  // A page with only global hotkeys opens without activating either app.
+  for (const auto *app : {"com.superduper.superwhisper", "com.barut.OmniWM"}) {
+    config.entity = app;
+    app_active = false;
+    for (auto mode : {Mode::CARD, Mode::FOCUS, Mode::MANUAL}) {
+      runtime.mode = mode; active = &home; order.clear(); invocations = 0;
+      assert(navigation_handle_button_press(config, 1, &button));
+      assert(active == &page && invocations == 0);
+      assert((order == std::vector<int>{1, 2, 3}));
+    }
+  }
   // Non-navigation cards retain their normal release actions.
   config.shortcuts = false; order.clear();
   assert(!navigation_handle_button_press(config, 1, &button) && order.empty());
@@ -181,6 +193,6 @@ with tempfile.TemporaryDirectory(prefix="espdesktop-navigation-press-") as temp:
     source = Path(temp) / "test.cpp"
     binary = Path(temp) / "test"
     source.write_text(code)
-    subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(binary)], check=True)
+    subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-I", str(HEADERS), str(source), "-o", str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
 print("Navigation changes page on touch-down, consumes the held touch and does not await the Mac.")
