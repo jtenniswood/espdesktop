@@ -4,14 +4,33 @@ from esphome.components.esp32 import (
 )
 import esphome.config_validation as cv
 from esphome.const import __version__
+from esphome.types import ConfigType
 
 CODEOWNERS = ["@dentra"]
-USE_LEGACY_WEB_OTA = cv.Version.parse(__version__) < cv.Version(2026, 11, 0)
+ESPHOME_VERSION = cv.Version.parse(__version__)
+USE_LEGACY_WEB_OTA = ESPHOME_VERSION < cv.Version(2026, 11, 0)
+HTTPD_CONTROL_UDP_SOCKETS = 2
+
+
+def require_plain_http(consumer: str) -> None:
+    """The EspDesktop listener already requires plain HTTP."""
+
+
+def consume_ssl_sockets(config: ConfigType) -> ConfigType:
+    raise cv.Invalid("The EspDesktop web server does not support HTTPS")
 
 CONFIG_SCHEMA = cv.All(
     cv.Schema({}),
     cv.only_on_esp32,
 )
+
+if ESPHOME_VERSION >= cv.Version(2026, 12, 0):
+    from esphome.components import socket
+
+    CONFIG_SCHEMA = cv.All(
+        CONFIG_SCHEMA,
+        socket.consume_sockets(HTTPD_CONTROL_UDP_SOCKETS, "web_server_idf", socket.SocketType.UDP),
+    )
 
 AUTO_LOAD = ["web_server"]
 
