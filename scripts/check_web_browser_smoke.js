@@ -3602,7 +3602,7 @@ async function assertCardTransferSmoke(page, posts, label) {
       } });
       document.execCommand = (command) => {
         if (command !== "copy" || mode === "blocked") return false;
-        const textarea = document.querySelector("textarea[readonly]");
+        const textarea = document.querySelector("body > textarea[readonly]");
         window.__copiedCode = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
         return true;
       };
@@ -3617,7 +3617,7 @@ async function assertCardTransferSmoke(page, posts, label) {
     await page.waitForFunction(() => !!document.querySelector(".sp-banner").textContent);
     assert.strictEqual(await page.locator(".sp-transfer-dialog").count(), 0,
       `${label}: Copy Code copies directly without a modal`);
-    assert.strictEqual(await page.locator("textarea[readonly]").count(), 0,
+    assert.strictEqual(await page.locator("body > textarea[readonly]").count(), 0,
       `${label}: copying cleans up its temporary field`);
     const copied = await page.evaluate(() => window.__copiedCode);
     if (mode === "blocked") {
