@@ -9537,8 +9537,9 @@ async function assertFirstRunSetup(browser, testCase) {
     assert.equal(await dialog.count(), 0, "completion survives page reload");
     await page.setViewportSize({ width: 900, height: 800 });
     await page.getByRole("tab", { name: "Layout", exact: true }).click();
-    await page.locator(".sp-main .sp-empty-cell").first().click();
-    await chooseCardType(page, "Applications");
+    // The setup limit can fill the display, so check the picker on a saved app card.
+    await page.locator(`.sp-main [data-slot="${safari.slot}"]`).click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
     const application = page.getByRole("combobox", { name: "Application", exact: true });
     const lateOption = application.getByRole("option", { name: lateApp.label, exact: true });
     await lateOption.waitFor({ state: "attached" });
