@@ -41,7 +41,7 @@ With updated display firmware, choose these presets under **Keyboard Shortcut �
 - **Superwhisper → Toggle Dictation** uses Option + Space. With the cursor in a text field, tap once to start dictation and again to insert the text. [Superwhisper keyboard settings](https://superwhisper.com/docs/get-started/essential-settings)
 - **OmniWM → Focus Next Monitor** uses Control + Command + Tab. **Switch to Workspace 1–9** uses Option + 1 through Option + 9. [OmniWM keyboard shortcuts](https://omniwm.app/guides/keyboard-shortcuts/)
 
-If you changed a hotkey in the app’s settings, enter your binding on a **Custom** shortcut card.
+If you changed a hotkey in the app’s settings, enter your binding on a **Custom** shortcut card on Home or an ordinary subpage.
 
 ### Google Meet on Mac
 
