@@ -58,7 +58,16 @@ bool ListEntitiesIterator::on_switch(switch_::Switch *obj) {
 #ifdef USE_BUTTON
 bool ListEntitiesIterator::on_button(button::Button *obj) {
 #ifdef USE_ESPDESKTOP_NATIVE_CARD_BUTTONS
-  if (espdesktop_is_unused_card_button(obj)) return true;
+  if (espdesktop_is_unused_card_button(obj)) {
+    // The event stream advances one entity per loop. Skip consecutive unused
+    // slots in this step so they cannot delay the display's other controls.
+    const auto buttons = App.get_buttons();
+    while (static_cast<size_t>(this->at_) + 1 < buttons.size() &&
+           espdesktop_is_unused_card_button(buttons[this->at_ + 1])) {
+      ++this->at_;
+    }
+    return true;
+  }
 #endif
   this->send_all_(obj, WebServer::button_all_json_generator);
   return true;
