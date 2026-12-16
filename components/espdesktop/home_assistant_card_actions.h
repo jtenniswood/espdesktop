@@ -128,6 +128,7 @@ inline std::string list_cards() {
 
 inline std::string shortcut_application(const SharedCard &card) {
   if (!companion_encoded_url(card.config.sensor).empty() ||
+      companion_global_shortcut(card.config.entity) ||
       !companion_shortcut_action_valid(card.config.entity)) return {};
   const auto preset = cfg_option_value(card.config.options, "app_shortcut_preset");
   if (auto app = companion_shortcut_preset_app(preset); !app.empty()) return app;

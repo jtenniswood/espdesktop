@@ -3623,6 +3623,72 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.barut.OmniWM",
+    "label": "OmniWM",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Focus Next Monitor",
+        "shortcut": "global.control+command+tab",
+        "icon": "Monitor"
+      },
+      {
+        "id": "1",
+        "label": "Switch to Workspace 1",
+        "shortcut": "global.option+1",
+        "icon": "View Grid"
+      },
+      {
+        "id": "2",
+        "label": "Switch to Workspace 2",
+        "shortcut": "global.option+2",
+        "icon": "View Grid"
+      },
+      {
+        "id": "3",
+        "label": "Switch to Workspace 3",
+        "shortcut": "global.option+3",
+        "icon": "View Grid"
+      },
+      {
+        "id": "4",
+        "label": "Switch to Workspace 4",
+        "shortcut": "global.option+4",
+        "icon": "View Grid"
+      },
+      {
+        "id": "5",
+        "label": "Switch to Workspace 5",
+        "shortcut": "global.option+5",
+        "icon": "View Grid"
+      },
+      {
+        "id": "6",
+        "label": "Switch to Workspace 6",
+        "shortcut": "global.option+6",
+        "icon": "View Grid"
+      },
+      {
+        "id": "7",
+        "label": "Switch to Workspace 7",
+        "shortcut": "global.option+7",
+        "icon": "View Grid"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "ai.opencode.desktop",
     "label": "OpenCode",
     "catalog": false,
@@ -4674,6 +4740,23 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Add to Queue",
         "shortcut": "scoped.right",
         "icon": "Plus"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "com.superduper.superwhisper",
+    "label": "Superwhisper",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Toggle Dictation",
+        "shortcut": "global.option+space",
+        "icon": "Microphone"
       }
     ]
   },

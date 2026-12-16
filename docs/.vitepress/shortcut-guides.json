@@ -569,6 +569,15 @@
     ],
     "tip": "Use Quick Switch when you know a note’s name, Search Vault when you know some of its text, and Toggle Reading to check how the current note looks."
   },
+  "omniwm": {
+    "appId": "com.barut.OmniWM",
+    "workflow": "switching monitors and workspaces from your current window",
+    "shortcuts": [
+      "Focus Next Monitor",
+      "Switch to Workspace 1"
+    ],
+    "tip": "Keep a window focused on your Mac. Tap Focus Next Monitor to move keyboard focus to the next monitor."
+  },
   "opencode": {
     "appId": "ai.opencode.desktop",
     "workflow": "opening coding sessions and reviewing changes in OpenCode",
@@ -738,6 +747,14 @@
       "Nudge Selection Left"
     ],
     "tip": "With a test scene open, select a webcam or overlay source before tapping a nudge shortcut. Open Settings is a simple first test when Streamlabs Desktop is open."
+  },
+  "superwhisper": {
+    "appId": "com.superduper.superwhisper",
+    "workflow": "dictating into the text field you are already using",
+    "shortcuts": [
+      "Toggle Dictation"
+    ],
+    "tip": "Place your cursor in a text field. Tap Toggle Dictation to start and tap again to insert the text."
   },
   "telegram": {
     "appId": "ru.keepcoder.Telegram",

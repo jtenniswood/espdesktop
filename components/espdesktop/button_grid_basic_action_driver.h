@@ -357,7 +357,8 @@ inline bool basic_action_driver_bind_subpage(
             navigation_begin_page_open(screen, started);
             navigation_show_companion_subpage(screen, /*from_card=*/true);
             refresh_visible_image_cards();
-            if (companion_app_subpage_manual()) return;
+            if (companion_app_subpage_manual() ||
+                companion_shortcut_catalog::has_only_global_shortcuts(card->entity)) return;
           }
         }
         char request_id[24];
@@ -408,8 +409,8 @@ inline bool basic_action_driver_handle_main_click(
         if (screen && lv_obj_is_valid(screen)) {
           navigation_begin_page_open(screen, started);
           navigation_show_companion_subpage(screen, /*from_card=*/true);
-          // The manual press opens the page of an already active app.
-          if (companion_app_subpage_manual()) break;
+          if (companion_app_subpage_manual() ||
+              companion_shortcut_catalog::has_only_global_shortcuts(config.entity)) break;
         }
       }
       const bool invoked = invoke_saved_companion_card(config, request_id, {}, button);

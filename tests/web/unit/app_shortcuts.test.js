@@ -385,3 +385,18 @@ test("saved expanded presets can still be edited and reordered without their cat
   assert.deepEqual(api.syncCompanionShortcutSubpage(appId, ["901"], page, 3).buttons, [saved]);
   assert.deepEqual(api.syncCompanionShortcutSubpage(appId, [], page, 3).buttons, []);
 });
+
+test("system-wide presets keep their route through Home and app subpage editing", () => {
+  const api = loadTypeScriptModule("src/webserver/application/companion_shortcut_folder.ts");
+  const editor = loadTypeScriptModule("src/webserver/cards/companion.ts");
+  const appId = "com.superduper.superwhisper";
+  assert(api.companionShortcutCatalogApps({ approvedApps: [{ id: appId, label: "Superwhisper" }] })
+    .some(app => app.appId === appId));
+  const [preset] = api.companionShortcutPresetCards(appId);
+  assert.equal(preset.entity, "shortcut.global.option+space");
+  assert.equal(editor.formatCompanionShortcutActionId(preset.entity), "⌥Space");
+  assert.equal(api.normalizeCompanionAppShortcutOptions(preset), preset.options);
+  assert.equal(api.createCompanionShortcutSubpage(appId).buttons[0].entity, preset.entity);
+  assert(!api.companionShortcutActionIdValid("shortcut.global.space"));
+  assert(!api.companionShortcutActionIdValid("shortcut.global.scoped.option+space"));
+});

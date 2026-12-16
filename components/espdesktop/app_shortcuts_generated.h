@@ -80,6 +80,7 @@ inline const char *app_label(const std::string &app) {
   if (app == "com.apple.iWork.Numbers") return "Numbers";
   if (app == "com.obsproject.obs-studio") return "OBS Studio";
   if (app == "md.obsidian") return "Obsidian";
+  if (app == "com.barut.OmniWM") return "OmniWM";
   if (app == "ai.opencode.desktop") return "OpenCode";
   if (app == "com.orcaslicer.OrcaSlicer") return "OrcaSlicer";
   if (app == "com.apple.iWork.Pages") return "Pages";
@@ -97,6 +98,7 @@ inline const char *app_label(const std::string &app) {
   if (app == "com.tinyspeck.slackmacgap") return "Slack";
   if (app == "com.spotify.client") return "Spotify";
   if (app == "com.streamlabs.slobs") return "Streamlabs Desktop";
+  if (app == "com.superduper.superwhisper") return "Superwhisper";
   if (app == "ru.keepcoder.Telegram") return "Telegram";
   if (app == "com.culturedcode.ThingsMac") return "Things 3";
   if (app == "com.todoist.mac.Todoist") return "Todoist";
@@ -172,6 +174,7 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "com.apple.iWork.Numbers") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6";
   if (app == "com.obsproject.obs-studio") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5";
   if (app == "md.obsidian") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
+  if (app == "com.barut.OmniWM") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
   if (app == "ai.opencode.desktop") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11";
   if (app == "com.orcaslicer.OrcaSlicer") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8";
   if (app == "com.apple.iWork.Pages") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8";
@@ -189,6 +192,7 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "com.tinyspeck.slackmacgap") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
   if (app == "com.spotify.client") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5";
   if (app == "com.streamlabs.slobs") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5";
+  if (app == "com.superduper.superwhisper") return id == "0";
   if (app == "ru.keepcoder.Telegram") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4";
   if (app == "com.culturedcode.ThingsMac") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7";
   if (app == "com.todoist.mac.Todoist") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6";
@@ -204,5 +208,8 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "so.yogurt.app") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11";
   if (app == "us.zoom.xos") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7";
   return false;
+}
+inline bool has_only_global_shortcuts(const std::string &app) {
+  return app == "com.barut.OmniWM" || app == "com.superduper.superwhisper";
 }
 }  // namespace companion_shortcut_catalog

@@ -804,6 +804,25 @@ int main() {
   });
   assert(invoke_companion_action_for_app("shortcut.control+w", "standalone", "", "new_window", "custom", 0));
   assert(guarded_invocations == 1 && sent_action == "shortcut.control+w" && shortcut_target.empty());
+  {
+    constexpr auto action = "shortcut.global.option+space";
+    constexpr auto app = "com.superduper.superwhisper";
+    assert(companion_shortcut_action_valid(action));
+    assert(!companion_shortcut_action_valid("shortcut.global.space"));
+    assert(!companion_shortcut_action_valid("shortcut.global.scoped.option+space"));
+    assert(companion_shortcut_label(action) == companion_shortcut_label("shortcut.option+space"));
+    assert(companion_app_scoped_shortcut(action).empty());
+    assert(companion_shortcut_catalog::has_only_global_shortcuts(app));
+    const int before = guarded_invocations;
+    assert(invoke_companion_action_for_app(action, "global-home", "", "new_window", "com.superduper.superwhisper:0", 0));
+    assert(guarded_invocations == before + 1 && sent_action == "shortcut.option+space" && shortcut_target.empty());
+    assert(invoke_companion_action_for_app(action, "global-subpage", app, "new_window", "", 0));
+    assert(guarded_invocations == before + 2 && sent_action == "shortcut.option+space" && shortcut_target.empty());
+    companion_runtime_service().set_windows_shortcuts(true);
+    assert(!invoke_companion_action_for_app(action, "global-windows", app, "new_window", "", 0));
+    assert(guarded_invocations == before + 2);
+    companion_runtime_service().set_windows_shortcuts(false);
+  }
   assert(companion_shortcut_action_valid("shortcut.scoped.command+k~command+s"));
   assert(companion_shortcut_action_valid("shortcut.scoped.shift+keypadenter"));
   assert(companion_shortcut_action_valid("shortcut.scoped.keypaddecimal"));

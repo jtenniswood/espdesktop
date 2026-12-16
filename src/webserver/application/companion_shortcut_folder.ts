@@ -119,6 +119,7 @@ export const CHATGPT_CLEAR_UNREADS_ACTION = "shortcut.shift+escape";
 const LAST_LEGACY_CHATGPT_PRESET_ID = 18;
 export const SLACK_BUNDLE_ID = "com.tinyspeck.slackmacgap";
 export const COMPANION_SHORTCUT_PREFIX = "shortcut.";
+export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
 const COMPANION_SHORTCUT_MODIFIERS = new Set(["command", "control", "option", "shift"]);
 const COMPANION_SHORTCUT_KEYS = new Set([
     "space", "enter", "tab", "escape", "delete", "forwarddelete",
@@ -415,9 +416,10 @@ export function companionShortcutActionIdValid(actionId: unknown): boolean {
                 shortcutKeyValid(key, true);
         });
     }
-    if (isSafariUnmodifiedShortcut(actionId) || isClaudeScopedShortcut(actionId)) return true;
-    if (isBooksExtendedShortcut(actionId) || actionId === CHATGPT_CLEAR_UNREADS_ACTION) return true;
-    const parts = actionId.slice(COMPANION_SHORTCUT_PREFIX.length).split("+");
+    const global = actionId.startsWith(GLOBAL_SHORTCUT_PREFIX);
+    if (!global && (isSafariUnmodifiedShortcut(actionId) || isClaudeScopedShortcut(actionId) ||
+        isBooksExtendedShortcut(actionId) || actionId === CHATGPT_CLEAR_UNREADS_ACTION)) return true;
+    const parts = actionId.slice((global ? GLOBAL_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX).length).split("+");
     if (parts.length < 2 || parts.length > 5) return false;
     const key = parts.pop() || "";
     const modifiers = parts;

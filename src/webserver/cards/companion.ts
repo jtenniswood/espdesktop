@@ -51,6 +51,7 @@ import {
     CHATGPT_CLEAR_UNREADS_ACTION,
     isBooksExtendedShortcut,
     isClaudeScopedShortcut,
+    GLOBAL_SHORTCUT_PREFIX,
     SCOPED_SHORTCUT_PREFIX,
     companionShortcutFolderAppLabel,
     companionShortcutFolderEditorAvailable,
@@ -192,8 +193,9 @@ function companionShortcutKeyLabel(key: string, windows: boolean): string {
 
 export function formatCompanionShortcutActionId(actionId: string, windows = false): string {
     if (!companionShortcutActionIdValid(actionId)) return "";
-    const scoped = actionId.startsWith(SCOPED_SHORTCUT_PREFIX);
-    const strokes = actionId.slice((scoped ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX).length).split("~");
+    const prefix = [SCOPED_SHORTCUT_PREFIX, GLOBAL_SHORTCUT_PREFIX, COMPANION_SHORTCUT_PREFIX]
+        .find(prefix => actionId.startsWith(prefix)) ?? COMPANION_SHORTCUT_PREFIX;
+    const strokes = actionId.slice(prefix.length).split("~");
     const symbols: Readonly<Record<string, string>> = {
         command: "⌘", control: "⌃", option: "⌥", shift: "⇧", function: "Fn ",
     };
@@ -1446,6 +1448,9 @@ export function registerCompanionCardTypes(
                 if (type === "catalog" || (String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX) &&
                     (!scopedCustomApp || String(card.entity).includes("~")))) {
                     card.entity = COMPANION_SHORTCUT_PREFIX;
+                } else if (String(card.entity).startsWith(GLOBAL_SHORTCUT_PREFIX)) {
+                    card.entity = (scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX) +
+                        String(card.entity).slice(GLOBAL_SHORTCUT_PREFIX.length);
                 } else if (scopedCustomApp && companionShortcutActionIdValid(card.entity) &&
                     !String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX)) {
                     card.entity = SCOPED_SHORTCUT_PREFIX + card.entity.slice(COMPANION_SHORTCUT_PREFIX.length);

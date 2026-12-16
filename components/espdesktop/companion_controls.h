@@ -488,6 +488,7 @@ inline bool companion_action_active(const std::string &action_id, bool visual_on
 }
 
 inline bool companion_app_subpage_opens_on_press(const std::string &action_id) {
+  if (companion_shortcut_catalog::has_only_global_shortcuts(action_id)) return companion_connected();
   const auto mode = companion_runtime_service().app_subpage_mode();
   return mode == CompanionAppSubpageMode::CARD ? companion_connected() : companion_action_active(action_id);
 }
@@ -538,6 +539,16 @@ inline std::vector<std::string> companion_shortcut_parts(const std::string &acti
   return parts;
 }
 
+inline constexpr char COMPANION_GLOBAL_SHORTCUT_PREFIX[] = "shortcut.global.";
+
+inline bool companion_global_shortcut(const std::string &action_id) {
+  return action_id.rfind(COMPANION_GLOBAL_SHORTCUT_PREFIX, 0) == 0;
+}
+
+inline std::string companion_global_shortcut_action(const std::string &action_id) {
+  return "shortcut." + action_id.substr(sizeof(COMPANION_GLOBAL_SHORTCUT_PREFIX) - 1);
+}
+
 inline bool companion_scoped_shortcut(const std::string &action_id) {
   return action_id.rfind("shortcut.scoped.", 0) == 0;
 }
@@ -579,6 +590,9 @@ inline bool companion_shortcut_stroke_valid(const std::vector<std::string> &part
 }
 
 inline bool companion_shortcut_action_valid(const std::string &action_id) {
+  if (companion_global_shortcut(action_id))
+    return action_id.size() <= 96 &&
+        companion_shortcut_stroke_valid(companion_shortcut_parts(companion_global_shortcut_action(action_id)), false);
   if (companion_scoped_shortcut(action_id)) {
     if (action_id.size() > 96) return false;
     size_t start = 16;
@@ -649,6 +663,8 @@ inline std::string companion_shortcut_stroke_label(const std::string &stroke) {
 
 inline std::string companion_shortcut_label(const std::string &action_id) {
   if (!companion_shortcut_action_valid(action_id)) return "";
+  if (companion_global_shortcut(action_id))
+    return companion_shortcut_stroke_label(companion_global_shortcut_action(action_id));
   if (!companion_scoped_shortcut(action_id)) return companion_shortcut_stroke_label(action_id);
   std::string label;
   size_t start = 16;
@@ -731,7 +747,8 @@ inline std::string companion_window_action_label(const std::string &action_id) {
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
-  if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
+  if (companion_shortcut_action_valid(action_id))
+    return snapshot.keyboard_actions_supported && !(companion_global_shortcut(action_id) && snapshot.windows_shortcuts);
   if (companion_window_action_valid(action_id)) {
     return std::find(snapshot.window_actions.begin(), snapshot.window_actions.end(), action_id) !=
            snapshot.window_actions.end();
@@ -1630,7 +1647,8 @@ inline bool invoke_companion_action(const std::string &action_id,
   if (companion_obs_status_card(action_id) ||
       !companion_action_available(action_id) || !companion_action_sender()) return false;
   if (companion_scoped_shortcut(action_id)) return false;
-  return companion_action_sender()(action_id, request_id, folder_open_behavior, {});
+  return companion_action_sender()(companion_global_shortcut(action_id) ? companion_global_shortcut_action(action_id) : action_id,
+                                   request_id, folder_open_behavior, {});
 }
 
 inline std::string companion_shortcut_preset_app(const std::string &preset) {
@@ -1643,7 +1661,7 @@ inline std::string companion_shortcut_preset_app(const std::string &preset) {
 // Route even legacy single-stroke shortcuts through the Companion's
 // app-scoped replay, which checks the frontmost process at delivery time.
 inline std::string companion_app_scoped_shortcut(const std::string &action_id) {
-  if (!companion_shortcut_action_valid(action_id)) return {};
+  if (companion_global_shortcut(action_id) || !companion_shortcut_action_valid(action_id)) return {};
   if (companion_scoped_shortcut(action_id)) return action_id;
   auto keys = action_id.substr(9);
   if (keys == "claude-escape") keys = "escape";
@@ -1687,6 +1705,8 @@ inline bool invoke_companion_action_for_app(const std::string &action_id,
                                             const std::string &folder_open_behavior,
                                             const std::string &preset,
                                             uint32_t now) {
+  if (companion_global_shortcut(action_id))
+    return invoke_companion_action(action_id, request_id, folder_open_behavior);
   auto app = companion_shortcut_preset_app(preset);
   if (app.empty() && companion_shortcut_action_valid(action_id)) app = subpage_application;
   if (app.empty()) return invoke_companion_action(action_id, request_id, folder_open_behavior);

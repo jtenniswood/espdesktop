@@ -102,7 +102,9 @@ def validate_app(data, icons):
         require(text(item['label'], 48), f'{ident}: label must contain 1–48 bytes of text')
         shortcut = item['shortcut']
         if index < len(regular):
-            valid = shortcut_valid(shortcut)
+            valid = shortcut_valid(shortcut) or (
+                isinstance(shortcut, str) and shortcut.startswith('global.') and
+                shortcut_valid(shortcut.removeprefix('global.')))
         elif index < len(regular) + len(extended) + len(safari):
             valid = isinstance(shortcut, str) and shortcut in extended_keys
         elif index < len(legacy):
@@ -151,7 +153,7 @@ def validate_manifest(directory, expected_paths):
     if not manifest_path.exists():
         return
     manifest = json.loads(manifest_path.read_text())
-    if not isinstance(manifest, dict) or set(manifest) != {'formatVersion', 'catalogueVersion', 'minimumCompanionVersion', 'entries'}:
+    if not isinstance(manifest, dict) or set(manifest) - {'panelEntries'} != {'formatVersion', 'catalogueVersion', 'minimumCompanionVersion', 'entries'}:
         raise ValueError(f'{manifest_path.name}: invalid catalogue manifest fields')
     if type(manifest['formatVersion']) is not int or manifest['formatVersion'] != 1:
         raise ValueError(f'{manifest_path.name}: formatVersion must be 1')
@@ -160,10 +162,11 @@ def validate_manifest(directory, expected_paths):
     if not isinstance(manifest['minimumCompanionVersion'], str) or not re.fullmatch(r'\d+(?:\.\d+){0,3}', manifest['minimumCompanionVersion']):
         raise ValueError(f'{manifest_path.name}: minimumCompanionVersion must be numeric dotted version')
     entries = manifest['entries']
-    if not isinstance(entries, list) or not entries or len(entries) > 512:
+    panel_entries = manifest.get('panelEntries', [])
+    if not isinstance(entries, list) or not entries or not isinstance(panel_entries, list) or len(entries + panel_entries) > 512:
         raise ValueError(f'{manifest_path.name}: entries must contain 1–512 templates')
     paths = []
-    for entry in entries:
+    for entry in entries + panel_entries:
         if (not isinstance(entry, dict) or set(entry) - {'offline'} != {'path'} or
                 not isinstance(entry['path'], str) or type(entry.get('offline', False)) is not bool):
             raise ValueError(f'{manifest_path.name}: each entry requires a path')
@@ -173,6 +176,10 @@ def validate_manifest(directory, expected_paths):
         paths.append(path)
     if len(set(paths)) != len(paths) or set(paths) != set(expected_paths):
         raise ValueError(f'{manifest_path.name}: entries must list each template file exactly once')
+    for path in paths[:len(entries)]:
+        data = json.loads((directory / path).read_text())
+        if any(item['shortcut'].startswith('global.') for item in data['shortcuts']):
+            raise ValueError(f'{path}: use panelEntries for templates with global hotkeys')
 
 
 def validate_windows_apps(root):
@@ -261,10 +268,11 @@ def outputs(root):
     # existing browser asset budget. Keep labels readable in the source JSON.
     more = {app['appId']: app.pop('moreShortcuts', []) for app in apps}
     manifest = root / 'product/v2/app_shortcuts/manifest.json'
-    paths = json.loads(manifest.read_text())['entries'] if manifest.exists() else []
+    index = json.loads(manifest.read_text()) if manifest.exists() else {'entries': []}
+    offline_paths = [entry for entry in index['entries'] if entry.get('offline')] + index.get('panelEntries', [])
     offline_ids = {
         json.loads((manifest.parent / entry['path']).read_text())['appId']
-        for entry in paths if entry.get('offline')
+        for entry in offline_paths
     }
     if len(offline_ids) > 96:
         raise ValueError('offline shortcut fallback supports at most 96 apps')
@@ -386,15 +394,27 @@ export interface AppShortcutApplication {
         if app['appId'] == 'com.apple.Safari.WebApp':
             match += ' || is_safari_web_app(app)'
         cpp.append(f'  if ({match}) return {ids};')
-    cpp += ['  return false;', '}', '}  // namespace companion_shortcut_catalog', '']
+    cpp += ['  return false;', '}', 'inline bool has_only_global_shortcuts(const std::string &app) {']
+    global_apps = [app['appId'] for app in apps
+                   if all(item['shortcut'].startswith('global.')
+                          for item in app['shortcuts'] + more[app['appId']])]
+    if global_apps:
+        cpp.append('  return ' + ' || '.join('app == ' + json.dumps(app) for app in global_apps) + ';')
+    else:
+        cpp.append('  (void) app;')
+        cpp.append('  return false;')
+    cpp += ['}', '}  // namespace companion_shortcut_catalog', '']
     generated = [
         (root / 'src/webserver/generated/app_shortcuts_offline.ts', browser_data(offline_apps, [], [], {}, starters_only=True)),
         (root / 'src/webserver/generated/app_shortcuts.ts', browser_data(browser_apps, key_table, icon_table, packed)),
                  (root / 'components/espdesktop/app_shortcuts_generated.h', '\n'.join(cpp))]
     resources = root / 'macos/EspDesktop/Sources/Companion/Resources/AppShortcuts'
     if manifest.exists():
-        generated.append((resources / 'manifest.json', manifest.read_text()))
+        bundled_manifest = {key: value for key, value in index.items() if key != 'panelEntries'}
+        generated.append((resources / 'manifest.json',
+                          json.dumps(bundled_manifest, indent=2) + '\n' if 'panelEntries' in index else manifest.read_text()))
+    panel_paths = {entry['path'] for entry in index.get('panelEntries', [])}
     generated.extend((resources / path.name, path.read_text())
                      for path in sorted((root / 'product/v2/app_shortcuts').glob('*.json'))
-                     if path.name != 'manifest.json')
+                     if path.name != 'manifest.json' and path.name not in panel_paths)
     return generated

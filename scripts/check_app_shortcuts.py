@@ -113,6 +113,17 @@ class AppShortcutTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'duplicate appId'):
                 load_apps(root)
 
+    def test_system_wide_presets_are_bundled_only_in_the_display_editor(self):
+        files = {path.name: content for path, content in outputs(ROOT)}
+        mac_manifest = json.loads(files['manifest.json'])
+        paths = {entry['path'] for entry in mac_manifest['entries']}
+        for app in ('superwhisper.json', 'omniwm.json'):
+            self.assertNotIn(app, paths)
+            self.assertNotIn(app, files)
+        for name in ('app_shortcuts.ts', 'app_shortcuts_offline.ts'):
+            self.assertIn('"global.option+space"', files[name])
+            self.assertIn('"global.control+command+tab"', files[name])
+
     def test_online_app_does_not_add_data_to_either_editor(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
