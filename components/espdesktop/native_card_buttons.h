@@ -156,7 +156,11 @@ class NativeCardButtons {
         const auto key = esphome::fnv1a_hash(card.id);
         if (!key || std::any_of(esphome::App.get_buttons().begin(), esphome::App.get_buttons().end(),
                                [&](const auto *button) {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+                                 return !is_card(button) && button->get_entity_key() == key;
+#else
                                  return !is_card(button) && button->get_object_id_hash() == key;
+#endif
                                })) continue;
         entries.push_back({card.id, native_card_name(card, *store, mac), key});
       }
