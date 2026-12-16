@@ -10,8 +10,13 @@ jobs:
   editor:
     name: Build offline editor
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
+    defaults:
+      run:
+        working-directory: espdesktop-firmware-editor
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          path: espdesktop-firmware-editor
 
       - uses: actions/setup-node@v7
         with:
@@ -29,5 +34,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: firmware-editor
-          path: docs/public/webserver/embedded/www.js
+          path: espdesktop-firmware-editor/docs/public/webserver/embedded/www.js
           if-no-files-found: error
