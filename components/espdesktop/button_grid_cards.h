@@ -580,12 +580,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
     obs_mute ? s.icon_lbl : nullptr, obs_mute ? icon : nullptr,
     obs_mute ? find_icon("Microphone Off") : nullptr);
   if (tokenized_card) companion_remember_rendered_obs(s.btn, obs_snapshot);
-  const auto readout = companion_iracing_readout(cfg_option_value(p.options, "app_shortcut_preset"));
-  if (readout != IracingReadout::NONE) {
-    lv_label_set_long_mode(s.text_lbl, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(s.text_lbl, lv_pct(100));
-  }
-  companion_track_iracing_readout(s.btn, readout, label);
+  companion_track_iracing_readout(s.btn, cfg_option_value(p.options, "app_shortcut_preset"), label);
   set_card_disabled_state(s.btn, !available);
   if (obs_status) {
     apply_button_colors(s.btn, false, 0, true, sensor_color);

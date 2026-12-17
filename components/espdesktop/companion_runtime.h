@@ -624,6 +624,18 @@ class CompanionRuntimeService {
     request_refresh_();
   }
 
+  void set_iracing_apps(std::vector<std::string> apps) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (iracing_apps_ == apps) return;
+    iracing_apps_ = std::move(apps);
+    iracing_refresh_requested_.store(true);
+  }
+
+  bool iracing_app(std::string_view id) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return std::find(iracing_apps_.begin(), iracing_apps_.end(), id) != iracing_apps_.end();
+  }
+
   std::optional<IracingPanelTelemetry> iracing_telemetry() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return iracing_;
@@ -689,6 +701,7 @@ class CompanionRuntimeService {
   bool connected_{false};
   CompanionSystemMetricsSnapshot system_metrics_;
   static constexpr uint32_t IRACING_STALE_MS = 2000;
+  std::vector<std::string> iracing_apps_;
   std::optional<IracingPanelTelemetry> iracing_;
   std::atomic<bool> iracing_refresh_requested_{false};
   uint32_t iracing_updated_at_{0};

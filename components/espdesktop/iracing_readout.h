@@ -10,10 +10,11 @@
 
 enum class IracingReadout : uint8_t { NONE, FUEL, LAP, PIT };
 
-inline IracingReadout companion_iracing_readout(std::string_view preset) {
-  const std::string_view app = IRACING_COMPANION_APP;
-  if (preset.substr(0, app.size()) != app) return IracingReadout::NONE;
-  preset.remove_prefix(app.size());
+inline IracingReadout companion_iracing_readout(std::string_view preset, const CompanionRuntimeService &runtime) {
+  const auto separator = preset.rfind(':');
+  if (separator == std::string_view::npos || !runtime.iracing_app(preset.substr(0, separator)))
+    return IracingReadout::NONE;
+  preset.remove_prefix(separator);
   if (preset == ":3") return IracingReadout::FUEL;
   if (preset == ":0") return IracingReadout::LAP;
   if (preset == ":4") return IracingReadout::PIT;

@@ -890,8 +890,9 @@ struct CompanionCardRef {
   lv_obj_t *obs_state_icon = nullptr;
   lv_obj_t *shortcut_detail = nullptr;
   uint32_t shortcut_binding = 0;
-  IracingReadout iracing_readout{IracingReadout::NONE};
+  std::string iracing_preset{};
   std::string iracing_label{};
+  bool iracing_visible{false};
 };
 
 struct CompanionSliderRef {
@@ -1210,8 +1211,10 @@ inline void companion_track_card(lv_obj_t *button, const std::string &action_id,
   });
   if (existing != refs.end()) {
     if (companion_metric_key_valid(action_id) && !existing->metric_key.empty()) return;
-    if (existing->action_id != action_id || existing->url_config != url_config)
+    if (existing->action_id != action_id || existing->url_config != url_config) {
       existing->resolved_default_label.clear();
+      existing->iracing_preset.clear();
+    }
     existing->action_id = action_id;
     existing->url_config = url_config;
     existing->dynamic_default_label = dynamic_default_label;
@@ -1439,24 +1442,35 @@ inline CompanionAction companion_rendered_obs_action(lv_obj_t *button) {
   return {};
 }
 
-inline void companion_apply_iracing_readout(const CompanionCardRef &ref,
+inline void companion_apply_iracing_readout(CompanionCardRef &ref,
     const std::optional<IracingPanelTelemetry> &telemetry) {
-  if (ref.iracing_readout == IracingReadout::NONE || !ref.text_label || !lv_obj_is_valid(ref.text_label)) return;
-  const auto current = companion_iracing_readout_text(ref.iracing_readout, telemetry);
+  if (ref.iracing_preset.empty() || !ref.text_label || !lv_obj_is_valid(ref.text_label)) return;
+  const auto readout = companion_iracing_readout(ref.iracing_preset, companion_runtime_service());
+  if (readout == IracingReadout::NONE) {
+    if (ref.iracing_visible) lv_label_set_display_text(ref.text_label, ref.iracing_label.c_str());
+    ref.iracing_visible = false;
+    return;
+  }
+  if (!ref.iracing_visible) {
+    lv_label_set_long_mode(ref.text_label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(ref.text_label, lv_pct(100));
+    ref.iracing_visible = true;
+  }
+  const auto current = companion_iracing_readout_text(readout, telemetry);
   const auto label = current.empty() ? ref.iracing_label : ref.iracing_label + "\n" + current;
   if (normalize_display_text(label) != lv_label_get_text(ref.text_label))
     lv_label_set_display_text(ref.text_label, label.c_str());
 }
 
-inline void companion_track_iracing_readout(lv_obj_t *button, IracingReadout readout, const std::string &label) {
+inline void companion_track_iracing_readout(lv_obj_t *button, const std::string &preset, const std::string &label) {
   auto &refs = companion_card_refs();
   const auto ref = std::find_if(refs.begin(), refs.end(), [button](const CompanionCardRef &item) {
     return item.button == button;
   });
   if (ref == refs.end()) return;
-  ref->iracing_readout = readout;
-  ref->iracing_label = readout == IracingReadout::NONE ? "" : label;
-  if (readout != IracingReadout::NONE)
+  ref->iracing_preset = preset;
+  ref->iracing_label = label;
+  if (!preset.empty())
     companion_apply_iracing_readout(*ref, companion_runtime_service().iracing_telemetry());
 }
 
@@ -1554,7 +1568,7 @@ inline void companion_refresh_cards_if_requested() {
   if (!full_refresh) {
     if (focus_refresh) companion_refresh_card_focus(companion_runtime_snapshot());
     if (race_refresh) {
-      for (const auto &ref : refs) {
+      for (auto &ref : refs) {
         if (ref.button && lv_obj_is_valid(ref.button)) companion_apply_iracing_readout(ref, race);
       }
     }
@@ -1630,7 +1644,7 @@ inline void companion_refresh_cards_if_requested() {
 inline void companion_track_card(void *, const std::string &, const std::string & = "",
                                  void * = nullptr, bool = false, bool = true, const std::string & = "",
                                  void * = nullptr, const char * = nullptr, const char * = nullptr) {}
-inline void companion_track_iracing_readout(void *, IracingReadout, const std::string &) {}
+inline void companion_track_iracing_readout(void *, const std::string &, const std::string &) {}
 inline void companion_track_metric_card(void *, void *, void *, const std::string &,
                                         const std::string &, int) {}
 inline void companion_setup_obs_detail(void *, const void *, void * = nullptr) {}

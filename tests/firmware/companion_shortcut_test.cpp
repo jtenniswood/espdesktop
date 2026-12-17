@@ -229,8 +229,10 @@ int main() {
     runtime.set_iracing_telemetry(frame, 10, 10);
     assert(runtime.consume_iracing_refresh_request());
     assert(!runtime.consume_refresh_request());
-    assert(companion_iracing_readout("com.iracing.simulator:3") == IracingReadout::FUEL);
-    assert(companion_iracing_readout("com.iracing.simulator:2") == IracingReadout::NONE);
+    runtime.set_iracing_apps({"windows.def456"});
+    assert(companion_iracing_readout("windows.def456:3", runtime) == IracingReadout::FUEL);
+    assert(companion_iracing_readout("windows.def456:2", runtime) == IracingReadout::NONE);
+    assert(companion_iracing_readout("windows.abc123:3", runtime) == IracingReadout::NONE);
     assert(companion_iracing_readout_text(IracingReadout::FUEL, runtime.iracing_telemetry()) == "0.0 L");
     assert(companion_iracing_readout_text(IracingReadout::LAP, runtime.iracing_telemetry()).find("-0.42") != std::string::npos);
     assert(!runtime.expire_iracing_telemetry(2009));

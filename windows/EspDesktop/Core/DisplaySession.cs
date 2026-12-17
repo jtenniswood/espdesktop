@@ -21,6 +21,7 @@ internal interface IDesktop
     int ObsCatalogueRevision => 0;
     bool ShortcutsEnabled { get; }
     IReadOnlyList<CatalogueItem> Catalogue();
+    IEnumerable<string> IracingTelemetryApps() => [];
     IEnumerable<CatalogueItem> ObsCatalogue(uint capability) => [];
     bool SupportsObs => false;
     IEnumerable<string> Definitions();
@@ -338,7 +339,10 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             if (capabilityVersion >= WindowActionsVersion && desktop.ShortcutsEnabled && WindowsWindowActions.Supported)
                 capabilities.AddRange(WindowsWindowActions.Identifiers);
             if (OperatingSystem.IsWindows() && capabilityVersion >= IracingTelemetryVersion)
+            {
                 capabilities.Add("iracing_telemetry");
+                capabilities.AddRange(desktop.IracingTelemetryApps().Take(4).Select(id => "iracing_telemetry_app:" + id));
+            }
             if (capabilityVersion >= OnDemandShortcutsVersion) capabilities.Add("shortcut_catalogue_on_demand");
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");

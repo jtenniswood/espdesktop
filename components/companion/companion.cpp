@@ -708,6 +708,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool windows_companion = false;
       std::vector<std::string> window_actions;
       bool iracing_telemetry_supported = false;
+      std::vector<std::string> iracing_apps;
+      constexpr std::string_view iracing_app_prefix = "iracing_telemetry_app:";
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -725,6 +727,9 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           windows_shortcuts = true;
         } else if (capability == "iracing_telemetry") {
           iracing_telemetry_supported = true;
+        } else if (capability.rfind(iracing_app_prefix, 0) == 0) {
+          auto app = capability.substr(iracing_app_prefix.size());
+          if (iracing_apps.size() < 4 && companion_shortcut_app_id_valid(app)) iracing_apps.push_back(std::move(app));
         } else if (capability == "url_card_focus") {
           focus_targets_supported = true;
         } else if (capability == "shortcut_catalogue_on_demand") {
@@ -754,7 +759,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
                             focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
-                            window_actions = std::move(window_actions)]() mutable {
+                            window_actions = std::move(window_actions), iracing_apps = std::move(iracing_apps)]() mutable {
         auto &runtime = companion_runtime_service();
         const bool was_windows = runtime.windows_shortcuts();
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
@@ -762,6 +767,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
         companion_set_window_actions(std::move(window_actions));
+        runtime.set_iracing_apps(std::move(iracing_apps));
         this->focus_targets_supported_.store(focus_targets_supported);
       });
       return true;
