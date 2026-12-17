@@ -39,7 +39,7 @@ On Mac, allow EspDesktop in **System Settings → Privacy & Security → Accessi
 | **Zoom** | Bring the Zoom Workplace desktop meeting to the front. Keep the meeting controls visible and use the English interface. Zoom may ask you to assign another host before leaving. |
 | **Google Meet** | Bring Chrome, Edge, or Safari (Mac) to the front with the active meeting tab selected. On Windows, move focus away from the browser address bar. |
 
-Tap the card to leave your call. The card leaves the meeting for you. Turn on **Confirmation Required** in card settings to see a confirmation prompt and choose **Cancel** or **End call** before the command is sent.
+Tap the card to leave your call. The card leaves the meeting for you. Open **Card Settings** and turn on **Confirmation Required** to see a confirmation prompt and choose **Cancel** or **End call** before the command is sent.
 
 <span id="windows-app-volume"></span>
 

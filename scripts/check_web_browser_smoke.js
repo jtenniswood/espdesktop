@@ -7958,9 +7958,9 @@ async function assertSubpageClockBar(browser, testCase) {
 async function assertEndCallCard(browser) {
   const testCase = CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
   const fixture = nativeConfigState(testCase.slug);
-  fixture.document.buttons = {};
-  fixture.document.subpages = {};
-  fixture.document.settings = { button_order: "", web_onboarding_complete: "1" };
+  fixture.document.buttons = { 1: ";Meetings;Folder;Auto;;;subpage" };
+  fixture.document.subpages = { 1: "~B" };
+  fixture.document.settings = { button_order: "1", web_onboarding_complete: "1" };
   const connectorsStatus = { onboarding_complete: true, mac_companion: {
     available: true, configured: true, paired: true, connected: true, platform: "windows",
   } };
@@ -7981,6 +7981,7 @@ async function assertEndCallCard(browser) {
     assert.deepEqual(await service.locator("option").allTextContents(), ["Microsoft Teams", "Zoom", "Google Meet"]);
     assert.equal(await confirmation.isChecked(), false);
     await service.selectOption("meet.call.leave");
+    await page.getByRole("button", { name: "Card Settings", exact: true }).click();
     await page.getByText("Confirmation Required", { exact: true }).click();
     assert.equal(await confirmation.isChecked(), true);
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -7992,10 +7993,22 @@ async function assertEndCallCard(browser) {
     await page.getByText("Edit Card", { exact: true }).click();
     assert.equal(await service.inputValue(), "meet.call.leave");
     assert.equal(await confirmation.isChecked(), true);
+    await page.locator(".sp-settings-close").click();
+    await page.locator('.sp-main [data-slot="1"]').click({ button: "right" });
+    await page.getByText("Edit Subpage", { exact: true }).click();
+    await page.locator(".sp-main .sp-empty-cell").first().click();
+    await chooseCardType(page, "End Call");
+    await service.selectOption("zoom.call.leave");
+    await page.getByRole("button", { name: "Card Settings", exact: true }).click();
+    await page.getByText("Confirmation Required", { exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await waitForNativeState(fixture, () => Object.values(fixture.document.subpages).some(value =>
+      typeof value === "string" && value.includes("zoom.call.leave") && value.includes("confirm_on")),
+    "End Call settings persist on a subpage");
   } finally {
     await context.close();
   }
-  console.log("End Call editor saves and reopens the selected meeting service and confirmation setting.");
+  console.log("End Call editor saves and reopens the selected meeting service and confirmation setting on Home and subpages.");
 }
 
 async function assertWindowManagementCard(browser) {

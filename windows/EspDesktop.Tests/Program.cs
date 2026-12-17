@@ -382,6 +382,8 @@ server.Map(SocketPath, async context =>
         var supported = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString()).ToArray();
         Check(supported.Contains("obs_output_controls") && supported.Contains("obs_brb"),
             "advertise Windows OBS output and Break capabilities");
+        Check(supported.Contains(ConferenceControls.Capability),
+            "publish End Call independently of keyboard and microphone controls");
         Check(!supported.Any(id => id?.StartsWith("window.", StringComparison.Ordinal) == true),
             "hide window actions when keyboard shortcuts are disabled");
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
@@ -441,6 +443,11 @@ server.Map(SocketPath, async context =>
         await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "windows.test"), ("requestId", "1"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "1" && Text(m, "status") == "activated");
         Interlocked.Increment(ref authorizedRequests);
+        foreach (var action in new[] { ConferenceControls.TeamsEnd, ConferenceControls.ZoomLeave, ConferenceControls.MeetLeave })
+        {
+            await Send(socket, "action.invoke", ("kind", "action"), ("actionId", action), ("requestId", action));
+            await FindMessage(socket, "action.result", m => Text(m, "requestId") == action && Text(m, "status") == "performed");
+        }
         await Send(socket, "value.set", ("controlId", "app.volume.com.example.Player"), ("value", 35), ("requestId", "app-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "app-volume" && Text(m, "status") == "not_allowed");
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 65), ("requestId", "volume"));
@@ -449,6 +456,8 @@ server.Map(SocketPath, async context =>
         desktop.Locked = true;
         await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "windows.test"), ("requestId", "2"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "2" && Text(m, "status") == "not_allowed");
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", ConferenceControls.TeamsEnd), ("requestId", "locked-call"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-call" && Text(m, "status") == "not_allowed");
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 20), ("requestId", "locked-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-volume" && Text(m, "status") == "not_allowed");
         Check(desktop.SpeakerLevel == 65, "locked audio command left the level unchanged");
@@ -516,7 +525,9 @@ if (native is not null)
 }
 #endif
 Check(!desktop.CoughActive, "ending the connection releases its cough hold");
-Check(desktop.Actions == 1 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
+Check(desktop.Actions == 4 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
+Check(desktop.ConferenceActions.SequenceEqual([ConferenceControls.TeamsEnd, ConferenceControls.ZoomLeave, ConferenceControls.MeetLeave]),
+    "forward exactly the three unlocked meeting commands to the desktop");
 Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio dispatch, lock enforcement and icon transfer tests.");
 await VerifyUpdateRequired();
 await VerifyAddressRecovery();
@@ -1525,7 +1536,18 @@ sealed class FakeDesktop : IDesktop
         : (null, true);
     public string[] Focused(IReadOnlyDictionary<string, Uri> urls) => [];
     public byte[] AppIcon(string appId, int side) => new byte[side * side * 3];
-    public Task<string> Invoke(JsonElement message, CancellationToken token) { Actions++; return Task.FromResult("activated"); }
+    public List<string> ConferenceActions { get; } = [];
+    public Task<string> Invoke(JsonElement message, CancellationToken token)
+    {
+        Actions++;
+        var id = message.TryGetProperty("actionId", out var action) ? action.GetString() : null;
+        if (id is ConferenceControls.TeamsEnd or ConferenceControls.ZoomLeave or ConferenceControls.MeetLeave)
+        {
+            ConferenceActions.Add(id);
+            return Task.FromResult("performed");
+        }
+        return Task.FromResult("activated");
+    }
     public bool SetValue(string id, int value)
     {
         switch (id)
