@@ -429,7 +429,7 @@ lvgl:
   touchscreens:
     - touchscreen_id: my_touchscreen
       id: s3_lvgl_touch_listener
-      long_press_time: 3s
+      long_press_time: 500ms
 
 script:
   - id: relay_1_push

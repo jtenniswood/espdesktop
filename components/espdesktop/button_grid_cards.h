@@ -38,6 +38,7 @@ struct CompanionAppIconImageData {
   bool rendered_online = false;
   bool rendered_centered = false;
   bool refresh_pending = false;
+  bool refit_pending = false;
 
   bool prepare_pixels(const std::string &id) {
     std::array<uint8_t, 32> hash{};
@@ -62,6 +63,7 @@ struct CompanionAppIconImageData {
   bool app_icon_mode = false;
   bool companion_online = false;
   bool custom_background = false;
+  bool explicit_active = false;
   bool image_loaded = false;
   bool card_palette_ready = false;
   bool palette_applied = false;
@@ -102,13 +104,14 @@ inline void companion_apply_app_icon_card_palette(
   // Default-colour cards are owned by the live theme. Reconnects and icon
   // refreshes must not restore fallback colours captured before a theme change.
   if (!button || !source.card_palette_ready) return;
-  if (!source.custom_background) return;
-  const bool use_accent = source.app_icon_mode && source.companion_online && source.image_loaded &&
-                          source.accent_palette.valid;
+  if (!source.custom_background && !source.explicit_active) return;
+  const bool use_accent = !source.explicit_active && source.app_icon_mode && source.companion_online &&
+                          source.image_loaded && source.accent_palette.valid;
   const uint32_t default_rgb = use_accent
       ? source.accent_palette.default_rgb : source.fallback_default_rgb;
-  const uint32_t active_rgb = use_accent
-      ? source.accent_palette.active_rgb : source.fallback_active_rgb;
+  const uint32_t active_rgb = source.explicit_active
+      ? source.fallback_active_rgb
+      : (use_accent ? source.accent_palette.active_rgb : source.fallback_active_rgb);
   apply_button_colors(button, true, active_rgb, true, default_rgb);
   sync_card_checked_text_color(button);
   source.palette_applied = true;
@@ -119,9 +122,10 @@ inline void companion_update_app_icon_card_palette(
     uint32_t fallback_default_rgb, uint32_t fallback_active_rgb,
     int correction_red_percent, int correction_green_percent,
     int correction_blue_percent, const std::string &custom_color,
-    bool companion_online) {
+    bool companion_online, bool explicit_active = false) {
   source.app_icon_mode = app_icon_mode;
   source.companion_online = companion_online;
+  source.explicit_active = explicit_active;
   source.fallback_default_rgb = fallback_default_rgb;
   source.fallback_active_rgb = fallback_active_rgb;
   source.color_correction_red_percent = correction_red_percent;
@@ -140,7 +144,7 @@ inline void companion_update_app_icon_card_palette(
       else { source.custom_background = false; source.custom_background_rgb = 0; break; }
     }
   }
-  if (app_icon_mode && source.image_loaded && companion_online && source.custom_background) {
+  if (!explicit_active && app_icon_mode && source.image_loaded && companion_online && source.custom_background) {
     source.accent_palette = espdesktop::cover_art::make_app_icon_custom_palette(
         source.custom_background_rgb, correction_red_percent,
         correction_green_percent, correction_blue_percent);
@@ -539,11 +543,11 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   const bool url_card = !companion_encoded_url(p.sensor).empty();
   const bool available = url_card
     ? companion_url_available(p.entity, p.sensor)
-    : (tokenized_card ? companion_action_available(obs_snapshot, p.entity) : companion_action_available(p.entity));
+    : companion_action_available(obs_snapshot, p.entity);
   const std::string label = dynamic_label
     ? companion_obs_control_label(p.entity, obs_alias,
-        companion_default_action_label(p.entity, p.sensor, tokenized_card ? &obs_snapshot : nullptr),
-        tokenized_card ? &obs_snapshot : nullptr)
+        companion_default_action_label(p.entity, p.sensor, &obs_snapshot),
+        &obs_snapshot)
     : p.label;
   if (p.type == "companion_mac_lock" && label == card_runtime_label(p.type)) {
     lv_label_set_display_text(s.text_lbl, espdesktop_i18n_key("lock_machine"));
@@ -561,7 +565,8 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
     lv_label_set_long_mode(s.text_lbl, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(s.text_lbl, lv_pct(100));
   }
-  const std::string shortcut_app_icon = apple_shortcut_workflow_icon(p)
+  const bool workflow_icon = apple_shortcut_workflow_icon(p);
+  const std::string shortcut_app_icon = workflow_icon
       ? APPLE_SHORTCUTS_APP_ID : companion_shortcut_app_icon_id(p);
   const char *icon = (p.icon.empty() || p.icon == "Auto")
     ? find_icon(companion_apple_shortcut_action(p.entity) ? "Flash" : obs_mute ? "Microphone" : p.entity == "obs.brb" ? "Coffee to Go" :
@@ -612,7 +617,7 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   } else {
     clear_push_button_transition(s.btn);
   }
-  companion_apply_card_focus(s.btn, p.entity, p.sensor);
+  companion_apply_card_focus(s.btn, p.entity, p.sensor, true, &obs_snapshot);
 }
 
 

@@ -159,13 +159,20 @@ inline bool numeric_selectable_driver_bind_subpage(
   }
   numeric_selectable_driver_bind_slider(slot, config, environment.display);
   if (!companion_mute_control_valid(config.entity)) return true;
-  struct MuteTarget { std::string control; std::string computer; };
-  auto *target = grid_delete_with_owner(slot.btn, new MuteTarget{config.entity, companion_card_computer(config)});
-  bind_immediate_button_action(slot.btn, [](lv_event_t *event) {
-    auto *value = static_cast<MuteTarget *>(lv_event_get_user_data(event));
+  struct MuteCardTarget {
+    std::string control;
+    std::string computer;
+  };
+  auto *entity = grid_delete_with_owner(slot.btn,
+    new MuteCardTarget{config.entity, companion_card_computer(config)});
+  // Toggle on release, like the main grid. Acting on touch-down consumed the
+  // pointer, so a page swipe that started on the card could not page and the
+  // card highlighted before its action ran.
+  lv_obj_add_event_cb(slot.btn, [](lv_event_t *event) {
+    auto *value = static_cast<MuteCardTarget *>(lv_event_get_user_data(event));
     if (value && !companion_computer_locked(value->computer))
       companion_toggle_mute(value->control, value->computer);
-  }, target);
+  }, LV_EVENT_SHORT_CLICKED, entity);
   return true;
 }
 inline bool numeric_selectable_driver_handle_main_click(

@@ -31,14 +31,20 @@ struct lv_event_t { void *data; };
 struct SliderCtx { lv_obj_t *fill = nullptr; };
 struct BtnSlot { lv_obj_t *btn, *sensor_container, *icon_lbl, *text_lbl; };
 struct CardPalette { uint32_t on_val = 0x64AD54; };
-struct DisplayProfile {};
+struct DisplayProfile { struct { const void *icon = nullptr; } fonts; };
 const void *display_small_text_font(const DisplayProfile &) { return nullptr; }
+const void *display_switch_confirmation_message_font(const DisplayProfile &) { return nullptr; }
+bool companion_computer_locked(const std::string &) { return false; }
 void companion_setup_mic_mute_detail(lv_obj_t *, const void *) {}
 struct ModalTarget {};
 constexpr int LV_EVENT_DELETE = 1;
+constexpr int LV_EVENT_SHORT_CLICKED = 4;
 void *lv_obj_get_user_data(lv_obj_t *obj) { return obj->data; }
 void *lv_event_get_user_data(lv_event_t *event) { return event->data; }
-void lv_obj_add_event_cb(lv_obj_t *, void(*)(lv_event_t *), int, void *) {}
+std::vector<std::function<void()>> callbacks;
+void lv_obj_add_event_cb(lv_obj_t *, void(*cb)(lv_event_t *), int code, void *p) {
+  if (code == LV_EVENT_SHORT_CLICKED) callbacks.push_back([=] { lv_event_t e{p}; cb(&e); });
+}
 void lv_label_set_display_text(lv_obj_t *obj, const char *text) { obj->text = text; }
 int layouts = 0, setups = 0, bindings = 0, local_bindings = 0;
 int mute_setups = 0, mute_bindings = 0;
@@ -76,7 +82,6 @@ std::vector<std::pair<std::string,int>> commands;
 bool companion_toggle_mute(const std::string &key, const std::string &) { commands.emplace_back(key,100); return true; }
 unsigned companion_next_request_number() { return 1; }
 bool invoke_companion_value(const std::string &key, int value, const char *, const std::string &) { commands.emplace_back(key,value); return true; }
-std::vector<std::function<void()>> callbacks;
 std::vector<std::function<void()>> allocations;
 template<class T> T *grid_delete_with_owner(lv_obj_t *, T *p) {
   allocations.push_back([p] { delete p; });

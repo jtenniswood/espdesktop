@@ -1,6 +1,7 @@
 #pragma once
 #include "button_grid_slider_geometry.h"
 #include "button_grid_slider_contrast.h"
+#include "button_grid_touch.h"
 #include "clock_bar.h"
 
 // Local Mac output and microphone volume widgets.

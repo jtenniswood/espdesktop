@@ -1,5 +1,7 @@
 #pragma once
 
+#include "button_grid_touch.h"
+
 // Mac Companion controls.
 // The same visual, binding, interaction, layout, and cleanup entry points serve
 // main-grid and subpage cards while preserving their established ownership.
@@ -238,7 +240,8 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
   auto *runtime = companion_runtime_for_command(computer_id);
   if (!runtime) return false;
   const auto shown = companion_rendered_obs_action(button);
-  if (shown.id.empty() || !companion_action_available(shown.id)) return false;
+  if (shown.id.empty() || !companion_action_available(runtime->snapshot(), shown.id))
+    return false;
   const auto mode = cfg_option_value(card.options, "obs_confirm");
   if (!companion_obs_needs_confirmation(card.entity, mode, shown.label, shown.obs_state))
     return invoke_companion_action(shown.id, request_id, "new_window", computer_id);
@@ -395,7 +398,7 @@ inline bool basic_action_driver_bind_subpage(
       if (companion_obs_momentary_action(config.entity))
         lv_obj_add_event_cb(slot.btn, action, LV_EVENT_PRESSED, click);
       else
-        bind_immediate_button_action(slot.btn, action, click);
+        bind_release_button_action(slot.btn, action, click);
       break;
     }
     default:

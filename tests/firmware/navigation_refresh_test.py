@@ -47,6 +47,7 @@ struct CompanionAppIconImageData {
   bool app_icon_mode = true, image_loaded = false, loaded_hash_valid = false;
   bool companion_online = true, rendered_online = true, refresh_pending = false;
   bool rendered_centered = false;
+  bool refit_pending = false;
   std::string application_id;
   std::array<uint8_t, 32> loaded_hash{};
   struct {} accent_palette;
@@ -131,6 +132,7 @@ auto &companion_runtime_service() { return companion_runtime; }
 inline bool companion_center_app_icon_vertically(const std::string &application_id);
 unsigned applies = 0, title_refreshes = 0;
 void companion_apply_app_icon_card_palette(CompanionAppIconImageData &, lv_obj_t *) {}
+void companion_layout_card_app_icon(CompanionAppIconImageData &, lv_obj_t *) {}
 void companion_apply_cached_app_icon(CompanionAppIconImageData &source, lv_obj_t *image) {
   ++applies;
   const bool cached = source.application_id.empty() ||
