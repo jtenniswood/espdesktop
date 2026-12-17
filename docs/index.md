@@ -1,7 +1,7 @@
 ---
 title: "EspDesktop: A touchscreen controller for Mac and Windows"
 titleTemplate: :title
-description: Launch apps, open websites and folders, and run keyboard shortcuts from a 4-inch touchscreen paired with the free EspDesktop app for macOS or Windows.
+description: Launch apps, open websites and folders, run keyboard shortcuts, and track AI usage from a 4-inch touchscreen paired with the free EspDesktop app for macOS or Windows.
 layout: home
 pageClass: marketing-home
 ---
@@ -123,6 +123,16 @@ Start a focus timer or run a saved workflow on your Mac.
 
 </article>
 
+<article>
+
+### Track AI usage
+
+See how much of your ChatGPT (Codex), Claude, OpenCode Go, Cursor, or Google Antigravity allowance is left and when it resets.
+
+[Set up Token Usage](/card-types/token-usage)
+
+</article>
+
 </div>
 
 </section>
@@ -135,7 +145,7 @@ Start a focus timer or run a saved workflow on your Mac.
 
 ## EspDesktop in action
 
-Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app icon on a subpage to go back.
+In this macOS example, tap ChatGPT or Claude to see a sample Token Usage card above the shortcuts. Try Safari, Slack, or Notes for more shortcuts, or tap Finder to see its folders. Tap the app icon on any subpage to go back home.
 
 <div class="homepage-editor-actions">
 
