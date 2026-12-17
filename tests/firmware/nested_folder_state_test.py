@@ -14,6 +14,7 @@ code = r'''
 namespace card_runtime { enum class CardDriverId { SUBPAGE, OTHER }; }
 struct Context { struct { card_runtime::CardDriverId driver; } runtime; };
 struct ParsedCfg { std::string entity, sensor, precision, unit, label, icon, icon_on, options; };
+std::string companion_card_computer(const ParsedCfg &) { return {}; }
 struct lv_obj_t {};
 struct BtnSlot { lv_obj_t *btn, *icon_lbl, *sensor_container, *text_lbl, *sensor_lbl, *unit_lbl; };
 struct NavigationDriverParentState {};
@@ -31,7 +32,7 @@ bool cfg_option_token_present(std::string, std::string) { return false; }
 struct Binding { lv_obj_t *owner, *label; std::string metric, unit; int precision; };
 std::vector<Binding> bindings;
 void companion_track_metric_card(lv_obj_t *owner, lv_obj_t *label, void *,
-    const std::string &metric, const std::string &unit, int precision, bool, bool) {
+    const std::string &metric, const std::string &unit, int precision, bool, bool, const std::string &) {
   bindings.push_back({owner, label, metric, unit, precision});
 }
 '''

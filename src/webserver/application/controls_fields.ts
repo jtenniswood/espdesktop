@@ -240,6 +240,7 @@ export function createControlsFieldsFeature(
             media: false,
             folder: false,
             window: false,
+            computer: false,
         };
         var movable: any = [];
         var firstDisclosure: any = null;

@@ -93,7 +93,7 @@ inline void numeric_selectable_driver_bind_slider(BtnSlot &slot, const ParsedCfg
     const char *muted_icon = find_icon(muted_icon_name);
     if (slot.icon_lbl) lv_label_set_display_text(slot.icon_lbl, unmuted_icon);
     companion_track_mute(slot.btn, config.entity, slot.icon_lbl, unmuted_icon, muted_icon,
-      microphone ? slot.text_lbl : nullptr);
+      microphone ? slot.text_lbl : nullptr, companion_card_computer(config));
     if (microphone) companion_setup_mic_mute_detail(slot.btn, display_small_text_font(display));
     return;
   }
@@ -121,14 +121,16 @@ inline void numeric_selectable_driver_bind_slider(BtnSlot &slot, const ParsedCfg
   }
   const bool obs_audio = companion_obs_level_control(config.entity) || companion_obs_meter_control(config.entity);
   companion_track_slider(slider, config.entity, slot.icon_lbl, has_icon_on, icon_off, icon_on,
-    obs_audio ? slot.text_lbl : nullptr, obs_audio ? config.label : std::string{});
+    obs_audio ? slot.text_lbl : nullptr, obs_audio ? config.label : std::string{},
+    companion_card_computer(config));
 }
 inline void numeric_selectable_bind_cough(BtnSlot &slot, const ParsedCfg &config, bool subpage) {
   const std::string control = config.type == "companion_cough" ? COMPANION_COUGH_ID : config.entity;
   if (slot.text_lbl && config.label == espdesktop_i18n_key_en("label_cough")) {
     lv_label_set_display_text(slot.text_lbl, espdesktop_i18n_key("label_cough"));
   }
-  bind_cough_button(slot.btn, slot.icon_lbl, slot.text_lbl, find_icon(config.icon.c_str()), find_icon("Microphone Off"), control, subpage);
+  bind_cough_button(slot.btn, slot.icon_lbl, slot.text_lbl, find_icon(config.icon.c_str()),
+    find_icon("Microphone Off"), control, subpage, companion_card_computer(config));
   if (config.type == "companion_obs_cough" && !companion_obs_cough_control(control))
     set_card_disabled_state(slot.btn, true);
 }
@@ -157,18 +159,19 @@ inline bool numeric_selectable_driver_bind_subpage(
   }
   numeric_selectable_driver_bind_slider(slot, config, environment.display);
   if (!companion_mute_control_valid(config.entity)) return true;
-  std::string *entity = grid_delete_with_owner(slot.btn, new std::string(config.entity));
+  struct MuteTarget { std::string control; std::string computer; };
+  auto *target = grid_delete_with_owner(slot.btn, new MuteTarget{config.entity, companion_card_computer(config)});
   bind_immediate_button_action(slot.btn, [](lv_event_t *event) {
-    auto *value = static_cast<std::string *>(lv_event_get_user_data(event));
-    if (value) companion_toggle_mute(*value);
-  }, entity);
+    auto *value = static_cast<MuteTarget *>(lv_event_get_user_data(event));
+    if (value) companion_toggle_mute(value->control, value->computer);
+  }, target);
   return true;
 }
 inline bool numeric_selectable_driver_handle_main_click(
     const Context &context, const ParsedCfg &config, lv_obj_t *) {
   if (!numeric_selectable_driver_matches(context, config)) return false;
   if (!numeric_selectable_cough_card(config) && companion_mute_control_valid(config.entity))
-    companion_toggle_mute(config.entity);
+    companion_toggle_mute(config.entity, companion_card_computer(config));
   return true;
 }
 inline ModalTarget numeric_selectable_driver_modal_target(const Context &, const ParsedCfg &, lv_obj_t *) { return {}; }

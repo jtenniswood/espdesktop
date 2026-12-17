@@ -115,8 +115,10 @@ internal sealed class SettingsWindow : Window
         this.smoke = smoke;
         this.discover = discover ?? Discovery.Find;
         this.requestPairingPrompt = requestPairingPrompt ?? DisplayPairingPrompt.Request;
-        this.pairDisplay = pairDisplay ?? DisplaySession.PairAsync;
         this.store = store ?? new LocalStore();
+        this.pairDisplay = pairDisplay ?? ((address, code, token, saved, expectedFingerprint) =>
+            DisplaySession.PairAsync(address, code, token, saved, expectedFingerprint,
+                Environment.MachineName + " (Windows)", this.store.ClientId()));
         desktop = new(this.store.Settings, obs);
         obs.CatalogueChanged += desktop.ObsChanged;
         obs.RestoreBreakSettings(this.store.Settings.ObsBreakChoices, this.store.Settings.ObsBreakNeedsReview);
@@ -588,8 +590,8 @@ internal sealed class SettingsWindow : Window
         if (busy || quitting) return;
         var title = display == null ? "Clear saved pairings?" : "Forget this display?";
         var message = display == null
-            ? "This removes all saved display pairings from this PC."
-            : "This removes the pairing from this PC. If the display is connected, it will be asked to show a fresh pairing code.";
+            ? "This removes all saved display pairings from this PC and, when the displays are reachable, from the displays too."
+            : "This removes the saved pairing from this PC and, when the display is reachable, from the display too. Cards set to this computer stop working.";
         if (MessageBox.Show(this, message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK ||
             quitting || busy) return;
         busy = true;
@@ -598,8 +600,9 @@ internal sealed class SettingsWindow : Window
         {
             if (display != null)
             {
-                if (display.Session is { } session) await session.ShowPairingBeforeDisconnecting();
+                var forgotten = display.Session is { } session && await session.ShowPairingBeforeDisconnecting();
                 await StopConnection(display);
+                if (!forgotten) await DisplaySession.ForgetAsync(display.Pairing, lifetime.Token);
                 store.ForgetPairing(display.Pairing.Fingerprint);
                 display.EditorWindow?.Close();
                 displays.Remove(display);
@@ -607,6 +610,7 @@ internal sealed class SettingsWindow : Window
             else
             {
                 await Task.WhenAll(displays.Select(StopConnection));
+                await Task.WhenAll(displays.Select(display => DisplaySession.ForgetAsync(display.Pairing, lifetime.Token)));
                 store.ForgetPairing();
                 foreach (var saved in displays) saved.EditorWindow?.Close();
                 displays.Clear();
