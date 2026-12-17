@@ -1,6 +1,7 @@
 import { companionPresetPageKind } from "../model/companion_preset_page";
 import { sameCardAction, setCardExposure } from "../model/home_assistant_cards";
 import { childPageKey, pageOwnerSlot, parentPageKey } from "../model/page_keys";
+import { companionSavedCardMode } from "../model/companion_card_codec";
 import { APPLE_SHORTCUTS_APP_ID, APPLE_SHORTCUTS_HIDDEN_OPTION, isAppleShortcutsCard, isAppleShortcutsPage, previewSubpageOwner } from "../model/companion_shortcut_page";
 import { state } from "../state/app_instance";
 import * as EspDesktopModel from "../model";
@@ -53,7 +54,7 @@ export interface CardPickerConnectorState {
 }
 
 const MAC_ONLY_CARD_TYPES = new Set([
-    "companion_apple_shortcut", "companion_apple_shortcuts",
+    "companion_apple_shortcut", "companion_apple_shortcuts", "companion_dictation",
 ]);
 
 export function createButtonSettingsFeature(
@@ -1132,7 +1133,7 @@ export function createButtonSettingsFeature(
         }
         const soundType = (buttonTypeRegistryValue(rawTypeDef, "pickerKey", "") || b.type) === "companion_output_volume";
         if (windowsCompanion && (MAC_ONLY_CARD_TYPES.has(b.type) || isAppleShortcutsCard(b) || isAppleShortcutsPage(b) ||
-            b.entity === APPLE_SHORTCUTS_APP_ID)) {
+            b.entity === APPLE_SHORTCUTS_APP_ID || (b.type === "companion" && companionSavedCardMode(b) === "dictation"))) {
             const macOnlyNotice = document.createElement("p");
             macOnlyNotice.className = "sp-setting-note";
             macOnlyNotice.textContent = "This card requires the macOS companion.";

@@ -2,7 +2,7 @@ import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_APPS, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, companionDictationApp, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
 import { configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -51,6 +51,7 @@ import {
     CHATGPT_CLEAR_UNREADS_ACTION,
     isBooksExtendedShortcut,
     isClaudeScopedShortcut,
+    GLOBAL_SHORTCUT_PREFIX,
     SCOPED_SHORTCUT_PREFIX,
     companionShortcutFolderAppLabel,
     companionShortcutFolderEditorAvailable,
@@ -192,8 +193,9 @@ function companionShortcutKeyLabel(key: string, windows: boolean): string {
 
 export function formatCompanionShortcutActionId(actionId: string, windows = false): string {
     if (!companionShortcutActionIdValid(actionId)) return "";
-    const scoped = actionId.startsWith(SCOPED_SHORTCUT_PREFIX);
-    const strokes = actionId.slice((scoped ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX).length).split("~");
+    const prefix = [SCOPED_SHORTCUT_PREFIX, GLOBAL_SHORTCUT_PREFIX, COMPANION_SHORTCUT_PREFIX]
+        .find(prefix => actionId.startsWith(prefix)) ?? COMPANION_SHORTCUT_PREFIX;
+    const strokes = actionId.slice(prefix.length).split("~");
     const symbols: Readonly<Record<string, string>> = {
         command: "⌘", control: "⌃", option: "⌥", shift: "⇧", function: "Fn ",
     };
@@ -412,6 +414,7 @@ function companionAppLaunchCard(card: any): boolean {
 export function companionEntityForMode(mode: string): string {
     if (mode === "url") return COMPANION_DEFAULT_BROWSER;
     if (mode === "shortcut") return COMPANION_SHORTCUT_PREFIX;
+    if (mode === "dictation") return GLOBAL_SHORTCUT_PREFIX;
     if (mode === "folder") return COMPANION_FOLDER_PREFIX;
     if (mode === "obs") return COMPANION_OBS_PREFIX;
     if (mode === "obs_mic") return "obs.mute.";
@@ -910,7 +913,8 @@ export function registerCompanionCardTypes(
         card.precision = "";
         card.options = normalizedCardColorOptions(card.options);
         card.icon_on = "Auto";
-        card.label = "";
+        card.label = mode === "dictation" ? "Dictation" : "";
+        if (mode === "dictation") card.options = setConfigOption(card.options, COMPANION_DICTATION_OPTION, true);
 
         const metric = mode === "stats" ? COMPANION_SYSTEM_METRICS[0] : undefined;
         if (metric) {
@@ -1128,6 +1132,63 @@ export function registerCompanionCardTypes(
             const currentEntity = typeof card.entity === "string" ? card.entity : "";
             card.entity = currentEntity;
             const initialMode = companionCardMode(card);
+            if (initialMode === "dictation" && panel) {
+                const app = companionDictationApp(card);
+                const { field, select } = helpers.selectField("Dictation app", helpers.idPrefix + "dictation-app", [
+                    ["", "Choose an app"],
+                    ...COMPANION_DICTATION_APPS.map(provider => [provider.id, provider.label]),
+                ], app?.id ?? "", (event: Event) => {
+                    const appId = (event.currentTarget as HTMLSelectElement).value;
+                    const preset = companionShortcutPresetCards(appId).find(preset => companionDictationApp(preset));
+                    const useAppIcon = configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION);
+                    const hold = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION);
+                    card.entity = preset?.entity ?? GLOBAL_SHORTCUT_PREFIX;
+                    card.options = preserveCardColorOptions(card.options,
+                        setConfigOption(preset?.options ?? "", COMPANION_DICTATION_OPTION, true));
+                    card.options = setConfigOption(card.options, COMPANION_DICTATION_HOLD_OPTION, hold);
+                    card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, !!preset && useAppIcon);
+                    helpers.saveField("entity", card.entity);
+                    helpers.saveField("options", card.options);
+                    renderButtonSettings();
+                    document.getElementById(select.id)?.focus({ preventScroll: true });
+                });
+                panel.appendChild(field);
+                helpers.markCardPrimaryField(field, "entity");
+                helpers.requireField(select, "Choose a dictation app before saving.", undefined,
+                    () => !!companionDictationApp(card));
+                const hold = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION);
+                const mode = helpers.selectField("Button behaviour", helpers.idPrefix + "dictation-behaviour",
+                    [["toggle", "Tap to toggle"], ["hold", "Hold to talk"]], hold ? "hold" : "toggle", (event: Event) => {
+                        const value = (event.currentTarget as HTMLSelectElement).value;
+                        card.options = setConfigOption(card.options, COMPANION_DICTATION_HOLD_OPTION, value === "hold");
+                        helpers.saveField("options", card.options);
+                        renderButtonSettings();
+                        document.getElementById(mode.select.id)?.focus({ preventScroll: true });
+                    });
+                panel.appendChild(mode.field);
+                helpers.markCardPrimaryField(mode.field, "type");
+                if (hold && app) {
+                    const note = document.createElement("p");
+                    note.className = "sp-setting-note";
+                    note.textContent = app.id === "so.yogurt.app"
+                        ? "In Yogurt Settings → Dictation, set the shortcut to Right Shift. Tap to toggle also works with this binding."
+                        : "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
+                    mode.field.appendChild(note);
+                }
+                helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictation" });
+                if (app) {
+                    renderShortcutIconSettings(panel, helpers, "App Icon", !!companionShortcutAppIconId(card), card.icon, enabled => {
+                        card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, enabled);
+                        helpers.saveField("options", card.options);
+                    }, icon => {
+                        card.icon = icon;
+                        helpers.saveField("icon", icon);
+                    });
+                } else {
+                    helpers.renderCardIconPicker(panel, card, helpers, COMPANION_CARD_METADATA.icon);
+                }
+                return;
+            }
             if (currentEntity.startsWith("obs.source.") && panel) {
                 helpers.renderCardTextField(panel, card, helpers, {
                     label: "Label", idSuffix: "label", field: "label", rerender: true,
@@ -1446,6 +1507,9 @@ export function registerCompanionCardTypes(
                 if (type === "catalog" || (String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX) &&
                     (!scopedCustomApp || String(card.entity).includes("~")))) {
                     card.entity = COMPANION_SHORTCUT_PREFIX;
+                } else if (String(card.entity).startsWith(GLOBAL_SHORTCUT_PREFIX)) {
+                    card.entity = (scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX) +
+                        String(card.entity).slice(GLOBAL_SHORTCUT_PREFIX.length);
                 } else if (scopedCustomApp && companionShortcutActionIdValid(card.entity) &&
                     !String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX)) {
                     card.entity = SCOPED_SHORTCUT_PREFIX + card.entity.slice(COMPANION_SHORTCUT_PREFIX.length);
@@ -2372,14 +2436,14 @@ export function registerCompanionCardTypes(
             let urlLabel = "";
             try { urlLabel = new URL(companionUrlValue(card.sensor || "")).hostname; } catch { /* incomplete URL */ }
             const preview = cardBadgePreview(card, helpers, {
-                label: card.label || (mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
+                label: card.label || (mode === "dictation" ? "Dictation" : mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
                     shortcutLabel || windowLabel || urlLabel || appLabel || card.entity ||
                     (mode === "folder" ? "File Folder" : "Application"),
                 iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
                 badge: COMPANION_CARD_METADATA.preview.badge,
             });
             const shortcutAppIcon = mode === "apple_shortcut" && appleShortcutUsesAppIcon(card)
-                ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" ? companionShortcutAppIconId(card) : "";
+                ? APPLE_SHORTCUTS_APP_ID : mode === "shortcut" || mode === "dictation" ? companionShortcutAppIconId(card) : "";
             if (shortcutAppIcon || companionAppIconEnabled(card)) {
                 preview.appIconId = shortcutAppIcon || card.entity;
                 if (shortcutAppIcon) preview.appIconSize = "small";
@@ -2612,6 +2676,7 @@ export function registerCompanionCardTypes(
     const companionPickerDefinitions: readonly [string, string, string][] = [
         ["companion_app", "Applications", "app"],
         ["companion_shortcut", "Keyboard Shortcut", "shortcut"],
+        ["companion_dictation", "Dictation", "dictation"],
         ["companion_url", "Website", "url"],
         ["companion_folder", "File Folder", "folder"],
         ["companion_obs", "Scene", "obs"],

@@ -1372,6 +1372,11 @@ inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p) {
   return separator == std::string::npos ? "" : preset.substr(0, separator);
 }
 
+inline bool companion_dictation_card(const ParsedCfg &p) {
+  return p.type == "companion" && cfg_option_token_present(p.options, "dictation_card") &&
+      (p.entity == "shortcut.global.option+space" || p.entity == "shortcut.global.command+shift+space");
+}
+
 inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (p.sensor.rfind("url.", 0) == 0) {
     return companion_url_opens_new_window(p) ? "url_open_behavior=new_window" : "";
@@ -1381,6 +1386,10 @@ inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (!preset.empty()) {
     if (!out.empty()) out += ",";
     out += "app_shortcut_preset=" + encode_compact_field(preset);
+    if (preset != "custom" && companion_dictation_card(p)) {
+      out += ",dictation_card";
+      if (cfg_option_token_present(p.options, "dictation_hold")) out += ",dictation_hold";
+    }
     if (preset != "custom" && cfg_option_token_present(p.options, "shortcut_app_icon"))
       out += ",shortcut_app_icon";
     return out;

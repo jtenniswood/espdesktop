@@ -318,6 +318,7 @@ final class CompanionConnection: NSObject {
     }
 
     private func tearDownConnection() {
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         if !shouldReconnect { discovery.stop() }
@@ -730,6 +731,7 @@ final class CompanionConnection: NSObject {
 
     private func handleConnectionFailure(for failedTask: URLSessionWebSocketTask, reason: String = "Connection closed") {
         guard task === failedTask else { return }
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         print("[EspDesktop] Companion connection lost: \(reason)")
@@ -939,6 +941,16 @@ final class CompanionConnection: NSObject {
             let requestIdentifier = payload.requestId
             let kind = payload.kind
             if kind == "action", let actionIdentifier = payload.actionId {
+                if actionIdentifier.hasPrefix(CompanionDictationHold.prefix) {
+                    let accepted = resources.handleDictationHold(
+                        actionIdentifier, request: requestIdentifier, from: ObjectIdentifier(self)
+                    )
+                    if actionIdentifier.hasSuffix(".start") {
+                        sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                  "status": accepted ? "performed" : "not_allowed"])
+                    }
+                    return true
+                }
                 if (actionIdentifier.hasPrefix("obs.") && !supportsOBSCards) ||
                     (actionIdentifier.hasPrefix("obs.output.") && !supportsOBSOutputs) ||
                     (actionIdentifier.hasPrefix("obs.brb.") && !supportsOBSBreak) ||
@@ -949,6 +961,13 @@ final class CompanionConnection: NSObject {
                 let requestingTask = task
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
+                    if actionIdentifier == CompanionDictationHold.yogurtToggle {
+                        let accepted = await self.resources.toggleYogurtDictation()
+                        guard self.task === requestingTask, self.sessionAuthenticated else { return }
+                        self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                       "status": accepted ? "performed" : "not_allowed"])
+                        return
+                    }
                     if actionIdentifier.hasPrefix(AppleShortcut.actionPrefix), !self.appleShortcutsSupported {
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier, "status": "not_allowed"])
                         return

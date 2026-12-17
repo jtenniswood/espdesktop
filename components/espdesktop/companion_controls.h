@@ -488,6 +488,7 @@ inline bool companion_action_active(const std::string &action_id, bool visual_on
 }
 
 inline bool companion_app_subpage_opens_on_press(const std::string &action_id) {
+  if (companion_shortcut_catalog::has_global_shortcuts(action_id)) return companion_connected();
   const auto mode = companion_runtime_service().app_subpage_mode();
   return mode == CompanionAppSubpageMode::CARD ? companion_connected() : companion_action_active(action_id);
 }
@@ -496,9 +497,25 @@ inline uint32_t companion_next_request_number() {
   return ++companion_runtime_service().request_number;
 }
 
+inline std::atomic<unsigned> &companion_dictation_toggles() {
+  static std::atomic<unsigned> active{0};
+  return active;
+}
+
+inline std::atomic<uint32_t> &companion_dictation_confirmed_hold() {
+  static std::atomic<uint32_t> active{0};
+  return active;
+}
+
+inline unsigned companion_dictation_bit(const std::string &action) {
+  return action == "shortcut.global.option+space" ? 1 : 2;
+}
+
 inline void companion_set_connected(bool connected) {
   companion_runtime_service().set_connected(connected);
   if (!connected) {
+    companion_dictation_toggles().store(0);
+    companion_dictation_confirmed_hold().store(0);
     companion_cancel_action_result();
     companion_subpage_return_requested().store(true);
   }
@@ -536,6 +553,16 @@ inline std::vector<std::string> companion_shortcut_parts(const std::string &acti
     start = end + 1;
   }
   return parts;
+}
+
+inline constexpr char COMPANION_GLOBAL_SHORTCUT_PREFIX[] = "shortcut.global.";
+
+inline bool companion_global_shortcut(const std::string &action_id) {
+  return action_id.rfind(COMPANION_GLOBAL_SHORTCUT_PREFIX, 0) == 0;
+}
+
+inline std::string companion_global_shortcut_action(const std::string &action_id) {
+  return "shortcut." + action_id.substr(sizeof(COMPANION_GLOBAL_SHORTCUT_PREFIX) - 1);
 }
 
 inline bool companion_scoped_shortcut(const std::string &action_id) {
@@ -579,6 +606,9 @@ inline bool companion_shortcut_stroke_valid(const std::vector<std::string> &part
 }
 
 inline bool companion_shortcut_action_valid(const std::string &action_id) {
+  if (companion_global_shortcut(action_id))
+    return action_id.size() <= 96 &&
+        companion_shortcut_stroke_valid(companion_shortcut_parts(companion_global_shortcut_action(action_id)), false);
   if (companion_scoped_shortcut(action_id)) {
     if (action_id.size() > 96) return false;
     size_t start = 16;
@@ -649,6 +679,8 @@ inline std::string companion_shortcut_stroke_label(const std::string &stroke) {
 
 inline std::string companion_shortcut_label(const std::string &action_id) {
   if (!companion_shortcut_action_valid(action_id)) return "";
+  if (companion_global_shortcut(action_id))
+    return companion_shortcut_stroke_label(companion_global_shortcut_action(action_id));
   if (!companion_scoped_shortcut(action_id)) return companion_shortcut_stroke_label(action_id);
   std::string label;
   size_t start = 16;
@@ -731,7 +763,8 @@ inline std::string companion_window_action_label(const std::string &action_id) {
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
-  if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
+  if (companion_shortcut_action_valid(action_id))
+    return snapshot.keyboard_actions_supported && !(companion_global_shortcut(action_id) && snapshot.windows_shortcuts);
   if (companion_window_action_valid(action_id)) {
     return std::find(snapshot.window_actions.begin(), snapshot.window_actions.end(), action_id) !=
            snapshot.window_actions.end();
@@ -889,6 +922,10 @@ struct CompanionCardRef {
   lv_obj_t *obs_state_icon = nullptr;
   lv_obj_t *shortcut_detail = nullptr;
   uint32_t shortcut_binding = 0;
+  bool dictation = false;
+  bool dictation_hold = false;
+  uint32_t dictation_touch = 0;
+  std::string dictation_label;
 };
 
 struct CompanionSliderRef {
@@ -1459,7 +1496,7 @@ inline void companion_track_metric_card(lv_obj_t *button, lv_obj_t *value_label,
 
 inline void companion_refresh_card_focus(const CompanionRuntimeSnapshot &snapshot) {
   for (auto &ref : companion_card_refs()) {
-    if (!ref.button || !lv_obj_is_valid(ref.button) || !ref.metric_key.empty()) continue;
+    if (!ref.button || !lv_obj_is_valid(ref.button) || !ref.metric_key.empty() || ref.dictation) continue;
     companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
   }
 }
@@ -1513,7 +1550,21 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
 
   if (lv_obj_has_state(ref.button, LV_STATE_DISABLED) == available)
     set_card_disabled_state(ref.button, !available);
-  companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
+  if (ref.dictation) {
+    const bool active = available && (ref.dictation_hold
+        ? ref.dictation_touch && ref.dictation_touch == companion_dictation_confirmed_hold().load()
+        : (companion_dictation_toggles().load() & companion_dictation_bit(ref.action_id)) != 0);
+    if (active) lv_obj_add_state(ref.button, LV_STATE_CHECKED);
+    else lv_obj_clear_state(ref.button, LV_STATE_CHECKED);
+    if (ref.text_label && lv_obj_is_valid(ref.text_label)) {
+      const char *label = active ? (ref.dictation_hold ? "Release to finish" : "Tap to stop") : ref.dictation_label.c_str();
+      if (normalize_display_text(label) != lv_label_get_text(ref.text_label))
+        lv_label_set_display_text(ref.text_label, label);
+    }
+    sync_card_checked_text_color(ref.button);
+  } else {
+    companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
+  }
   if (ref.obs_detail || companion_obs_momentary_action(ref.action_id))
     companion_update_obs_detail_contrast(ref, companion_obs_keep_content_bright(snapshot, ref.action_id));
   companion_render_obs_mute(ref, snapshot);
@@ -1630,7 +1681,8 @@ inline bool invoke_companion_action(const std::string &action_id,
   if (companion_obs_status_card(action_id) ||
       !companion_action_available(action_id) || !companion_action_sender()) return false;
   if (companion_scoped_shortcut(action_id)) return false;
-  return companion_action_sender()(action_id, request_id, folder_open_behavior, {});
+  return companion_action_sender()(companion_global_shortcut(action_id) ? companion_global_shortcut_action(action_id) : action_id,
+                                   request_id, folder_open_behavior, {});
 }
 
 inline std::string companion_shortcut_preset_app(const std::string &preset) {
@@ -1643,7 +1695,7 @@ inline std::string companion_shortcut_preset_app(const std::string &preset) {
 // Route even legacy single-stroke shortcuts through the Companion's
 // app-scoped replay, which checks the frontmost process at delivery time.
 inline std::string companion_app_scoped_shortcut(const std::string &action_id) {
-  if (!companion_shortcut_action_valid(action_id)) return {};
+  if (companion_global_shortcut(action_id) || !companion_shortcut_action_valid(action_id)) return {};
   if (companion_scoped_shortcut(action_id)) return action_id;
   auto keys = action_id.substr(9);
   if (keys == "claude-escape") keys = "escape";
@@ -1687,6 +1739,8 @@ inline bool invoke_companion_action_for_app(const std::string &action_id,
                                             const std::string &folder_open_behavior,
                                             const std::string &preset,
                                             uint32_t now) {
+  if (companion_global_shortcut(action_id))
+    return invoke_companion_action(action_id, request_id, folder_open_behavior);
   auto app = companion_shortcut_preset_app(preset);
   if (app.empty() && companion_shortcut_action_valid(action_id)) app = subpage_application;
   if (app.empty()) return invoke_companion_action(action_id, request_id, folder_open_behavior);

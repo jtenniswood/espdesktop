@@ -82,7 +82,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
     configOptionEnabled,
@@ -102,7 +102,7 @@ export const COMPANION_APP_SHORTCUTS_TABS_OPTION = "app_shortcuts_tabs";
 export const COMPANION_URL_OPEN_BEHAVIOR = "url_open_behavior";
 export const FINDER_OPEN_BEHAVIOR_OPTION = "finder_open_behavior";
 export const FINDER_OPEN_OVERRIDE_OPTION = "finder_open_override";
-export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
+export { COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX } from "../model/companion_card_codec";
 export const COMPANION_SHORTCUT_APP_ICON_OPTION = "shortcut_app_icon";
 const COMPANION_SHORTCUT_CUSTOM_PRESET = "custom";
 export const SAFARI_BUNDLE_ID = "com.apple.Safari";
@@ -185,7 +185,11 @@ export function normalizeCompanionAppShortcutOptions(card: any): string {
     }
     const presetIdentity = companionShortcutPresetIdentity(card, true);
     if (presetIdentity && companionShortcutActionIdValid(card.entity)) {
-        const options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
+        let options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
+        const dictation = companionSavedCardMode(card) === "dictation";
+        options = setConfigOption(options, COMPANION_DICTATION_OPTION, dictation);
+        options = setConfigOption(options, COMPANION_DICTATION_HOLD_OPTION,
+            dictation && configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION));
         return finish(setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
             configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION)));
     }
@@ -232,6 +236,9 @@ export function normalizeCompanionCardOptions(card: any): string {
         return preserveCardColorOptions(card.options, setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR,
             behavior === "new_window" ? behavior : ""));
     }
+    if (mode === "dictation" && card.entity === GLOBAL_SHORTCUT_PREFIX)
+        return preserveCardColorOptions(card.options, setConfigOption(COMPANION_DICTATION_OPTION,
+            COMPANION_DICTATION_HOLD_OPTION, configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION)));
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);
     const obsToggle = obsConfirmableToggle(card.entity);
@@ -415,9 +422,10 @@ export function companionShortcutActionIdValid(actionId: unknown): boolean {
                 shortcutKeyValid(key, true);
         });
     }
-    if (isSafariUnmodifiedShortcut(actionId) || isClaudeScopedShortcut(actionId)) return true;
-    if (isBooksExtendedShortcut(actionId) || actionId === CHATGPT_CLEAR_UNREADS_ACTION) return true;
-    const parts = actionId.slice(COMPANION_SHORTCUT_PREFIX.length).split("+");
+    const global = actionId.startsWith(GLOBAL_SHORTCUT_PREFIX);
+    if (!global && (isSafariUnmodifiedShortcut(actionId) || isClaudeScopedShortcut(actionId) ||
+        isBooksExtendedShortcut(actionId) || actionId === CHATGPT_CLEAR_UNREADS_ACTION)) return true;
+    const parts = actionId.slice((global ? GLOBAL_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX).length).split("+");
     if (parts.length < 2 || parts.length > 5) return false;
     const key = parts.pop() || "";
     const modifiers = parts;
@@ -457,7 +465,9 @@ function companionShortcutChoices(bundleIdentifier: string) {
     }
     merge(app);
     for (const item of app.shortcuts) more.delete(item.id);
-    return [...app.shortcuts, ...more.values()];
+    // Companion versions that supply the app-specific presets omit panel hotkeys.
+    const panelShortcuts = BUNDLED_SHORTCUT_APPS.find(item => item.appId === bundleIdentifier)?.panelShortcuts ?? [];
+    return [...app.shortcuts, ...more.values(), ...panelShortcuts];
 }
 
 function companionShortcutPresetIdentity(card: any, preserveUnavailablePreset = false): string {
