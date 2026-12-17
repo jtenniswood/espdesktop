@@ -6,6 +6,8 @@
 // Contract coverage markers: type == "", "alarm_action",
 // "companion", "fan_switch", "light_switch", "push".
 
+#include "button_grid_dictation.h"
+
 namespace espdesktop::cards {
 
 struct ObsConfirmationFonts {
@@ -105,7 +107,8 @@ inline bool basic_action_driver_refresh_layout(
 }
 
 inline bool basic_action_driver_cleanup(
-    BtnSlot &, const ParsedCfg &config, const Context &context) {
+    BtnSlot &slot, const ParsedCfg &config, const Context &context) {
+  unbind_dictation_button(slot.btn);
   // Main-grid allocations are released by grid_phase2; subpage allocations
   // are tied to their LVGL owner. Local registries reset before each rebuild.
   return basic_action_driver_matches(context, config);
@@ -134,10 +137,7 @@ inline bool basic_action_driver_bind_main(
     ToggleDriverState) {
   using Driver = card_runtime::CardDriverId;
   if (!basic_action_driver_matches(context, config)) return false;
-  switch (context.runtime.driver) {
-    default:
-      break;
-  }
+  if (companion_dictation_card(config)) bind_dictation_button(slot.btn);
   return true;
 }
 
@@ -316,6 +316,7 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
 inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string &request_id,
                                          const std::string &subpage_application = {},
                                          lv_obj_t *button = nullptr) {
+  if (companion_dictation_card(card) && cfg_option_token_present(card.options, "dictation_hold")) return false;
   if (companion_obs_confirmation_supported(card.entity))
     return invoke_confirmable_obs_action(card, button, request_id);
   if (companion_obs_tokenized_card(card.entity))
@@ -336,6 +337,10 @@ inline bool basic_action_driver_bind_subpage(
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     case Driver::COMPANION: {
+      if (companion_dictation_card(config)) {
+        bind_dictation_button(slot.btn);
+        break;
+      }
       if (companion_metric_key_valid(config.entity) || companion_obs_status_card(config.entity)) break;
       std::string subpage_application;
       if (config.type == "companion" && environment.parent_config &&

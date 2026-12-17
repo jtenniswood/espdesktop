@@ -7,6 +7,7 @@ import { configOptionEnabled, configOptionValue } from "./config_primitives";
 export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
 export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
 export const COMPANION_DICTATION_OPTION = "dictation_card";
+export const COMPANION_DICTATION_HOLD_OPTION = "dictation_hold";
 
 export const COMPANION_DICTATION_APPS = [
   { id: "com.superduper.superwhisper", label: "Superwhisper", preset: "com.superduper.superwhisper:0" },

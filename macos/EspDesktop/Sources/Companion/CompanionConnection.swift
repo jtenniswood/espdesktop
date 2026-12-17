@@ -82,6 +82,7 @@ final class CompanionConnection: NSObject {
     private var supportsSessionLock = false
     private var supportsPairingReset = false
     private var supportsCoughButton = false
+    private let dictationHold = CompanionDictationHold()
     private var supportsInputDevices = false
     private var pairingResetCompletion: CheckedContinuation<Void, Never>?
     private var pairingResetTimeout: Task<Void, Never>?
@@ -318,6 +319,7 @@ final class CompanionConnection: NSObject {
     }
 
     private func tearDownConnection() {
+        dictationHold.release()
         releaseCoughButton()
         finishPairingResetRequest()
         if !shouldReconnect { discovery.stop() }
@@ -730,6 +732,7 @@ final class CompanionConnection: NSObject {
 
     private func handleConnectionFailure(for failedTask: URLSessionWebSocketTask, reason: String = "Connection closed") {
         guard task === failedTask else { return }
+        dictationHold.release()
         releaseCoughButton()
         finishPairingResetRequest()
         print("[EspDesktop] Companion connection lost: \(reason)")
@@ -939,6 +942,14 @@ final class CompanionConnection: NSObject {
             let requestIdentifier = payload.requestId
             let kind = payload.kind
             if kind == "action", let actionIdentifier = payload.actionId {
+                if actionIdentifier.hasPrefix(CompanionDictationHold.prefix) {
+                    let accepted = dictationHold.handle(actionIdentifier, request: requestIdentifier)
+                    if actionIdentifier.hasSuffix(".start") {
+                        sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                  "status": accepted ? "performed" : "not_allowed"])
+                    }
+                    return true
+                }
                 if (actionIdentifier.hasPrefix("obs.") && !supportsOBSCards) ||
                     (actionIdentifier.hasPrefix("obs.output.") && !supportsOBSOutputs) ||
                     (actionIdentifier.hasPrefix("obs.brb.") && !supportsOBSBreak) ||

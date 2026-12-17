@@ -36,7 +36,10 @@ On Windows, saved custom shortcuts map Command and Control to **Ctrl**, and Opti
 
 ### Global hotkeys on Mac
 
-Add a **Companion → Dictation** card and choose **Superwhisper** or **Yogurt** as your dictation app. Place the cursor in the app where you want the text, then tap the card to start and again after speaking. You can add a Dictation card on Home or on a subpage.
+Add a **Companion → Dictation** card on Home or a subpage, then choose **Superwhisper** or **Yogurt**. Place the cursor where you want the text. Choose a **Button behaviour** in the card settings.
+
+- **Tap to toggle** sends the app’s toggle shortcut and highlights the card with **Tap to stop** after Companion sends it. The highlight tracks taps on the panel and resets on reconnect. If you start or stop from the Mac, the app’s recording indicator reflects the recording itself.
+- **Hold to talk** starts on a deliberate hold and highlights the card with **Release to finish**. Release to finish speaking. This mode requires updated Mac Companion and display firmware. Yogurt uses its default Command + Shift + Space binding. In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.
 
 Choose **Keyboard Shortcut → Application** for OmniWM actions. You can also add any of these presets through the app’s shortcut list. Opening a Superwhisper, Yogurt, or OmniWM shortcut subpage keeps the current Mac app in focus.
 

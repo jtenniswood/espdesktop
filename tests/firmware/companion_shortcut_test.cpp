@@ -806,9 +806,10 @@ int main() {
   assert(guarded_invocations == 1 && sent_action == "shortcut.control+w" && shortcut_target.empty());
   {
     const auto dictation = normalize_parsed_cfg(parse_cfg(
-        "shortcut.global.command+shift+space;Dictation;Microphone;Auto;;;companion;;app_shortcut_preset=so.yogurt.app%3A12,dictation_card"));
+        "shortcut.global.command+shift+space;Dictation;Microphone;Auto;;;companion;;app_shortcut_preset=so.yogurt.app%3A12,dictation_card,dictation_hold"));
     assert(companion_shortcut_preset_normalized(dictation) == "so.yogurt.app:12");
-    assert(cfg_option_token_present(dictation.options, "dictation_card"));
+    assert(companion_dictation_card(dictation));
+    assert(cfg_option_token_present(dictation.options, "dictation_hold"));
     constexpr auto action = "shortcut.global.option+space";
     constexpr auto app = "com.superduper.superwhisper";
     assert(companion_shortcut_action_valid(action));

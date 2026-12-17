@@ -82,7 +82,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
     configOptionEnabled,
@@ -186,7 +186,10 @@ export function normalizeCompanionAppShortcutOptions(card: any): string {
     const presetIdentity = companionShortcutPresetIdentity(card, true);
     if (presetIdentity && companionShortcutActionIdValid(card.entity)) {
         let options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
-        options = setConfigOption(options, COMPANION_DICTATION_OPTION, companionSavedCardMode(card) === "dictation");
+        const dictation = companionSavedCardMode(card) === "dictation";
+        options = setConfigOption(options, COMPANION_DICTATION_OPTION, dictation);
+        options = setConfigOption(options, COMPANION_DICTATION_HOLD_OPTION,
+            dictation && configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION));
         return finish(setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
             configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION)));
     }
@@ -234,7 +237,8 @@ export function normalizeCompanionCardOptions(card: any): string {
             behavior === "new_window" ? behavior : ""));
     }
     if (mode === "dictation" && card.entity === GLOBAL_SHORTCUT_PREFIX)
-        return preserveCardColorOptions(card.options, COMPANION_DICTATION_OPTION);
+        return preserveCardColorOptions(card.options, setConfigOption(COMPANION_DICTATION_OPTION,
+            COMPANION_DICTATION_HOLD_OPTION, configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION)));
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);
     const obsToggle = obsConfirmableToggle(card.entity);

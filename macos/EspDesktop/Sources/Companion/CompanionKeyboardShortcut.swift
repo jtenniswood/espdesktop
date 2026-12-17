@@ -200,15 +200,7 @@ struct CompanionKeyboardShortcut {
 
     @MainActor
     func replay(to processID: pid_t? = nil) -> Bool {
-        guard isSupported(on: ProcessInfo.processInfo.operatingSystemVersion) else { return false }
-        guard CompanionAccessibilityAuthorizer.shared.isTrusted() else { return false }
-        guard let source = CGEventSource(stateID: .hidSystemState),
-              let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
-              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) else {
-            return false
-        }
-        keyDown.flags = flags
-        keyUp.flags = flags
+        guard let (keyDown, keyUp) = keyEvents() else { return false }
         if let processID {
             keyDown.postToPid(processID)
             keyUp.postToPid(processID)
@@ -217,6 +209,20 @@ struct CompanionKeyboardShortcut {
             keyUp.post(tap: .cghidEventTap)
         }
         return true
+    }
+
+    @MainActor
+    func keyEvents() -> (CGEvent, CGEvent)? {
+        guard isSupported(on: ProcessInfo.processInfo.operatingSystemVersion),
+              CompanionAccessibilityAuthorizer.shared.isTrusted() else { return nil }
+        guard let source = CGEventSource(stateID: .hidSystemState),
+              let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) else {
+            return nil
+        }
+        keyDown.flags = flags
+        keyUp.flags = flags
+        return (keyDown, keyUp)
     }
 
     private static let keyCodes: [String: CGKeyCode] = [

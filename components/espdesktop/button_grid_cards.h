@@ -579,6 +579,16 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   companion_track_card(s.btn, p.entity, p.sensor, s.text_lbl, dynamic_label, true, obs_alias,
     obs_mute ? s.icon_lbl : nullptr, obs_mute ? icon : nullptr,
     obs_mute ? find_icon("Microphone Off") : nullptr);
+  if (companion_dictation_card(p)) {
+    for (auto &ref : companion_card_refs()) {
+      if (ref.button != s.btn) continue;
+      ref.dictation = true;
+      ref.dictation_hold = cfg_option_token_present(p.options, "dictation_hold");
+      ref.dictation_label = p.label.empty() ? (ref.dictation_hold ? "Hold to talk" : "Dictation") : p.label;
+      break;
+    }
+    companion_request_card_refresh();
+  }
   if (tokenized_card) companion_remember_rendered_obs(s.btn, obs_snapshot);
   set_card_disabled_state(s.btn, !available);
   if (obs_status) {

@@ -5267,11 +5267,15 @@ async function assertDictationCard(browser, testCase) {
     await tile.click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
     assert.equal(await provider.inputValue(), "so.yogurt.app");
+    const behaviour = page.getByLabel("Button behaviour", { exact: true });
+    assert.equal(await behaviour.inputValue(), "toggle");
+    await behaviour.selectOption("hold");
     await provider.selectOption("com.superduper.superwhisper");
+    assert.equal(await behaviour.inputValue(), "hold");
     await save.click();
     await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictation;Microphone;/.test(
-      savedDictation()?.[1] || "") && savedDictation()?.[0] === slot,
-    "Editing the Dictation card keeps its type and saves the Superwhisper hotkey");
+      savedDictation()?.[1] || "") && savedDictation()?.[0] === slot && savedDictation()[1].includes("dictation_hold"),
+    "Editing the Dictation card keeps its type and saves Hold to talk with Superwhisper");
   } finally {
     await context.close();
   }

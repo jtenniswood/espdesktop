@@ -2,7 +2,7 @@ import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_APPS, COMPANION_DICTATION_OPTION, companionDictationApp, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_APPS, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, companionDictationApp, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
 import { configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -1141,9 +1141,11 @@ export function registerCompanionCardTypes(
                     const appId = (event.currentTarget as HTMLSelectElement).value;
                     const preset = companionShortcutPresetCards(appId).find(preset => companionDictationApp(preset));
                     const useAppIcon = configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION);
+                    const hold = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION);
                     card.entity = preset?.entity ?? GLOBAL_SHORTCUT_PREFIX;
                     card.options = preserveCardColorOptions(card.options,
                         setConfigOption(preset?.options ?? "", COMPANION_DICTATION_OPTION, true));
+                    card.options = setConfigOption(card.options, COMPANION_DICTATION_HOLD_OPTION, hold);
                     card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, !!preset && useAppIcon);
                     helpers.saveField("entity", card.entity);
                     helpers.saveField("options", card.options);
@@ -1154,6 +1156,23 @@ export function registerCompanionCardTypes(
                 helpers.markCardPrimaryField(field, "entity");
                 helpers.requireField(select, "Choose a dictation app before saving.", undefined,
                     () => !!companionDictationApp(card));
+                const hold = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION);
+                const mode = helpers.selectField("Button behaviour", helpers.idPrefix + "dictation-behaviour",
+                    [["toggle", "Tap to toggle"], ["hold", "Hold to talk"]], hold ? "hold" : "toggle", (event: Event) => {
+                        const value = (event.currentTarget as HTMLSelectElement).value;
+                        card.options = setConfigOption(card.options, COMPANION_DICTATION_HOLD_OPTION, value === "hold");
+                        helpers.saveField("options", card.options);
+                        renderButtonSettings();
+                        document.getElementById(mode.select.id)?.focus({ preventScroll: true });
+                    });
+                panel.appendChild(mode.field);
+                helpers.markCardPrimaryField(mode.field, "dictation-behaviour");
+                if (hold && app?.id === "com.superduper.superwhisper") {
+                    const note = document.createElement("p");
+                    note.className = "sp-setting-note";
+                    note.textContent = "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
+                    mode.field.appendChild(note);
+                }
                 helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictation" });
                 if (app) {
                     renderShortcutIconSettings(panel, helpers, "App Icon", !!companionShortcutAppIconId(card), card.icon, enabled => {

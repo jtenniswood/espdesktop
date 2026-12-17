@@ -497,9 +497,25 @@ inline uint32_t companion_next_request_number() {
   return ++companion_runtime_service().request_number;
 }
 
+inline std::atomic<unsigned> &companion_dictation_toggles() {
+  static std::atomic<unsigned> active{0};
+  return active;
+}
+
+inline std::atomic<uint32_t> &companion_dictation_confirmed_hold() {
+  static std::atomic<uint32_t> active{0};
+  return active;
+}
+
+inline unsigned companion_dictation_bit(const std::string &action) {
+  return action == "shortcut.global.option+space" ? 1 : 2;
+}
+
 inline void companion_set_connected(bool connected) {
   companion_runtime_service().set_connected(connected);
   if (!connected) {
+    companion_dictation_toggles().store(0);
+    companion_dictation_confirmed_hold().store(0);
     companion_cancel_action_result();
     companion_subpage_return_requested().store(true);
   }
@@ -906,6 +922,10 @@ struct CompanionCardRef {
   lv_obj_t *obs_state_icon = nullptr;
   lv_obj_t *shortcut_detail = nullptr;
   uint32_t shortcut_binding = 0;
+  bool dictation = false;
+  bool dictation_hold = false;
+  uint32_t dictation_touch = 0;
+  std::string dictation_label;
 };
 
 struct CompanionSliderRef {
@@ -1476,7 +1496,7 @@ inline void companion_track_metric_card(lv_obj_t *button, lv_obj_t *value_label,
 
 inline void companion_refresh_card_focus(const CompanionRuntimeSnapshot &snapshot) {
   for (auto &ref : companion_card_refs()) {
-    if (!ref.button || !lv_obj_is_valid(ref.button) || !ref.metric_key.empty()) continue;
+    if (!ref.button || !lv_obj_is_valid(ref.button) || !ref.metric_key.empty() || ref.dictation) continue;
     companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
   }
 }
@@ -1530,7 +1550,21 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
 
   if (lv_obj_has_state(ref.button, LV_STATE_DISABLED) == available)
     set_card_disabled_state(ref.button, !available);
-  companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
+  if (ref.dictation) {
+    const bool active = available && (ref.dictation_hold
+        ? ref.dictation_touch && ref.dictation_touch == companion_dictation_confirmed_hold().load()
+        : (companion_dictation_toggles().load() & companion_dictation_bit(ref.action_id)) != 0);
+    if (active) lv_obj_add_state(ref.button, LV_STATE_CHECKED);
+    else lv_obj_clear_state(ref.button, LV_STATE_CHECKED);
+    if (ref.text_label && lv_obj_is_valid(ref.text_label)) {
+      const char *label = active ? (ref.dictation_hold ? "Release to finish" : "Tap to stop") : ref.dictation_label.c_str();
+      if (normalize_display_text(label) != lv_label_get_text(ref.text_label))
+        lv_label_set_display_text(ref.text_label, label);
+    }
+    sync_card_checked_text_color(ref.button);
+  } else {
+    companion_apply_card_focus(ref.button, ref.action_id, ref.url_config, ref.show_focus, &snapshot);
+  }
   if (ref.obs_detail || companion_obs_momentary_action(ref.action_id))
     companion_update_obs_detail_contrast(ref, companion_obs_keep_content_bright(snapshot, ref.action_id));
   companion_render_obs_mute(ref, snapshot);
