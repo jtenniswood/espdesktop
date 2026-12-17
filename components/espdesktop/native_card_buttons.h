@@ -4,6 +4,10 @@
 #include <memory>
 #include "esphome/components/api/api_server.h"
 #include "esphome/components/button/button.h"
+#include "esphome/core/version.h"
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+#include <esp_attr.h>
+#endif
 #include "native_api_setting.h"
 #include "device_ui_limits.h"
 
@@ -78,6 +82,12 @@ class NativeCardButton final : public esphome::button::Button {
                       id_.empty() ? (1U << esphome::ENTITY_FIELD_INTERNAL_SHIFT) : 0);
   }
 
+  void clear() {
+    id_.clear();
+    name_storage_.clear();
+    configure_entity_("Unassigned EspDesktop card", 0, 1U << esphome::ENTITY_FIELD_INTERNAL_SHIFT);
+  }
+
  protected:
   void press_action() override {
     if (native_api_actions_available() && !id_.empty()) press_card(id_);
@@ -89,6 +99,24 @@ class NativeCardButton final : public esphome::button::Button {
 };
 
 static_assert(ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY == espdesktop::DEVICE_UI_LIMITS.max_cards());
+
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+struct alignas(NativeCardButton) NativeCardButtonStorage {
+  unsigned char bytes[sizeof(NativeCardButton)];
+};
+inline EXT_RAM_BSS_ATTR NativeCardButtonStorage native_card_button_storage[ESPDESKTOP_NATIVE_CARD_BUTTON_CAPACITY];
+
+inline NativeCardButton *native_card_button_at(size_t index) {
+  return std::launder(reinterpret_cast<NativeCardButton *>(native_card_button_storage[index].bytes));
+}
+
+inline void initialize_native_card_button_pool() {
+  for (auto &storage : native_card_button_storage) {
+    auto *button = new (storage.bytes) NativeCardButton();
+    button->clear();
+  }
+}
+#endif
 
 class NativeCardButtons {
  public:
@@ -128,7 +156,11 @@ class NativeCardButtons {
         const auto key = esphome::fnv1a_hash(card.id);
         if (!key || std::any_of(esphome::App.get_buttons().begin(), esphome::App.get_buttons().end(),
                                [&](const auto *button) {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+                                 return !is_card(button) && button->get_entity_key() == key;
+#else
                                  return !is_card(button) && button->get_object_id_hash() == key;
+#endif
                                })) continue;
         entries.push_back({card.id, native_card_name(card, *store, mac), key});
       }
@@ -146,6 +178,12 @@ class NativeCardButtons {
     for (const auto &client : server->active_clients()) client->on_fatal_error();
     if (entries == entries_) return;
     size_t index = 0;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+    for (const auto &entry : entries)
+      native_card_button_at(index++)->configure(entry.id, entry.name, entry.key);
+    for (; index < entries_.size(); ++index)
+      native_card_button_at(index)->clear();
+#else
     for (const auto &entry : entries) {
       if (index >= buttons_.size()) {
         auto button = std::make_unique<NativeCardButton>();
@@ -158,13 +196,20 @@ class NativeCardButtons {
       ++index;
     }
     for (; index < buttons_.size(); ++index)
-      buttons_[index]->configure({}, "Unassigned EspDesktop card", 0);
+      buttons_[index]->clear();
+#endif
     entries_ = std::move(entries);
   }
 
   bool is_card(const esphome::button::Button *button) const {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+    const auto begin = reinterpret_cast<uintptr_t>(native_card_button_storage);
+    const auto address = reinterpret_cast<uintptr_t>(button);
+    return address >= begin && address - begin < sizeof(native_card_button_storage);
+#else
     return std::any_of(buttons_.begin(), buttons_.end(),
                        [&](const auto &entry) { return entry.get() == button; });
+#endif
   }
 
  private:
@@ -175,8 +220,10 @@ class NativeCardButtons {
     bool operator==(const Entry &) const = default;
   };
   using EntryList = std::vector<Entry, EspDesktopExternalAllocator<Entry>>;
+#if ESPHOME_VERSION_CODE < VERSION_CODE(2026, 12, 0)
   // Keep registered addresses stable and only allocate as the layout grows.
   std::vector<std::unique_ptr<NativeCardButton>> buttons_;
+#endif
   EntryList entries_;
   uint32_t generation_{0};
   uint32_t catalogue_generation_{0};

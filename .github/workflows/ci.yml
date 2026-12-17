@@ -42,8 +42,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          # Separate this full checkout from the workspace reused by firmware jobs.
+          path: pr-process-source
       - name: Check PR documentation decision
-        run: python3 scripts/check_pr_process.py
+        run: python3 pr-process-source/scripts/check_pr_process.py
 
   sync-icons:
     name: Sync Generated Icons

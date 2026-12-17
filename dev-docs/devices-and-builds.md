@@ -125,13 +125,11 @@ and records that earlier generated validation through
 `--preverified-task generated --preverified-task web-asset-manifest`. Other
 checks run against the prepared assets.
 
-The `pr` matrix compiles public release targets first. It then compiles one
-manual platform target for each remaining chip family, including the P4
-recovery image where applicable. The firmware check publishes factory and OTA
-images in the `pr-firmware-<slug>` artifact for the commit under test.
+Run **Firmware Compile** manually on the branch under test. Supply a device
+slug for a single display or leave it blank to build every profile. The
+workflow publishes factory and OTA images in the `pr-firmware-<slug>` artifact.
 Nightly builds cover every device profile. Release builds use the public
 list in `product/release_devices.json`, currently the 4848S040.
-`python3 scripts/device_matrix.py pr` prints the PR build order.
 
 ## Device Build Flags
 
