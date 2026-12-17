@@ -3602,7 +3602,7 @@ async function assertCardTransferSmoke(page, posts, label) {
       } });
       document.execCommand = (command) => {
         if (command !== "copy" || mode === "blocked") return false;
-        const textarea = document.querySelector("textarea[readonly]");
+        const textarea = document.querySelector("body > textarea[readonly]");
         window.__copiedCode = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
         return true;
       };
@@ -3617,7 +3617,7 @@ async function assertCardTransferSmoke(page, posts, label) {
     await page.waitForFunction(() => !!document.querySelector(".sp-banner").textContent);
     assert.strictEqual(await page.locator(".sp-transfer-dialog").count(), 0,
       `${label}: Copy Code copies directly without a modal`);
-    assert.strictEqual(await page.locator("textarea[readonly]").count(), 0,
+    assert.strictEqual(await page.locator("body > textarea[readonly]").count(), 0,
       `${label}: copying cleans up its temporary field`);
     const copied = await page.evaluate(() => window.__copiedCode);
     if (mode === "blocked") {
@@ -9537,8 +9537,9 @@ async function assertFirstRunSetup(browser, testCase) {
     assert.equal(await dialog.count(), 0, "completion survives page reload");
     await page.setViewportSize({ width: 900, height: 800 });
     await page.getByRole("tab", { name: "Layout", exact: true }).click();
-    await page.locator(".sp-main .sp-empty-cell").first().click();
-    await chooseCardType(page, "Applications");
+    // The setup limit can fill the display, so check the picker on a saved app card.
+    await page.locator(`.sp-main [data-slot="${safari.slot}"]`).click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
     const application = page.getByRole("combobox", { name: "Application", exact: true });
     const lateOption = application.getByRole("option", { name: lateApp.label, exact: true });
     await lateOption.waitFor({ state: "attached" });

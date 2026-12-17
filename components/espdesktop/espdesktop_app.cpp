@@ -64,6 +64,12 @@ extern "C" bool espdesktop_native_configuration_generation(uint32_t *generation)
 }
 
 #if defined(USE_WEBSERVER) && defined(USE_ESPDESKTOP_NATIVE_CARD_BUTTONS)
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+extern "C" bool espdesktop_is_unused_card_button(const esphome::button::Button *button) {
+  return button->is_internal() && espdesktop::home_assistant::native_buttons().is_card(button);
+}
+#endif
+
 extern "C" bool espdesktop_is_native_card_web_press(const char *path, size_t size) {
   return espdesktop::home_assistant::is_native_card_web_press({path, size});
 }

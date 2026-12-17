@@ -20,11 +20,16 @@ jobs:
   device-matrix:
     name: Prepare Device Matrix
     runs-on: self-hosted
+    defaults:
+      run:
+        working-directory: espdesktop-nightly-matrix
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          # Keep sparse checkout state separate from full checkouts on the runner.
+          path: espdesktop-nightly-matrix
           sparse-checkout: |
             builds/*.yaml
             common/assets/*.yaml
@@ -61,8 +66,13 @@ jobs:
     name: Browser Smoke Validation
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: espdesktop-nightly-browser
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          path: espdesktop-nightly-browser
 
       - uses: actions/setup-node@v7
         with:
