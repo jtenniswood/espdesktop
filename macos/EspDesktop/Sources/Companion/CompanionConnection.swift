@@ -1234,6 +1234,7 @@ final class CompanionConnection: NSObject {
         if obsActions == nil { applicationFocusPublisher.reset() }
         var capabilities = Self.supportedWindowActionIDs(for: ProcessInfo.processInfo.operatingSystemVersion)
         capabilities.append("keyboard_shortcuts")
+        capabilities.append(CompanionTimelineInput.capability)
         capabilities.append(CompanionCapabilities.appIconsCapability)
         capabilities.append(CompanionCapabilities.appIconsAlphaCapability)
         capabilities.append(CompanionCapabilities.appIconsHighResolutionCapability)
