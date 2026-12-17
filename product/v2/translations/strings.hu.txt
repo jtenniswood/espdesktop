@@ -413,3 +413,7 @@ window_windows_maximize=Maximise
 window_windows_monitor_left=Move to Left Monitor
 window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
+iracing_lap=Kör
+iracing_pit_road=Boxutca
+iracing_yellow_flag=Sárga zászló
+iracing_checkered_flag=Kockás zászló

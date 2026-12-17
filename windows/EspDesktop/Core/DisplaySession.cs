@@ -21,6 +21,7 @@ internal interface IDesktop
     int ObsCatalogueRevision => 0;
     bool ShortcutsEnabled { get; }
     IReadOnlyList<CatalogueItem> Catalogue();
+    IEnumerable<string> IracingTelemetryApps() => [];
     IEnumerable<CatalogueItem> ObsCatalogue(uint capability) => [];
     bool SupportsObs => false;
     IEnumerable<string> Definitions();
@@ -268,12 +269,20 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             var read = link.Read("connected", lifetime.Token);
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
             var tick = timer.WaitForNextTickAsync(lifetime.Token).AsTask();
+            Task? telemetry = null;
             try
             {
                 await Publish(fastOnly: false);
+                if (OperatingSystem.IsWindows() && capabilityVersion >= IracingTelemetryVersion)
+                    telemetry = PublishIracingTelemetry(lifetime.Token);
                 while (!token.IsCancellationRequested)
                 {
-                    await Task.WhenAny(tick, read);
+                    if (telemetry is null) await Task.WhenAny(tick, read);
+                    else if (await Task.WhenAny(tick, read, telemetry) == telemetry)
+                    {
+                        await telemetry;
+                        break;
+                    }
                     if (read.IsCompleted)
                     {
                         await Handle(await read);
@@ -295,6 +304,11 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 if (capabilityVersion >= CoughVersion) desktop.SetCoughValue(0, this);
                 desktop.AbandonObsHolds(this);
                 await lifetime.CancelAsync();
+                if (telemetry is not null)
+                {
+                    try { await telemetry; }
+                    catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+                }
                 try { await read; }
                 catch (Exception e) when (e is OperationCanceledException or WebSocketException or IOException or SessionException) { }
             }
@@ -306,6 +320,15 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         private const uint CoughVersion = 11;
         private const uint OnDemandShortcutsVersion = 23;
         private const uint WindowActionsVersion = 25;
+        private const uint IracingTelemetryVersion = 26;
+
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        private async Task PublishIracingTelemetry(CancellationToken cancellation)
+        {
+            using var source = new IracingTelemetry();
+            var publisher = new IracingTelemetryPublisher(source.Sample, link.TrySendTelemetry, _ => { }, Protocol.Version);
+            await publisher.RunAsync(cancellation);
+        }
 
         private async Task Catalogue(bool obsOnly = false)
         {
@@ -315,6 +338,11 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             capabilities.Add(desktop.ShortcutsEnabled ? "keyboard_shortcuts" : "keyboard_shortcuts_unavailable");
             if (capabilityVersion >= WindowActionsVersion && desktop.ShortcutsEnabled && WindowsWindowActions.Supported)
                 capabilities.AddRange(WindowsWindowActions.Identifiers);
+            if (OperatingSystem.IsWindows() && capabilityVersion >= IracingTelemetryVersion)
+            {
+                capabilities.Add("iracing_telemetry");
+                capabilities.AddRange(desktop.IracingTelemetryApps().Take(4).Select(id => "iracing_telemetry_app:" + id));
+            }
             if (capabilityVersion >= OnDemandShortcutsVersion) capabilities.Add("shortcut_catalogue_on_demand");
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");
@@ -572,6 +600,20 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             SendFrame(Serialize(m, state), WebSocketMessageType.Text, token);
         public Task SendBinary(byte[] bytes, CancellationToken token) =>
             SendFrame(bytes, WebSocketMessageType.Binary, token);
+
+        public async Task<bool> TrySendTelemetry(IracingTelemetryMessage message, CancellationToken token)
+        {
+            if (!sender.Wait(0, token)) return false;
+            try
+            {
+                var fields = JsonSerializer.SerializeToElement(message).EnumerateObject()
+                    .ToDictionary(field => field.Name, field => (object?)field.Value);
+                var data = Serialize(fields, "connected");
+                await socket.SendAsync(data.AsMemory(), WebSocketMessageType.Text, true, token).ConfigureAwait(false);
+                return true;
+            }
+            finally { sender.Release(); }
+        }
 
         private async Task SendFrame(byte[] bytes, WebSocketMessageType type, CancellationToken token)
         {

@@ -86,6 +86,9 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
         .Concat(apps.Where(Allowed).Select(a => new CatalogueItem(a.Id, CatalogueLabel(a.Name))))
         .Concat(audioInputs).ToArray();
 
+    public IEnumerable<string> IracingTelemetryApps() =>
+        apps.Where(app => app.IRacingInstall is not null && Allowed(app)).Select(app => app.Id);
+
     private const int StarterSize = 7;
     private const int ShortcutPageSize = 24;
     private const int ShortcutIndexSize = 32;

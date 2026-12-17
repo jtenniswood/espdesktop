@@ -211,6 +211,7 @@ void CompanionService::on_shutdown() {
 
 void CompanionService::loop() {
   companion_expire_action_results(millis());
+  companion_runtime_service().expire_iracing_telemetry(millis());
   const auto focus_targets = companion_runtime_service().focus_targets_state();
   if (focus_targets.connected && this->focus_targets_supported_.load() &&
       focus_targets.generation != this->focus_targets_generation_.load())
@@ -543,10 +544,10 @@ CompanionService::AuthenticationResult CompanionService::authenticate_locked_(
   return AuthenticationResult::AUTHENTICATED;
 }
 
-void CompanionService::defer_session_(std::function<void()> callback, const char *label) {
+void CompanionService::defer_session_(std::function<void()> callback, const char *label, bool replace_pending) {
   const uint32_t generation = this->session_.generation();
   const uint32_t queued_at = millis();
-  this->defer([this, generation, queued_at, label, callback = std::move(callback)]() {
+  auto work = [this, generation, queued_at, label, callback = std::move(callback)]() {
     if (!this->session_.current(generation)) return;
     const uint32_t started = millis();
     callback();
@@ -554,7 +555,9 @@ void CompanionService::defer_session_(std::function<void()> callback, const char
     if (started - queued_at > 100 || finished - started > 40)
       ESP_LOGD(TAG, "Deferred %s waited=%u ran=%u ms at=%u", label,
                unsigned(started - queued_at), unsigned(finished - started), unsigned(finished));
-  });
+  };
+  if (replace_pending) this->defer(label, std::move(work));
+  else this->defer(std::move(work));
 }
 
 void CompanionService::handle_message_(int socket_fd, const std::string &message) {
@@ -704,6 +707,9 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool shortcut_catalogue_supported = false;
       bool windows_companion = false;
       std::vector<std::string> window_actions;
+      bool iracing_telemetry_supported = false;
+      std::vector<std::string> iracing_apps;
+      constexpr std::string_view iracing_app_prefix = "iracing_telemetry_app:";
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -719,6 +725,11 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           keyboard_actions_capability_received = true;
         } else if (capability == "windows_shortcuts") {
           windows_shortcuts = true;
+        } else if (capability == "iracing_telemetry") {
+          iracing_telemetry_supported = true;
+        } else if (capability.rfind(iracing_app_prefix, 0) == 0) {
+          auto app = capability.substr(iracing_app_prefix.size());
+          if (iracing_apps.size() < 4 && companion_shortcut_app_id_valid(app)) iracing_apps.push_back(std::move(app));
         } else if (capability == "url_card_focus") {
           focus_targets_supported = true;
         } else if (capability == "shortcut_catalogue_on_demand") {
@@ -729,6 +740,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           window_actions.push_back(capability);
         }
       }
+      this->iracing_telemetry_supported_.store(iracing_telemetry_supported);
       companion_runtime_service().shortcut_catalogue.set_supported(shortcut_catalogue_supported);
       this->windows_companion_.store(windows_companion);
       const bool icons_supported = app_icons_supported && app_icons_alpha_supported &&
@@ -747,7 +759,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
                             focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
-                            window_actions = std::move(window_actions)]() mutable {
+                            window_actions = std::move(window_actions), iracing_apps = std::move(iracing_apps)]() mutable {
         auto &runtime = companion_runtime_service();
         const bool was_windows = runtime.windows_shortcuts();
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
@@ -755,6 +767,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
         companion_set_window_actions(std::move(window_actions));
+        runtime.set_iracing_apps(std::move(iracing_apps));
         this->focus_targets_supported_.store(focus_targets_supported);
       });
       return true;
@@ -1033,6 +1046,27 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       return true;
     }
 
+    if (const auto *payload = std::get_if<companion_protocol::IracingTelemetry>(&*decoded)) {
+      if (!this->iracing_telemetry_supported_.load()) return false;
+      std::optional<IracingPanelTelemetry> snapshot;
+      if (payload->available) {
+        snapshot.emplace();
+        if (payload->fuelLitres) snapshot->fuel_litres = static_cast<float>(*payload->fuelLitres);
+        if (payload->lap) snapshot->lap = *payload->lap;
+        if (payload->deltaSeconds) snapshot->delta_seconds = static_cast<float>(*payload->deltaSeconds);
+        snapshot->on_pit_road = payload->onPitRoad;
+        if (payload->flag) {
+          snapshot->flag = *payload->flag == "yellow" ? IracingFlag::YELLOW :
+              (*payload->flag == "checkered" ? IracingFlag::CHECKERED : IracingFlag::NONE);
+        }
+      }
+      const auto received_at = millis();
+      this->defer_session_([snapshot, received_at]() {
+        companion_runtime_service().set_iracing_telemetry(snapshot, received_at, millis());
+      }, "iracing_telemetry", /*replace_pending=*/true);
+      return true;
+    }
+
     const uint32_t generation = root["generation"] | 0;
     if (generation == 0) return false;
 
@@ -1247,6 +1281,7 @@ void CompanionService::set_connected_(bool connected, int closing_socket) {
     }
   }
   companion_runtime_service().shortcut_catalogue.set_supported(false);
+  this->iracing_telemetry_supported_.store(false);
   if (connected) {
     this->focus_targets_generation_ = 0xFFFFFFFFu;
     this->focus_targets_supported_ = false;

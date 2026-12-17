@@ -414,3 +414,7 @@ window_windows_maximize=Maximise
 window_windows_monitor_left=Move to Left Monitor
 window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
+iracing_lap=Lap
+iracing_pit_road=Pit road
+iracing_yellow_flag=Yellow flag
+iracing_checkered_flag=Chequered flag
