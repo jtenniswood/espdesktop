@@ -240,9 +240,13 @@ export function createControlsShellFeature(
         els.screenPage = page;
         renderScreenTabs();
     }
+    let lastScreenTabs = "";
     function renderScreenTabs(this: any) {
-        if (!els.screenTabs)
-            return;
+        if (!els.screenTabs) return;
+        const keys = dependencies.screenKeys();
+        const signature = JSON.stringify([state.editingSubpage, keys.map(key => [key, state.subpages[key]?.title])]);
+        if (signature === lastScreenTabs && els.screenTabs.childNodes.length) return;
+        lastScreenTabs = signature;
         els.screenTabs.textContent = "";
         var screenTitle: any = function (key: any, index?: any) {
             var page: any = state.subpages[key];
@@ -342,7 +346,7 @@ export function createControlsShellFeature(
             dependencies.enterScreen(null);
             renderScreenTabs();
         }));
-        dependencies.screenKeys().forEach(function (key: any, index?: any) {
+        keys.forEach(function (key: any, index?: any) {
             var tab: any = makeTab(screenTitle(key, index), state.editingSubpage === key, function () {
                 dependencies.enterScreen(key);
                 renderScreenTabs();
