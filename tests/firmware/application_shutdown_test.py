@@ -1,4 +1,4 @@
-"""Exercise application shutdown ordering for local configuration/UI owners."""
+"""Exercise shutdown ordering for the Companion server and application owners."""
 from pathlib import Path
 import subprocess
 import sys
@@ -8,7 +8,12 @@ root = Path(__file__).resolve().parents[2]
 source = (root / 'components/espdesktop/espdesktop_app.cpp').read_text()
 start = source.index('void EspDesktopApp::on_shutdown() {')
 shutdown = source[start:source.index('\n}', start) + 2]
+companion = (root / 'components/companion/companion.cpp').read_text()
+start = companion.index('void CompanionService::on_shutdown() {')
+companion_shutdown = companion[start:companion.index('\n}', start) + 2]
+
 code = r'''
+#include <atomic>
 #include <cassert>
 #include <functional>
 #include <string>
@@ -50,17 +55,46 @@ struct EspDesktopApp {
 };
 ''' + shutdown + r'''
 }
+namespace esphome::companion {
+using esp_err_t = int;
+constexpr esp_err_t ESP_OK = 0;
+constexpr auto TAG = "companion";
+const char *esp_err_to_name(esp_err_t) { return "stop failed"; }
+void ESP_LOGW(const char *, const char *, const char *) { events.push_back("stop warning"); }
+esp_err_t stop_result = ESP_OK;
+esp_err_t httpd_ssl_stop(void *server) {
+  assert(server && events.empty());
+  events.push_back("HTTPS sessions closed");
+  return stop_result;
+}
+struct CompanionService {
+  void *server_{this};
+  std::atomic<void *> server_task_{this};
+  void on_shutdown();
+};
+''' + companion_shutdown + r'''
+}
 int main() {
   using namespace espdesktop;
   EspDesktopApp app; Runtime runtime; Scene scene;
   app.native_configuration_runtime_ = &runtime; app.application_scene_ = &scene;
+  esphome::companion::CompanionService companion;
+  companion.on_shutdown();
+  assert(!companion.server_ && !companion.server_task_.load());
+  companion.on_shutdown();
   app.on_shutdown();
-  assert((events == std::vector<std::string>{"transactions stopped", "scene stopped",
+  assert((events == std::vector<std::string>{"HTTPS sessions closed", "transactions stopped", "scene stopped",
     "observer cleared", "registry cleared", "core stopped"}));
-  app.on_shutdown(); assert(events.size() == 5);
+  app.on_shutdown(); assert(events.size() == 6);
   events.clear(); EspDesktopApp not_initialized;
   not_initialized.on_shutdown();
   assert((events == std::vector<std::string>{"observer cleared", "registry cleared", "core stopped"}));
+  events.clear();
+  esphome::companion::CompanionService failed_stop;
+  esphome::companion::stop_result = -1;
+  failed_stop.on_shutdown();
+  assert(failed_stop.server_ && failed_stop.server_task_.load());
+  assert((events == std::vector<std::string>{"HTTPS sessions closed", "stop warning"}));
 }
 '''
 with tempfile.TemporaryDirectory(prefix='application-shutdown-') as temporary:
@@ -70,4 +104,4 @@ with tempfile.TemporaryDirectory(prefix='application-shutdown-') as temporary:
     subprocess.run([sys.argv[1] if len(sys.argv) > 1 else 'c++', '-std=c++17', '-Wall', '-Wextra',
                     '-Werror', str(cpp), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
-print('Transactions stop before UI teardown; observers/registry clear before core release; repeated/uninitialized shutdown is safe.')
+print('Companion HTTPS sessions and UI services shut down before the application releases its state.')
