@@ -66,6 +66,14 @@
       "docsHidden": true
     },
     {
+      "name": "dictation_card",
+      "label": "Dictation Card",
+      "kind": "flag",
+      "omitDefault": true,
+      "hidden": true,
+      "docsHidden": true
+    },
+    {
       "name": "apple_shortcuts_hidden",
       "label": "Hidden Apple Shortcuts",
       "kind": "text",
@@ -153,6 +161,7 @@
       "finder_open_override",
       "app_shortcuts_tabs",
       "app_shortcut_preset",
+      "dictation_card",
       "apple_shortcuts_hidden",
       "large_numbers",
       "stat_labels_off",

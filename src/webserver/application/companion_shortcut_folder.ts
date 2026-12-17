@@ -82,7 +82,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_FOLDER_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
     configOptionEnabled,
@@ -102,7 +102,7 @@ export const COMPANION_APP_SHORTCUTS_TABS_OPTION = "app_shortcuts_tabs";
 export const COMPANION_URL_OPEN_BEHAVIOR = "url_open_behavior";
 export const FINDER_OPEN_BEHAVIOR_OPTION = "finder_open_behavior";
 export const FINDER_OPEN_OVERRIDE_OPTION = "finder_open_override";
-export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
+export { COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX } from "../model/companion_card_codec";
 export const COMPANION_SHORTCUT_APP_ICON_OPTION = "shortcut_app_icon";
 const COMPANION_SHORTCUT_CUSTOM_PRESET = "custom";
 export const SAFARI_BUNDLE_ID = "com.apple.Safari";
@@ -119,7 +119,6 @@ export const CHATGPT_CLEAR_UNREADS_ACTION = "shortcut.shift+escape";
 const LAST_LEGACY_CHATGPT_PRESET_ID = 18;
 export const SLACK_BUNDLE_ID = "com.tinyspeck.slackmacgap";
 export const COMPANION_SHORTCUT_PREFIX = "shortcut.";
-export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
 const COMPANION_SHORTCUT_MODIFIERS = new Set(["command", "control", "option", "shift"]);
 const COMPANION_SHORTCUT_KEYS = new Set([
     "space", "enter", "tab", "escape", "delete", "forwarddelete",
@@ -186,7 +185,8 @@ export function normalizeCompanionAppShortcutOptions(card: any): string {
     }
     const presetIdentity = companionShortcutPresetIdentity(card, true);
     if (presetIdentity && companionShortcutActionIdValid(card.entity)) {
-        const options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
+        let options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
+        options = setConfigOption(options, COMPANION_DICTATION_OPTION, companionSavedCardMode(card) === "dictation");
         return finish(setConfigOption(options, COMPANION_SHORTCUT_APP_ICON_OPTION,
             configOptionEnabled(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION)));
     }
@@ -233,6 +233,8 @@ export function normalizeCompanionCardOptions(card: any): string {
         return preserveCardColorOptions(card.options, setConfigOptionValue("", COMPANION_URL_OPEN_BEHAVIOR,
             behavior === "new_window" ? behavior : ""));
     }
+    if (mode === "dictation" && card.entity === GLOBAL_SHORTCUT_PREFIX)
+        return preserveCardColorOptions(card.options, COMPANION_DICTATION_OPTION);
     let options = normalizeCompanionAppShortcutOptions(card);
     if (card.entity === "com.apple.finder") options = preserveGeneratedCardExclusions(card.options, options);
     const obsToggle = obsConfirmableToggle(card.entity);

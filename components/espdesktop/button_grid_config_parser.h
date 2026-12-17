@@ -1381,6 +1381,9 @@ inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (!preset.empty()) {
     if (!out.empty()) out += ",";
     out += "app_shortcut_preset=" + encode_compact_field(preset);
+    if (preset != "custom" && p.entity.rfind("shortcut.global.", 0) == 0 &&
+        cfg_option_token_present(p.options, "dictation_card"))
+      out += ",dictation_card";
     if (preset != "custom" && cfg_option_token_present(p.options, "shortcut_app_icon"))
       out += ",shortcut_app_icon";
     return out;
