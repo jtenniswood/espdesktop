@@ -56,6 +56,12 @@ Ad-hoc local app builds embed Sparkle and disable library validation only for th
 
 Use **Open Settings** beside **Enable Keyboard Shortcuts**, then enable **EspDesktop** under Privacy & Security → Accessibility. Return to EspDesktop to refresh the status. The keyboard shortcut setup row disappears once access is enabled and reappears if access is revoked. macOS owns this permission; the app cannot grant it itself.
 
+### Microsoft Teams controls
+
+In EspDesktop Settings → Apps, set **Microphone mute source** to **Microsoft Teams** and grant EspDesktop Accessibility access. An **Input State** card assigned to this Mac shows the mute state of the active Teams desktop call and can mute or unmute it. When the display firmware supports the hold gesture, enable **Hold to end Teams call** on the card to leave the call by holding it.
+
+EspDesktop currently recognises English Teams call controls. It shows the Input State card as unavailable when it cannot find those controls. Select **System microphone** to return the card to macOS input mute.
+
 ### Preserve Accessibility approval across local builds
 
 Use `Packaging/build_local.sh` for apps you install and use. Install an Apple signing certificate **and its private key** in Keychain first. List available fingerprints with `security find-identity -v -p codesigning`, then run:
