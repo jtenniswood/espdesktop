@@ -33,6 +33,12 @@ inline bool send_dictation_command(const std::string &action, const std::string 
       companion_action_sender()(action, request, "new_window", {});
 }
 
+inline bool invoke_dictation_toggle(const std::string &action_id, const std::string &request) {
+  if (companion_dictation_bit(action_id) == 2)
+    return send_dictation_command("dictation.yogurt.toggle", request);
+  return invoke_companion_action(action_id, request);
+}
+
 inline void release_dictation_button(lv_obj_t *button) {
   auto &touch = dictation_touch();
   if (!touch.button || touch.button != button) return;
@@ -102,10 +108,7 @@ inline void dictation_button_event(lv_event_t *event) {
           companion_dictation_toggles().fetch_xor(bit);
           companion_request_card_refresh();
         }, now + 2000, CompanionActionSuccess::PERFORMED)) return;
-    const bool sent = bit == 2
-        ? send_dictation_command("dictation.yogurt.toggle", request)
-        : invoke_companion_action(ref->action_id, request);
-    if (!sent) companion_cancel_action_result(request);
+    if (!invoke_dictation_toggle(ref->action_id, request)) companion_cancel_action_result(request);
   }
 }
 

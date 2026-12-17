@@ -275,11 +275,14 @@ def outputs(root):
     more = {app['appId']: app.pop('moreShortcuts', []) for app in apps}
     manifest = root / 'product/v2/app_shortcuts/manifest.json'
     index = json.loads(manifest.read_text()) if manifest.exists() else {'entries': []}
-    offline_paths = [entry for entry in index['entries'] if entry.get('offline')] + index.get('panelEntries', [])
+    panel_ids = {
+        json.loads((manifest.parent / entry['path']).read_text())['appId']
+        for entry in index.get('panelEntries', [])
+    }
     offline_ids = {
         json.loads((manifest.parent / entry['path']).read_text())['appId']
-        for entry in offline_paths
-    } | {app['appId'] for app in apps if app.get('panelShortcuts')}
+        for entry in index['entries'] if entry.get('offline')
+    } | panel_ids | {app['appId'] for app in apps if app.get('panelShortcuts')}
     if len(offline_ids) > 96:
         raise ValueError('offline shortcut fallback supports at most 96 apps')
     # New applications are discoverable from Companion without growing either
@@ -327,6 +330,9 @@ def outputs(root):
         if app['appId'] not in offline_ids:
             continue
         items = app['shortcuts'] + more[app['appId']]
+        if app['appId'] in panel_ids:
+            offline_apps.append({**app, 'shortcuts': items})
+            continue
         by_id = {item['id']: item for item in items}
         defaults = app.get('defaultShortcutIds') or [item['id'] for item in app['shortcuts'][:8]]
         offline_apps.append({**app, 'shortcuts': [by_id[id] for id in defaults]})

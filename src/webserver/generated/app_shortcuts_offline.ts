@@ -3685,6 +3685,18 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Switch to Workspace 7",
         "shortcut": "global.option+7",
         "icon": "View Grid"
+      },
+      {
+        "id": "8",
+        "label": "Switch to Workspace 8",
+        "shortcut": "global.option+8",
+        "icon": "View Grid"
+      },
+      {
+        "id": "9",
+        "label": "Switch to Workspace 9",
+        "shortcut": "global.option+9",
+        "icon": "View Grid"
       }
     ]
   },

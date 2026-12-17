@@ -943,7 +943,9 @@ final class CompanionConnection: NSObject {
             let kind = payload.kind
             if kind == "action", let actionIdentifier = payload.actionId {
                 if actionIdentifier.hasPrefix(CompanionDictationHold.prefix) {
-                    let accepted = dictationHold.handle(actionIdentifier, request: requestIdentifier)
+                    let canSend = actionIdentifier == CompanionDictationHold.prefix + "stop" ||
+                        resources.canSendDictationShortcut()
+                    let accepted = canSend && dictationHold.handle(actionIdentifier, request: requestIdentifier)
                     if actionIdentifier.hasSuffix(".start") {
                         sendJSON(["type": "action.result", "requestId": requestIdentifier,
                                   "status": accepted ? "performed" : "not_allowed"])
@@ -961,7 +963,8 @@ final class CompanionConnection: NSObject {
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
                     if actionIdentifier == CompanionDictationHold.yogurtToggle {
-                        let accepted = await self.dictationHold.toggleYogurt()
+                        let accepted = self.resources.canSendDictationShortcut()
+                            ? await self.dictationHold.toggleYogurt() : false
                         guard self.task === requestingTask, self.sessionAuthenticated else { return }
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
                                        "status": accepted ? "performed" : "not_allowed"])
@@ -1224,6 +1227,7 @@ final class CompanionConnection: NSObject {
     }
 
     func publishSessionLock(_ locked: Bool, displayAwake: Bool?) {
+        if locked || displayAwake == false { dictationHold.release() }
         guard sessionAuthenticated, supportsSessionLock else { return }
         var message: [String: Any] = ["type": "session.lock", "locked": locked]
         if let displayAwake { message["displayAwake"] = displayAwake }

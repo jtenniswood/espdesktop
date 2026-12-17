@@ -316,7 +316,9 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
 inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string &request_id,
                                          const std::string &subpage_application = {},
                                          lv_obj_t *button = nullptr) {
-  if (companion_dictation_card(card) && cfg_option_token_present(card.options, "dictation_hold")) return false;
+  if (companion_dictation_card(card))
+    return !cfg_option_token_present(card.options, "dictation_hold") &&
+        invoke_dictation_toggle(card.entity, request_id);
   if (companion_obs_confirmation_supported(card.entity))
     return invoke_confirmable_obs_action(card, button, request_id);
   if (companion_obs_tokenized_card(card.entity))

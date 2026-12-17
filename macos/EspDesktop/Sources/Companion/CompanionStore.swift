@@ -290,6 +290,10 @@ final class CompanionStore: NSObject, ObservableObject {
         for display in connectedDisplays { publish(display.connection) }
     }
 
+    func canSendDictationShortcut() -> Bool {
+        !sessionLock.refresh() && sessionLock.displayAwake != false
+    }
+
     var supportsLaunchAtLogin: Bool {
         Bundle.main.bundleURL.pathExtension.lowercased() == "app"
     }

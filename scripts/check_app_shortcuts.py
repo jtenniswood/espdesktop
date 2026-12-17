@@ -123,6 +123,8 @@ class AppShortcutTests(unittest.TestCase):
         for name in ('app_shortcuts.ts', 'app_shortcuts_offline.ts'):
             self.assertIn('"global.option+space"', files[name])
             self.assertIn('"global.control+command+tab"', files[name])
+            self.assertIn('"Switch to Workspace 8"', files[name])
+            self.assertIn('"Switch to Workspace 9"', files[name])
 
     def test_online_app_does_not_add_data_to_either_editor(self):
         with TemporaryDirectory() as temp:
