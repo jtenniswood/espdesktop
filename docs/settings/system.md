@@ -62,6 +62,8 @@ If an update leaves the display unpaired or unavailable, see [update and compati
 
 In EspDesktop, open **Updates → Check for updates** or enable **Automatically check for updates**. Choose **Release downloads** and run the newer installer. It keeps your settings and display pairing.
 
+When the Mac or Windows app finds a newer release, your connected display shows **Update companion app**. You can dismiss the notice and still see it under **Settings → System**. Install the update on your computer.
+
 ### MCP Server
 
 Open **MCP Server** to connect a local AI assistant that can propose moves and resizes for existing home-screen cards. [Set up AI layout access](/settings/ai-layout).

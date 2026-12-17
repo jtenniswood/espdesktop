@@ -1228,8 +1228,13 @@ final class CompanionConnection: NSObject {
     private var companionUpdateAvailable = false
 
     func publishUpdateAvailability(_ available: Bool) {
+        guard companionUpdateAvailable != available else { return }
         companionUpdateAvailable = available
-        publishCapabilities()
+        if resources.applicationCatalogueReady {
+            publishCatalogue(includeDefinitions: false)
+        } else {
+            publishCapabilities()
+        }
     }
 
     private func publishCapabilities() {
