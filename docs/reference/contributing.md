@@ -51,13 +51,15 @@ A successful compile or CI run confirms that the project builds. It does not
 replace testing on the affected display when the change touches the on-device
 experience.
 
-Firmware-related pull requests automatically compile every supported factory and
-P4 recovery image. The **Firmware Compile Gate** check fails if any required
-build fails. Changes outside firmware inputs skip compilation. PR, nightly and
-release build summaries report application size, OTA partition capacity and remaining
-headroom; less than 128 KiB free produces a warning, and an oversized image fails
-the build. Sizes use the compiled application binary and partition table, not the
-larger USB factory image.
+To build test firmware from a pull request branch, open **Actions → Firmware
+Compile → Run workflow**, select the branch, and enter the device slug. Leave
+the device field blank to build every supported display, including P4 recovery
+images. Pull requests run the regular CI checks automatically.
+
+Manual, nightly, and release firmware builds report application size, OTA
+partition capacity, and remaining headroom. A factory build warns when less
+than 128 KiB is free, and an oversized image fails the build. Sizes use the
+compiled application binary and partition table.
 
 ## Testing Web Connections on a Device
 

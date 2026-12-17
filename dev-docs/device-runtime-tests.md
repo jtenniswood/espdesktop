@@ -265,7 +265,7 @@ when the native API is enabled.
 
 Record the exact Mac build, firmware source revision, board profile, and
 embedded editor SHA-256 for each USB test. Compile both USB profiles
-explicitly. The regular PR firmware matrix is not USB profile coverage.
+explicitly.
 
 Fresh setup with the panel's Wi-Fi radio off is tracked in
 [issue #307](https://github.com/jtenniswood/espdesktop/issues/307).
