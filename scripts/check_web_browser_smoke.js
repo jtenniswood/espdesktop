@@ -5278,7 +5278,7 @@ async function assertDictationCard(browser, testCase) {
     await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictate;Microphone;/.test(
       savedDictation()?.[1] || "") && savedDictation()?.[0] === slot && savedDictation()[1].includes("dictation_hold"),
     "Editing the Dictation card keeps its type and saves Hold to talk with Superwhisper");
-    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Push to dictate$/ }).waitFor();
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Push$/ }).waitFor();
   } finally {
     await context.close();
   }

@@ -2463,7 +2463,7 @@ export function registerCompanionCardTypes(
                 configOptionEnabled(card.options, "app_hide_label");
             if (mode === "dictation") {
                 const sublabel = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION)
-                    ? "Push to dictate" : "Off";
+                    ? "Push" : "Off";
                 preview.labelHtml = '<span class="sp-btn-label-row sp-btn-label-stacked"><span class="sp-btn-label">' +
                     helpers.escHtml(dictateLabel) + '</span><span class="sp-btn-sublabel">' +
                     helpers.escHtml(sublabel) + '</span></span>';

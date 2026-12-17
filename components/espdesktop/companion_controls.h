@@ -1559,7 +1559,7 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
     else lv_obj_clear_state(ref.button, LV_STATE_CHECKED);
     if (ref.dictation_detail && lv_obj_is_valid(ref.dictation_detail)) {
       const auto detail = normalize_display_text(espdesktop_i18n(
-        active ? "On" : ref.dictation_hold ? "Push to dictate" : "Off"));
+        active ? "On" : ref.dictation_hold ? "Push" : "Off"));
       if (detail != lv_label_get_text(ref.dictation_detail))
         lv_label_set_text(ref.dictation_detail, detail.c_str());
     }
