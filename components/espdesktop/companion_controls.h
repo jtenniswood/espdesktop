@@ -925,7 +925,7 @@ struct CompanionCardRef {
   bool dictation = false;
   bool dictation_hold = false;
   uint32_t dictation_touch = 0;
-  std::string dictation_label;
+  lv_obj_t *dictation_detail = nullptr;
 };
 
 struct CompanionSliderRef {
@@ -1268,6 +1268,7 @@ inline void companion_track_card(lv_obj_t *button, const std::string &action_id,
       existing->text_label = text_label;
       existing->shortcut_detail = nullptr;
       existing->shortcut_binding = 0;
+      existing->dictation_detail = nullptr;
     }
     existing->metric_key.clear();
     existing->metric_unit.clear();
@@ -1556,10 +1557,11 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
         : (companion_dictation_toggles().load() & companion_dictation_bit(ref.action_id)) != 0);
     if (active) lv_obj_add_state(ref.button, LV_STATE_CHECKED);
     else lv_obj_clear_state(ref.button, LV_STATE_CHECKED);
-    if (ref.text_label && lv_obj_is_valid(ref.text_label)) {
-      const char *label = active ? (ref.dictation_hold ? "Release to finish" : "Tap to stop") : ref.dictation_label.c_str();
-      if (normalize_display_text(label) != lv_label_get_text(ref.text_label))
-        lv_label_set_display_text(ref.text_label, label);
+    if (ref.dictation_detail && lv_obj_is_valid(ref.dictation_detail)) {
+      const auto detail = normalize_display_text(espdesktop_i18n(
+        active ? "On" : ref.dictation_hold ? "Push to dictate" : "Off"));
+      if (detail != lv_label_get_text(ref.dictation_detail))
+        lv_label_set_text(ref.dictation_detail, detail.c_str());
     }
     sync_card_checked_text_color(ref.button);
   } else {
@@ -1568,6 +1570,16 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
   if (ref.obs_detail || companion_obs_momentary_action(ref.action_id))
     companion_update_obs_detail_contrast(ref, companion_obs_keep_content_bright(snapshot, ref.action_id));
   companion_render_obs_mute(ref, snapshot);
+}
+
+inline void companion_setup_dictation_detail(CompanionCardRef &ref, const lv_font_t *font) {
+  if (!ref.dictation_detail) {
+    ref.dictation_detail = companion_create_card_detail(ref.button);
+    set_card_content_disabled(ref.button, lv_obj_has_state(ref.button, LV_STATE_DISABLED));
+  }
+  if (font) lv_obj_set_style_text_font(ref.dictation_detail, font, LV_PART_MAIN);
+  companion_layout_card_detail(ref.text_label, ref.dictation_detail);
+  companion_refresh_action_card(ref, companion_runtime_snapshot());
 }
 
 inline void companion_refresh_cards_if_requested() {
