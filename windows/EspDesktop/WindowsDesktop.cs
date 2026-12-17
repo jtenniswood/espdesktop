@@ -40,6 +40,14 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private bool? displayAwake;
     public IReadOnlyList<StartApp> Apps => apps;
     public int CatalogueRevision { get; private set; }
+    public bool CompanionUpdateAvailable { get; private set; }
+
+    public void SetCompanionUpdateAvailable(bool available)
+    {
+        if (CompanionUpdateAvailable == available) return;
+        CompanionUpdateAvailable = available;
+        Changed();
+    }
     public int ObsCatalogueRevision { get; private set; }
     public bool ShortcutsEnabled => settings.Shortcuts;
     public bool SupportsObs => obs != null;

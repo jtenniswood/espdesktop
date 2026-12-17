@@ -17,6 +17,7 @@ final class CompanionUpdater: NSObject, ObservableObject, SPUUpdaterDelegate,
         subsystem: Bundle.main.bundleIdentifier ?? "io.espdesktop.app", category: "UpdateNotifications"
     )
 
+    @Published private(set) var updateAvailable = false
     @Published private(set) var isChecking = false
     @Published private(set) var message = ""
     @Published private(set) var sendsUpdateNotifications = UserDefaults.standard.bool(forKey: notificationPreferenceKey)
@@ -171,6 +172,7 @@ final class CompanionUpdater: NSObject, ObservableObject, SPUUpdaterDelegate,
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         let defaults = UserDefaults.standard
         let build = item.versionString
+        updateAvailable = !item.isInformationOnlyUpdate
         guard sendsUpdateNotifications, !item.isInformationOnlyUpdate, !sendingNotification,
               defaults.string(forKey: Self.lastNotifiedBuildKey) != build else { return }
         sendingNotification = true
@@ -204,6 +206,7 @@ final class CompanionUpdater: NSObject, ObservableObject, SPUUpdaterDelegate,
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        updateAvailable = false
         clearUpdateNotification()
     }
 

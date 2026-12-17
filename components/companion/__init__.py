@@ -64,6 +64,8 @@ async def to_code(config):
     esp32.add_idf_sdkconfig_option("CONFIG_HTTPD_WS_SUPPORT", True)
     esp32.add_idf_sdkconfig_option("CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT", True)
     esp32.add_idf_sdkconfig_option("CONFIG_ESP_HTTPS_SERVER_ENABLE", True)
+    # ESP-IDF 6 disables the parent certificate creation option by default.
+    esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_X509_CREATE_C", True)
     esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_X509_CRT_WRITE_C", True)
 
     var = cg.new_Pvariable(config[CONF_ID])

@@ -10,7 +10,7 @@
 #include <esp_partition.h>
 #include <esp_heap_caps.h>
 #include "esphome/core/helpers.h"
-#include <mbedtls/sha256.h>
+#include "../espdesktop/espdesktop_sha256.h"
 #endif
 
 namespace esphome::companion {
@@ -136,8 +136,8 @@ std::array<uint8_t, 16> AppIconStore::application_key(
   std::array<uint8_t, 16> key{};
 #ifdef USE_ESP32
   std::array<uint8_t, 32> digest{};
-  mbedtls_sha256(reinterpret_cast<const uint8_t *>(application_id.data()),
-                 application_id.size(), digest.data(), 0);
+  espdesktop::sha256(reinterpret_cast<const uint8_t *>(application_id.data()),
+                 application_id.size(), digest.data());
   std::copy_n(digest.begin(), key.size(), key.begin());
 #else
   for (size_t i = 0; i < application_id.size(); ++i)
@@ -355,7 +355,7 @@ bool AppIconStore::copy_pixels(const std::string &application_id,
   if (entry == entries_.end()) return false;
   if (!entry->pixels_verified) {
     std::array<uint8_t, 32> actual{};
-    if (mbedtls_sha256(output, APP_ICON_PIXEL_BYTES, actual.data(), 0) != 0 ||
+    if (espdesktop::sha256(output, APP_ICON_PIXEL_BYTES, actual.data()) != 0 ||
         entry->hash != actual) {
       erase_slot_locked(static_cast<uint16_t>(slot));
       return false;
@@ -425,7 +425,7 @@ bool AppIconStore::save(const std::string &application_id,
 #ifdef USE_ESP32
   if (!pixels || size != APP_ICON_PIXEL_BYTES || !application_id_valid(application_id)) return false;
   std::array<uint8_t, 32> actual{};
-  mbedtls_sha256(pixels, size, actual.data(), 0);
+  espdesktop::sha256(pixels, size, actual.data());
   if (actual != hash) return false;
   std::lock_guard<std::mutex> lock(mutex_);
   if (!available_ || std::find(references_.begin(), references_.end(), application_id) == references_.end() ||
