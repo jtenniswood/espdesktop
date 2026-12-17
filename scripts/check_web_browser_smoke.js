@@ -5239,8 +5239,8 @@ async function assertWindowsShortcutSettings(browser, testCase) {
 async function assertDictationCard(browser, testCase) {
   if (testCase.slug !== "guition-esp32-s3-4848s040") return;
   const nativeState = nativeConfigState(testCase.slug);
-  nativeState.document.buttons = {};
-  nativeState.document.settings.button_order = "";
+  nativeState.document.buttons = { 2: COPY_SHORTCUT };
+  nativeState.document.settings.button_order = "2";
   nativeState.document.subpages = {};
   const context = await browser.newContext({ viewport: testCase.viewport });
   await installRoutes(context, testCase.slug, { nativeState });
@@ -5258,17 +5258,19 @@ async function assertDictationCard(browser, testCase) {
     assert.deepEqual(await provider.locator("option").allTextContents(), ["Choose an app", "Superwhisper", "Yogurt"]);
     await provider.selectOption("so.yogurt.app");
     await save.click();
+    const savedDictation = () => Object.entries(nativeState.document.buttons)
+      .find(([, card]) => card.includes("dictation_card"));
     await waitForNativeState(nativeState, () => /^shortcut\.global\.command\+shift\+space;Dictation;Microphone;/.test(
-      nativeState.document.buttons[1] || "") && nativeState.document.buttons[1].includes("dictation_card"),
-    "Yogurt Dictation saves as a system-wide shortcut");
-    const tile = page.locator('.sp-main [data-slot="1"]');
+      savedDictation()?.[1] || ""), "Yogurt Dictation saves as a system-wide shortcut");
+    const [slot] = savedDictation();
+    const tile = page.locator(`.sp-main [data-slot="${slot}"]`);
     await tile.click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
     assert.equal(await provider.inputValue(), "so.yogurt.app");
     await provider.selectOption("com.superduper.superwhisper");
     await save.click();
     await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictation;Microphone;/.test(
-      nativeState.document.buttons[1] || "") && nativeState.document.buttons[1].includes("dictation_card"),
+      savedDictation()?.[1] || "") && savedDictation()?.[0] === slot,
     "Editing the Dictation card keeps its type and saves the Superwhisper hotkey");
   } finally {
     await context.close();
