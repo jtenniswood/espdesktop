@@ -413,3 +413,9 @@ window_windows_maximize=Maximise
 window_windows_monitor_left=Move to Left Monitor
 window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
+
+# Tailscale
+tailscale_status=Estado de Tailscale
+tailscale_connecting=Conectando
+tailscale_action_required=Se requiere iniciar sesión o aprobación
+tailscale_status_unavailable=Estado no disponible

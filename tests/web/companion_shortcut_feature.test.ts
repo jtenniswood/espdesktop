@@ -608,6 +608,7 @@ export function runCompanionShortcutFeatureTests(): void {
     ["network_throughput", "Network"],
     ["processor", "Processor"],
     ["storage", "Storage"],
+    ["tailscale_status", "Tailscale Status"],
   ])) {
     throw new Error("Companion statistic choices must use concise alphabetical labels");
   }

@@ -56,7 +56,10 @@ connection preferences and approved-folder bookmarks locally on the Mac, and
 stores the pairing credential in macOS Keychain. Folder paths remain on the Mac;
 the display receives names and opaque identifiers for approved applications and
 folders. EspDesktop can also share the focused application for its cards. System statistics are shared automatically with your paired display while connected; they contain overall resource usage
-and network throughput, not network contents.
+and network throughput, not network contents. The Mac app also sends its local
+Tailscale connection state to paired displays. The Tailscale Status
+statistic uses this state to show whether the Mac is connected. It shares the
+status only, without Tailscale addresses, account details, or peer information.
 
 Opening the display’s Companion setup page starts pairing on an unpaired
 display and shows a temporary code. This uses the display’s configured web

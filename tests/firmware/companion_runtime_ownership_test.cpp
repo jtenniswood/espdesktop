@@ -24,6 +24,17 @@ int main() {
   assert(companion_can_skip_catalogue_icon_refresh(true, {"app.unused"}, {}, configured_apps));
 
   espdesktop::EspDesktopAppCore first, second;
+  auto &tailscale_runtime = second.companion_runtime();
+  tailscale_runtime.set_connected(true);
+  CompanionSystemMetricsSnapshot tailscale_metrics;
+  tailscale_metrics.tailscale_status = "connected";
+  tailscale_runtime.set_system_metrics(tailscale_metrics);
+  assert(std::string(companion_tailscale_status_key(tailscale_runtime.snapshot())) == "connected");
+  tailscale_runtime.set_connected(false);
+  assert(std::string(companion_tailscale_status_key(tailscale_runtime.snapshot())) == "tailscale_status_unavailable");
+  tailscale_runtime.set_connected(true);
+  assert(std::string(companion_tailscale_status_key(tailscale_runtime.snapshot())) == "tailscale_status_unavailable");
+  tailscale_runtime.set_connected(false);
   first.companion_runtime().set_actions({{"com.example.First", "First"}});
   first.companion_runtime().set_connected(true);
   assert(first.companion_runtime().consume_refresh_request());
