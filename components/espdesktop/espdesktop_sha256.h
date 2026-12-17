@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#ifdef ESP_PLATFORM
 #include <esp_idf_version.h>
+#endif
 
-#if ESP_IDF_VERSION_MAJOR >= 6
+#if defined(ESP_PLATFORM) && ESP_IDF_VERSION_MAJOR >= 6
 #include <psa/crypto.h>
 #else
 #include <mbedtls/sha256.h>
@@ -13,7 +15,7 @@
 namespace espdesktop {
 
 inline int sha256(const uint8_t *data, size_t size, uint8_t *digest) {
-#if ESP_IDF_VERSION_MAJOR >= 6
+#if defined(ESP_PLATFORM) && ESP_IDF_VERSION_MAJOR >= 6
   size_t written = 0;
   return psa_hash_compute(PSA_ALG_SHA_256, data, size, digest, 32, &written);
 #else
