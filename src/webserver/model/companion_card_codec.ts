@@ -2,6 +2,33 @@ import type { CardConfig } from "../contracts/types";
 import { COMPANION_SYSTEM_METRICS, OBS_CONFIRMATION_CONTROLS } from "../generated/companion_capabilities";
 import type { CompanionCardModel, CompanionCardModeId } from "./companion_card";
 import { retiredSavedCardType } from "./card";
+import { configOptionEnabled, configOptionValue } from "./config_primitives";
+
+export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
+export const YOGURT_SHORTCUT_PREFIX = GLOBAL_SHORTCUT_PREFIX + "yogurt.";
+export const YOGURT_DEFAULT_SHORTCUT = GLOBAL_SHORTCUT_PREFIX + "command+shift+space";
+export const YOGURT_SOLO_KEYS = [
+  ["fn", "Fn"], ["rightshift", "Right Shift"], ["rightoption", "Right Option"],
+  ["rightcommand", "Right Command"], ["rightcontrol", "Right Control"],
+] as const;
+
+export function isYogurtSoloKey(key: string): boolean {
+  return YOGURT_SOLO_KEYS.some(([candidate]) => candidate === key);
+}
+export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
+export const COMPANION_DICTATION_OPTION = "dictation_card";
+export const COMPANION_DICTATION_HOLD_OPTION = "dictation_hold";
+
+export const COMPANION_DICTATION_APPS = [
+  { id: "com.superduper.superwhisper", label: "Superwhisper", preset: "com.superduper.superwhisper:0" },
+  { id: "so.yogurt.app", label: "Yogurt", preset: "so.yogurt.app:12" },
+] as const;
+
+export function companionDictationApp(card: Partial<CardConfig>) {
+  if (!card.entity?.startsWith(GLOBAL_SHORTCUT_PREFIX)) return undefined;
+  const preset = configOptionValue(card.options, COMPANION_SHORTCUT_PRESET_OPTION);
+  return COMPANION_DICTATION_APPS.find(app => app.preset === preset);
+}
 
 export const COMPANION_FOLDER_PREFIX = "folder.";
 export const COMPANION_OBS_PREFIX = "obs.";
@@ -63,6 +90,8 @@ export function companionMetricForEntity(entity: unknown) {
 
 export function companionSavedCardMode(config: Partial<CardConfig>): CompanionCardModeId {
   const entity = config.entity || "";
+  if (configOptionEnabled(config.options, COMPANION_DICTATION_OPTION) &&
+      (entity === GLOBAL_SHORTCUT_PREFIX || companionDictationApp(config))) return "dictation";
   if (entity.startsWith("shortcut.")) return "shortcut";
   if (entity.startsWith("window.")) return "window";
   if (entity.startsWith(COMPANION_FOLDER_PREFIX)) return "folder";
@@ -92,6 +121,7 @@ export function decodeCompanionCard(config: Partial<CardConfig>, mode = companio
   const entity = config.entity || "";
   switch (mode) {
     case "app": return { mode, applicationId: entity };
+    case "dictation":
     case "shortcut": return { mode, shortcutId: entity };
     case "folder": return { mode, folderId: entity };
     case "obs_output": return { mode, actionId: obsOutputCardEntity(entity) };
@@ -117,6 +147,7 @@ export function encodeCompanionCard(model: CompanionCardModel, original: CardCon
   const config = { ...original };
   switch (model.mode) {
     case "app": config.entity = model.applicationId; break;
+    case "dictation":
     case "shortcut": config.entity = model.shortcutId; break;
     case "folder": config.entity = model.folderId; break;
     case "obs_output":

@@ -5,7 +5,7 @@
 #include "external_memory_allocator.h"
 #include "native_api_setting.h"
 #ifdef USE_COMPANION
-#include <mbedtls/sha256.h>
+#include "espdesktop_sha256.h"
 #endif
 
 namespace espdesktop::home_assistant {
@@ -31,8 +31,8 @@ inline std::string automatic_card_id(int page, int slot, const ParsedCfg &config
     identity += "/" + std::to_string(field.size()) + ":" + field;
   }
   uint8_t digest[32]{};
-  if (mbedtls_sha256(reinterpret_cast<const unsigned char *>(identity.data()),
-                    identity.size(), digest, 0) != 0) return {};
+  if (espdesktop::sha256(reinterpret_cast<const unsigned char *>(identity.data()),
+                    identity.size(), digest) != 0) return {};
   constexpr char hex[] = "0123456789abcdef";
   std::string id;
   id.reserve(32);
@@ -128,6 +128,7 @@ inline std::string list_cards() {
 
 inline std::string shortcut_application(const SharedCard &card) {
   if (!companion_encoded_url(card.config.sensor).empty() ||
+      companion_global_shortcut(card.config.entity) ||
       !companion_shortcut_action_valid(card.config.entity)) return {};
   const auto preset = cfg_option_value(card.config.options, "app_shortcut_preset");
   if (auto app = companion_shortcut_preset_app(preset); !app.empty()) return app;

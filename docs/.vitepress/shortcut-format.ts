@@ -21,6 +21,7 @@ export function shortcutCatalogue(definitions: AppShortcutApplication[]) {
         ...(app.additionalShortcuts ?? []),
         ...(app.claudeShortcuts ?? []),
         ...(app.moreShortcuts ?? []),
+        ...(app.panelShortcuts ?? []),
       ],
     }))
 }
@@ -40,7 +41,7 @@ const windowsKeyLabels: Record<string, string> = {
 export function displayKeys(shortcut: string, platform = 'macos') {
   if (shortcut === 'escape-twice') return 'Escape twice'
   if (shortcut === 'claude-escape') return 'Escape (Claude)'
-  return shortcut.replace(/^scoped\./, '').split('~').map(stroke => stroke.split('+')
+  return shortcut.replace(/^(?:scoped|global)\./, '').split('~').map(stroke => stroke.split('+')
     .map(key => (platform === 'windows' ? windowsKeyLabels[key] : undefined) ?? keyLabels[key] ?? (key.startsWith('keypad')
       ? 'Keypad ' + key.slice(6) : key[0].toUpperCase() + key.slice(1)))
     .join(' + ')).join(' then ')

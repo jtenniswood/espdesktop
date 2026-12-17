@@ -804,6 +804,42 @@ int main() {
   });
   assert(invoke_companion_action_for_app("shortcut.control+w", "standalone", "", "new_window", "custom", 0));
   assert(guarded_invocations == 1 && sent_action == "shortcut.control+w" && shortcut_target.empty());
+  {
+    const auto dictation = normalize_parsed_cfg(parse_cfg(
+        "shortcut.global.command+shift+space;Dictation;Microphone;Auto;;;companion;;app_shortcut_preset=so.yogurt.app%3A12,dictation_card,dictation_hold"));
+    assert(companion_shortcut_preset_normalized(dictation) == "so.yogurt.app:12");
+    assert(companion_dictation_card(dictation));
+    assert(cfg_option_token_present(dictation.options, "dictation_hold"));
+    const auto custom_dictation = normalize_parsed_cfg(parse_cfg(
+        "shortcut.global.yogurt.fn;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=so.yogurt.app%3A12,dictation_card,dictation_hold"));
+    assert(companion_dictation_card(custom_dictation));
+    assert(cfg_option_token_present(custom_dictation.options, "dictation_hold"));
+    assert(companion_action_available(custom_dictation.entity));
+    assert(companion_shortcut_action_valid("shortcut.global.yogurt.shift+d"));
+    assert(companion_shortcut_action_valid("shortcut.global.yogurt.f8"));
+    assert(!companion_shortcut_action_valid("shortcut.global.yogurt.d"));
+    assert(!companion_shortcut_action_valid("shortcut.global.yogurt.shift+rightoption"));
+    constexpr auto action = "shortcut.global.option+space";
+    constexpr auto app = "com.superduper.superwhisper";
+    assert(companion_shortcut_action_valid(action));
+    assert(!companion_shortcut_action_valid("shortcut.global.space"));
+    assert(!companion_shortcut_action_valid("shortcut.global.scoped.option+space"));
+    assert(companion_shortcut_label(action) == companion_shortcut_label("shortcut.option+space"));
+    assert(companion_app_scoped_shortcut(action).empty());
+    assert(companion_shortcut_catalog::has_global_shortcuts(app));
+    const int before = guarded_invocations;
+    assert(invoke_companion_action_for_app(action, "global-home", "", "new_window", "com.superduper.superwhisper:0", 0));
+    assert(guarded_invocations == before + 1 && sent_action == "shortcut.option+space" && shortcut_target.empty());
+    assert(invoke_companion_action_for_app(action, "global-subpage", app, "new_window", "", 0));
+    assert(guarded_invocations == before + 2 && sent_action == "shortcut.option+space" && shortcut_target.empty());
+    companion_runtime_service().set_windows_shortcuts(true);
+    assert(!invoke_companion_action_for_app(action, "global-windows", app, "new_window", "", 0));
+    assert(guarded_invocations == before + 2);
+    companion_runtime_service().set_windows_shortcuts(false);
+    assert(invoke_companion_action_for_app("shortcut.global.command+shift+space", "yogurt-dictation",
+                                           "so.yogurt.app", "new_window", "so.yogurt.app:12", 0));
+    assert(guarded_invocations == before + 3 && sent_action == "shortcut.command+shift+space" && shortcut_target.empty());
+  }
   assert(companion_shortcut_action_valid("shortcut.scoped.command+k~command+s"));
   assert(companion_shortcut_action_valid("shortcut.scoped.shift+keypadenter"));
   assert(companion_shortcut_action_valid("shortcut.scoped.keypaddecimal"));

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 29,
+  "catalogueVersion": 31,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -352,6 +352,14 @@
     {
       "path": "zoom.json",
       "offline": true
+    }
+  ],
+  "panelEntries": [
+    {
+      "path": "omniwm.json"
+    },
+    {
+      "path": "superwhisper.json"
     }
   ]
 }

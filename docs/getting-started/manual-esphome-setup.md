@@ -12,7 +12,7 @@ The normal [browser install](/screens/4848s040#set-up-espdesktop) is the easiest
 ## What You Need
 
 - A supported ESP32 panel.
-- ESPHome 2026.12.1, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer. ESP32-P4 WiFi packages require at least ESPHome 2026.11.0. EspDesktop’s packages select ESP-IDF 5.5.6 automatically to support Companion.
+- ESPHome 2026.12.1, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer. ESP32-P4 WiFi packages require at least ESPHome 2026.11.0. ESPHome 2026.12.1 selects ESP-IDF 6.1.1 automatically.
 - A USB-C data cable for the first install.
 - Your WiFi name and password, unless you are using an advanced wired Ethernet option.
 

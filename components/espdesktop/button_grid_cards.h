@@ -524,8 +524,10 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   const bool tokenized_card = companion_obs_tokenized_card(p.entity);
   const bool obs_mute = companion_obs_audio_uuid(p.entity, "obs.mute.");
   const bool direct_transition = companion_obs_transition_target(p.entity);
+  const bool dictation = companion_dictation_card(p);
   const std::string obs_alias = p.entity.rfind("obs.", 0) == 0 ? p.label : "";
-  const bool dynamic_label = obs_status || tokenized_card || p.entity == "obs.replay" || p.label.empty() || !obs_alias.empty();
+  const bool dynamic_label = !dictation &&
+      (obs_status || tokenized_card || p.entity == "obs.replay" || p.label.empty() || !obs_alias.empty());
   const auto obs_snapshot = tokenized_card ? companion_runtime_snapshot() : CompanionRuntimeSnapshot{};
   const bool url_card = !companion_encoded_url(p.sensor).empty();
   const bool available = url_card
@@ -536,7 +538,9 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
         companion_default_action_label(p.entity, p.sensor, tokenized_card ? &obs_snapshot : nullptr),
         tokenized_card ? &obs_snapshot : nullptr)
     : p.label;
-  if (p.type == "companion_mac_lock" && label == card_runtime_label(p.type)) {
+  if (dictation && (p.label.empty() || p.label == "Dictation")) {
+    lv_label_set_display_text(s.text_lbl, espdesktop_i18n("Dictate"));
+  } else if (p.type == "companion_mac_lock" && label == card_runtime_label(p.type)) {
     lv_label_set_display_text(s.text_lbl, espdesktop_i18n_key("lock_machine"));
   } else {
     lv_label_set_display_text(s.text_lbl, label.c_str());
@@ -579,6 +583,15 @@ inline void setup_companion_card(BtnSlot &s, const ParsedCfg &p,
   companion_track_card(s.btn, p.entity, p.sensor, s.text_lbl, dynamic_label, true, obs_alias,
     obs_mute ? s.icon_lbl : nullptr, obs_mute ? icon : nullptr,
     obs_mute ? find_icon("Microphone Off") : nullptr);
+  if (dictation) {
+    for (auto &ref : companion_card_refs()) {
+      if (ref.button != s.btn) continue;
+      ref.dictation = true;
+      ref.dictation_hold = cfg_option_token_present(p.options, "dictation_hold");
+      break;
+    }
+    companion_request_card_refresh();
+  }
   if (tokenized_card) companion_remember_rendered_obs(s.btn, obs_snapshot);
   set_card_disabled_state(s.btn, !available);
   if (obs_status) {

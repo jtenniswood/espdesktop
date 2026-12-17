@@ -201,10 +201,18 @@ export function runCompanionShortcutFeatureTests(): void {
     COMPANION_SHORTCUT_APPS.pop();
   }
   const companionModes = companionCardModeOptions();
-  if (companionModes.map(([mode]) => mode).join() !== "app,shortcut,url,folder,obs,obs_mic,obs_studio,obs_take,obs_transition,obs_status,obs_replay,obs_replay_buffer,obs_output,obs_brb,apple_shortcut,stats,window" ||
+  if (companionModes.map(([mode]) => mode).join() !== "app,shortcut,dictation,url,folder,obs,obs_mic,obs_studio,obs_take,obs_transition,obs_status,obs_replay,obs_replay_buffer,obs_output,obs_brb,apple_shortcut,stats,window" ||
       !companionCardModeValid("window") || companionCardModeValid("webapp") || companionCardModeValid("home_assistant") ||
       companionCardDefaultIcon("shortcut") !== "Keyboard") {
     throw new Error("Companion card modes must come from the generated product contract");
+  }
+  const dictationPreset = { ...emptyCardConfig("companion"), entity: "shortcut.global.command+shift+space",
+    options: "app_shortcut_preset=so.yogurt.app%3A12" };
+  const dictationCard = { ...dictationPreset, options: dictationPreset.options + ",dictation_card" };
+  if (companionCardMode(dictationPreset) !== "shortcut" || companionCardMode(dictationCard) !== "dictation" ||
+      companionCardDefaultIcon("dictation") !== "Microphone" ||
+      normalizeCompanionAppOptions(dictationCard) !== dictationCard.options) {
+    throw new Error("Only dedicated Dictation cards retain the Dictation editor and save its provider preset");
   }
   const appleShortcutID = "appleshortcut.00000000-0000-0000-0000-000000000001";
   const appleShortcutCard = { ...emptyCardConfig("companion"), entity: appleShortcutID, label: "Start Design Session" };
