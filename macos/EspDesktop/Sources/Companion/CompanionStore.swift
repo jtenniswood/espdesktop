@@ -308,9 +308,9 @@ final class CompanionStore: NSObject, ObservableObject {
         dictationHold.release(from: session)
     }
 
-    func toggleYogurtDictation() async -> Bool {
+    func toggleYogurtDictation(keys: String?) async -> Bool {
         guard !sessionLock.refresh(), sessionLock.displayAwake != false else { return false }
-        return await dictationHold.toggleYogurt()
+        return await dictationHold.toggleYogurt(keys: keys)
     }
 
     var supportsLaunchAtLogin: Bool {

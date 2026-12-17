@@ -8,20 +8,37 @@ final class CompanionDictationHoldTests: XCTestCase {
             CompanionDictationHold.YogurtBinding(settings: Data(json.utf8))
         }
         XCTAssertEqual(binding(#"{"dictation":{"on":true}}"#), .defaultChord)
-        XCTAssertEqual(binding(#"{"dictation":{"on":true,"shortcut":"RightShift"}}"#), .rightShift)
+        XCTAssertEqual(binding(#"{"dictation":{"on":true,"shortcut":"RightShift"}}"#), .modifier(.rightShift))
+        XCTAssertEqual(binding(#"{"dictation":{"on":true,"shortcut":"Fn"}}"#), .modifier(.fn))
         XCTAssertNil(binding(#"{"dictation":{"on":false,"shortcut":"RightShift"}}"#))
         XCTAssertNil(binding(#"{"dictation":{"on":true,"shortcut":"Cmd+K"}}"#))
     }
 
     func testYogurtRightShiftEmitsTheDeviceBitOnlyOnPress() throws {
         let source = try XCTUnwrap(CGEventSource(stateID: .hidSystemState))
-        let (down, up) = try XCTUnwrap(CompanionKeyboardShortcut.rightShiftEvents(source: source))
+        let (down, up) = try XCTUnwrap(CompanionKeyboardShortcut.DictationModifier.rightShift.events(source: source))
         XCTAssertEqual(down.type, .flagsChanged)
         XCTAssertEqual(up.type, .flagsChanged)
         XCTAssertEqual(down.getIntegerValueField(.keyboardEventKeycode), 60)
         XCTAssertEqual(up.getIntegerValueField(.keyboardEventKeycode), 60)
         XCTAssertEqual(down.flags.rawValue, CGEventFlags.maskShift.rawValue | 4)
         XCTAssertTrue(up.flags.isEmpty)
+
+        let (fnDown, fnUp) = try XCTUnwrap(CompanionKeyboardShortcut.DictationModifier.fn.events(source: source))
+        XCTAssertEqual(fnDown.type, .flagsChanged)
+        XCTAssertEqual(fnDown.getIntegerValueField(.keyboardEventKeycode), 63)
+        XCTAssertEqual(fnDown.flags, .maskSecondaryFn)
+        XCTAssertEqual(fnUp.type, .flagsChanged)
+        XCTAssertTrue(fnUp.flags.isEmpty)
+    }
+
+    func testYogurtChordUsesSelectedKeys() {
+        let chord = CompanionKeyboardShortcut.yogurtChord("control+option+d")
+        XCTAssertEqual(chord?.keyCode, 2)
+        XCTAssertEqual(chord?.flags, [.maskControl, .maskAlternate])
+        XCTAssertNotNil(CompanionKeyboardShortcut.yogurtChord("f8"))
+        XCTAssertNil(CompanionKeyboardShortcut.yogurtChord("d"))
+        XCTAssertEqual(CompanionKeyboardShortcut.yogurtChord("shift+d")?.flags, .maskShift)
     }
 
     @MainActor
@@ -40,7 +57,7 @@ final class CompanionDictationHoldTests: XCTestCase {
         XCTAssertTrue(hold.handle("dictation.hold.renew", request: "one", from: session))
         await fulfillment(of: [expired], timeout: 2)
         XCTAssertFalse(hold.handle("dictation.hold.stop", request: "one", from: session))
-        XCTAssertEqual(starts, ["shortcut.command+shift+space:so.yogurt.app"])
+        XCTAssertEqual(starts, ["dictation.hold.yogurt.start:so.yogurt.app"])
     }
 
     @MainActor
@@ -51,7 +68,8 @@ final class CompanionDictationHoldTests: XCTestCase {
         let hold = CompanionDictationHold(lease: .seconds(1), minimumHold: .milliseconds(80)) { _, _ in
             { releases += 1; ended.fulfill() }
         }
-        XCTAssertTrue(hold.handle("dictation.hold.superwhisper.start", request: "one", from: session))
+        XCTAssertFalse(hold.handle("dictation.hold.yogurt.command+d.start", request: "one", from: session))
+        XCTAssertTrue(hold.handle("dictation.hold.yogurt.fn.start", request: "one", from: session))
         XCTAssertTrue(hold.handle("dictation.hold.stop", request: "one", from: session))
         XCTAssertFalse(hold.handle("dictation.hold.renew", request: "one", from: session))
         XCTAssertEqual(releases, 0)

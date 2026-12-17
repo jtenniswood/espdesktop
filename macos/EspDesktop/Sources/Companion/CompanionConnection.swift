@@ -961,8 +961,11 @@ final class CompanionConnection: NSObject {
                 let requestingTask = task
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
-                    if actionIdentifier == CompanionDictationHold.yogurtToggle {
-                        let accepted = await self.resources.toggleYogurtDictation()
+                    let yogurtToggle = CompanionDictationHold.yogurtToggle
+                    if actionIdentifier == yogurtToggle || actionIdentifier.hasPrefix(yogurtToggle + ".") {
+                        let keys = actionIdentifier == yogurtToggle ? nil
+                            : String(actionIdentifier.dropFirst(yogurtToggle.count + 1))
+                        let accepted = await self.resources.toggleYogurtDictation(keys: keys)
                         guard self.task === requestingTask, self.sessionAuthenticated else { return }
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
                                        "status": accepted ? "performed" : "not_allowed"])

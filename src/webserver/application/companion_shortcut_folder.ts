@@ -82,7 +82,7 @@ export function replaceCompanionDefinitions(apps: readonly AppShortcutApplicatio
     return shortcutChanged;
 }
 
-import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, companionSavedCardMode, obsConfirmableToggle } from "../model/companion_card_codec";
+import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, COMPANION_FOLDER_PREFIX, COMPANION_SHORTCUT_PRESET_OPTION, GLOBAL_SHORTCUT_PREFIX, YOGURT_SHORTCUT_PREFIX, companionSavedCardMode, isYogurtSoloKey, obsConfirmableToggle } from "../model/companion_card_codec";
 import type { CompanionAction } from "../api/companion_catalogue";
 import {
     configOptionEnabled,
@@ -184,7 +184,8 @@ export function normalizeCompanionAppShortcutOptions(card: any): string {
         return finish(setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetMarker));
     }
     const presetIdentity = companionShortcutPresetIdentity(card, true);
-    if (presetIdentity && companionShortcutActionIdValid(card.entity)) {
+    if (presetIdentity && (companionShortcutActionIdValid(card.entity) ||
+        (companionSavedCardMode(card) === "dictation" && card.entity.startsWith(YOGURT_SHORTCUT_PREFIX)))) {
         let options = setConfigOptionValue("", COMPANION_SHORTCUT_PRESET_OPTION, presetIdentity);
         const dictation = companionSavedCardMode(card) === "dictation";
         options = setConfigOption(options, COMPANION_DICTATION_OPTION, dictation);
@@ -425,13 +426,17 @@ export function companionShortcutActionIdValid(actionId: unknown): boolean {
     const global = actionId.startsWith(GLOBAL_SHORTCUT_PREFIX);
     if (!global && (isSafariUnmodifiedShortcut(actionId) || isClaudeScopedShortcut(actionId) ||
         isBooksExtendedShortcut(actionId) || actionId === CHATGPT_CLEAR_UNREADS_ACTION)) return true;
-    const parts = actionId.slice((global ? GLOBAL_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX).length).split("+");
+    const yogurt = actionId.startsWith(YOGURT_SHORTCUT_PREFIX);
+    const prefix = yogurt ? YOGURT_SHORTCUT_PREFIX : global ? GLOBAL_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
+    const keys = actionId.slice(prefix.length);
+    if (yogurt && (isYogurtSoloKey(keys) || /^f(?:[1-9]|1[0-9]|20)$/.test(keys))) return true;
+    const parts = keys.split("+");
     if (parts.length < 2 || parts.length > 5) return false;
     const key = parts.pop() || "";
     const modifiers = parts;
     if (new Set(modifiers).size !== modifiers.length ||
         modifiers.some((modifier) => !COMPANION_SHORTCUT_MODIFIERS.has(modifier)) ||
-        !modifiers.some((modifier) => modifier === "command" || modifier === "control" || modifier === "option")) {
+        (!yogurt && !modifiers.some((modifier) => modifier === "command" || modifier === "control" || modifier === "option"))) {
         return false;
     }
     return shortcutKeyValid(key);

@@ -810,6 +810,15 @@ int main() {
     assert(companion_shortcut_preset_normalized(dictation) == "so.yogurt.app:12");
     assert(companion_dictation_card(dictation));
     assert(cfg_option_token_present(dictation.options, "dictation_hold"));
+    const auto custom_dictation = normalize_parsed_cfg(parse_cfg(
+        "shortcut.global.yogurt.fn;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=so.yogurt.app%3A12,dictation_card,dictation_hold"));
+    assert(companion_dictation_card(custom_dictation));
+    assert(cfg_option_token_present(custom_dictation.options, "dictation_hold"));
+    assert(companion_action_available(custom_dictation.entity));
+    assert(companion_shortcut_action_valid("shortcut.global.yogurt.shift+d"));
+    assert(companion_shortcut_action_valid("shortcut.global.yogurt.f8"));
+    assert(!companion_shortcut_action_valid("shortcut.global.yogurt.d"));
+    assert(!companion_shortcut_action_valid("shortcut.global.yogurt.shift+rightoption"));
     constexpr auto action = "shortcut.global.option+space";
     constexpr auto app = "com.superduper.superwhisper";
     assert(companion_shortcut_action_valid(action));

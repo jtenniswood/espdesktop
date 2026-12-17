@@ -5271,6 +5271,26 @@ async function assertDictationCard(browser, testCase) {
     assert.equal(await provider.inputValue(), "so.yogurt.app");
     const behaviour = page.getByLabel("Button behaviour", { exact: true });
     assert.equal(await behaviour.inputValue(), "toggle");
+    const key = page.getByLabel("Key", { exact: true });
+    const control = page.getByRole("button", { name: "⌃ Control", exact: true });
+    assert.equal(await key.inputValue(), "automatic");
+    await control.click();
+    await key.selectOption("d");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.control+d;"),
+      "Yogurt Dictation saves the custom shortcut");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "d");
+    assert.equal(await control.getAttribute("aria-pressed"), "true");
+    await behaviour.selectOption("hold");
+    await key.selectOption("fn");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.fn;") &&
+      savedDictation()[1].includes("dictation_hold"), "Yogurt Hold to talk saves Fn");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "fn");
     await behaviour.selectOption("hold");
     await provider.selectOption("com.superduper.superwhisper");
     assert.equal(await behaviour.inputValue(), "hold");

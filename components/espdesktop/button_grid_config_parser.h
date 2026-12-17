@@ -1374,7 +1374,9 @@ inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p) {
 
 inline bool companion_dictation_card(const ParsedCfg &p) {
   return p.type == "companion" && cfg_option_token_present(p.options, "dictation_card") &&
-      (p.entity == "shortcut.global.option+space" || p.entity == "shortcut.global.command+shift+space");
+      (p.entity == "shortcut.global.option+space" || p.entity == "shortcut.global.command+shift+space" ||
+       (!companion_yogurt_shortcut_keys(p.entity).empty() &&
+        cfg_option_value(p.options, "app_shortcut_preset") == "so.yogurt.app:12"));
 }
 
 inline std::string companion_card_options_normalized(const ParsedCfg &p) {

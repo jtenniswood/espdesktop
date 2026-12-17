@@ -34,8 +34,11 @@ inline bool send_dictation_command(const std::string &action, const std::string 
 }
 
 inline bool invoke_dictation_toggle(const std::string &action_id, const std::string &request) {
-  if (companion_dictation_bit(action_id) == 2)
-    return send_dictation_command("dictation.yogurt.toggle", request);
+  if (companion_dictation_bit(action_id) == 2) {
+    const auto keys = companion_yogurt_shortcut_keys(action_id);
+    return send_dictation_command(keys.empty() ? "dictation.yogurt.toggle"
+                                              : "dictation.yogurt.toggle." + std::string(keys), request);
+  }
   return invoke_companion_action(action_id, request);
 }
 
@@ -79,8 +82,9 @@ inline void dictation_button_event(lv_event_t *event) {
     auto sequence = companion_next_request_number();
     if (!sequence) sequence = companion_next_request_number();
     const auto request = dictation_request(sequence);
-    const char *action = companion_dictation_bit(ref->action_id) == 1
-        ? "dictation.hold.superwhisper.start" : "dictation.hold.yogurt.start";
+    const auto keys = companion_yogurt_shortcut_keys(ref->action_id);
+    const std::string action = companion_dictation_bit(ref->action_id) == 1 ? "dictation.hold.superwhisper.start"
+        : keys.empty() ? "dictation.hold.yogurt.start" : "dictation.hold.yogurt." + std::string(keys) + ".start";
     if (!companion_expect_action_result(request, [sequence] {
           companion_dictation_confirmed_hold().store(sequence);
           companion_request_card_refresh();
