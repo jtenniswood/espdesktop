@@ -9,7 +9,8 @@ companion:
   usb_serial_jtag: true
 
 substitutions:
-  companion_native_usb_socket_count: "20"
+  # Allow the 7-inch V3 network budget plus two USB loopback sockets.
+  companion_native_usb_socket_count: "26"
 
 esp32:
   framework:

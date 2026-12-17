@@ -37,7 +37,7 @@ esp32:
     sdkconfig_options:
       CONFIG_SDMMC_HOST_DEFAULT: "y"
       # Reserve sockets for the native API, Companion, web editor, artwork,
-      # OTA, and mDNS. ESPHome calculates a minimum of 24 for this panel.
+      # OTA, and mDNS. The ESP-IDF web server also uses two UDP control sockets.
       CONFIG_LWIP_MAX_SOCKETS: "24"
       # HTTPS firmware checks need more stack on ESP32-P4; the default main
       # task stack can trip the stack protector during mbedTLS setup.

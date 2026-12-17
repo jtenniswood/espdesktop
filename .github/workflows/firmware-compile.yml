@@ -122,7 +122,7 @@ jobs:
             exit 1
           fi
 
-      - name: Prepare isolated firmware build directories
+      - name: Prepare isolated ESPHome cache
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
           RUN_CACHE_ROOT="${RUNNER_TEMP}/espdesktop-esphome/${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.slug }}"
@@ -162,18 +162,21 @@ jobs:
       - name: Compile firmware
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
-          # The runner and Docker daemon have separate filesystems.
+          # The runner and Docker daemon have separate filesystems. Keep
+          # toolchain files on the daemon and copy back only the build output.
           ${DOCKER} volume create "${TOOLCHAIN_CACHE_VOLUME}" >/dev/null
           ${DOCKER} run --rm --user 0:0 --entrypoint /bin/chown \
             -v "${TOOLCHAIN_CACHE_VOLUME}:/cache" "${ESPHOME_IMAGE}" "$(id -u):$(id -g)" /cache
 
           compile_config() {
-            local config_file="$1" build_cache="$2" minimum_headroom="${3:-0}"
+            local config_file="$1" build_output="$2" minimum_headroom="${3:-0}"
             container=$(${DOCKER} create \
+              --cpus 2 --memory 4g --memory-swap 4g \
               --user "$(id -u):$(id -g)" \
               -e HOME=/config \
               -e PLATFORMIO_CORE_DIR=/cache/platformio \
               -e UV_CACHE_DIR=/cache/uv-cache \
+              -e ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT=2 \
               -e PLATFORMIO_SETTING_ENABLE_TELEMETRY=false \
               -v "${TOOLCHAIN_CACHE_VOLUME}:/cache" \
               "${ESPHOME_IMAGE}" \
@@ -190,12 +193,12 @@ jobs:
             local status=0
             ${DOCKER} start -a "${container}" || status=$?
             if ! ${DOCKER} cp \
-              "${container}:/config/${BUILD_INPUT_DIR}/.esphome/build" "${build_cache}/"; then
+              "${container}:/config/${BUILD_INPUT_DIR}/.esphome/build" "${build_output}/"; then
               echo "::error::Could not copy firmware build output for ${config_file}"
               status=1
             fi
             python3 scripts/report_firmware_size.py \
-              --target "${config_file}" --build-root "${build_cache}" \
+              --target "${config_file}" --build-root "${build_output}" \
               --compile-status "${status}" --minimum-headroom-kib "${minimum_headroom}" || status=1
             cleanup_container
             trap - EXIT
@@ -225,10 +228,11 @@ jobs:
         if: always()
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
-          if [ -z "${RUN_CACHE_ROOT:-}" ]; then
-            exit 0
+          if [ -n "${DOCKER:-}" ] && [ -n "${TOOLCHAIN_CACHE_VOLUME:-}" ]; then
+            ${DOCKER} volume rm "${TOOLCHAIN_CACHE_VOLUME}" || true
           fi
-          if ${DOCKER} volume inspect "${TOOLCHAIN_CACHE_VOLUME}" >/dev/null 2>&1; then
-            ${DOCKER} volume rm "${TOOLCHAIN_CACHE_VOLUME}"
+          if [ -z "${RUN_CACHE_ROOT:-}" ]; then
+            echo "No firmware cache paths were prepared."
+            exit 0
           fi
           rm -rf "${RUN_CACHE_ROOT}"
