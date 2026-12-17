@@ -11,7 +11,7 @@ struct CompanionWindowActionCapability {
 }
 
 enum CompanionCapabilities {
-    static let version = 25
+    static let version = 26
     static let protocolVersion = 4
     static let protocolPath = "/companion/v4"
     static let maximumTextFrameBytes = 16384
@@ -33,6 +33,7 @@ enum CompanionCapabilities {
         "capabilities",
         "catalogue.request",
         "catalogue.page",
+        "twitch.state",
         "action.invoke",
         "action.result",
         "value.set",
@@ -76,6 +77,7 @@ enum CompanionCapabilities {
         "obs_replay_buffer": "OBS Replay Buffer",
         "obs_output": "OBS Output Control",
         "obs_brb": "Break",
+        "twitch": "Twitch",
         "apple_shortcut": "Run Apple Shortcut",
         "stats": "Stats",
         "window": "Window Management",

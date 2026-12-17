@@ -8,6 +8,9 @@ export interface CompanionAction {
   readonly obsDetail?: string;
   readonly obsAvailable?: boolean;
   readonly shortcutColor?: number;
+  readonly twitchDetail?: string;
+  readonly twitchAvailable?: boolean;
+  readonly twitchActive?: boolean;
 }
 export interface CompanionDefinitions {
   readonly applications: readonly AppShortcutApplication[];
@@ -80,7 +83,9 @@ export function createCompanionCatalogueMonitor(
           action.id !== actions[index]?.id || action.label !== actions[index]?.label ||
           action.iconHash !== actions[index]?.iconHash || action.obsState !== actions[index]?.obsState ||
           action.obsDetail !== actions[index]?.obsDetail || action.obsAvailable !== actions[index]?.obsAvailable ||
-          action.shortcutColor !== actions[index]?.shortcutColor);
+          action.shortcutColor !== actions[index]?.shortcutColor ||
+          action.twitchDetail !== actions[index]?.twitchDetail || action.twitchAvailable !== actions[index]?.twitchAvailable ||
+          action.twitchActive !== actions[index]?.twitchActive);
       if (changed) {
         lastActions = actions;
         onActions(actions);
