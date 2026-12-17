@@ -6,7 +6,9 @@ const phone = $('#phone')
 const reader = $('#reader')
 const overview = $('#overview')
 let current = -1
-let filter = false
+const latest = new Set(editions.map(c => c.id))
+concepts.push(...editions)
+let filter = latest.has(location.hash.slice(1).split('/')[0]) ? 'new' : 'all'
 let savedY = 0
 const picks = new Set()
 const storageKey = 'espdesktop-homepage-favourites'
@@ -16,7 +18,7 @@ try {
   }
 } catch { /* A private file preview may have no storage. */ }
 
-$('#back').innerHTML = icon('grid') + '<span>All concepts</span>'
+$('#back').innerHTML = icon('grid') + '<span>Gallery</span>'
 $('#prev').innerHTML = icon('left')
 $('#next').innerHTML = icon('right')
 favourite.innerHTML = icon('star')
@@ -40,14 +42,22 @@ const cards = concepts.map((c,i)=>{
   resize.observe(card.firstElementChild)
   return card
 })
+function visible(c) {
+  if (filter === 'new') return latest.has(c.id)
+  if (filter === 'saved') return picks.has(c.id)
+  return true
+}
 function updatePicks() {
   $('#saved span').textContent = picks.size
-  pressed($('#saved'), filter)
-  pressed($('#everything'), !filter)
-  $('#empty').hidden = !filter || picks.size > 0
+  pressed($('#saved'), filter === 'saved')
+  pressed($('#everything'), filter === 'all')
+  pressed($('#latest'), filter === 'new')
+  $('#empty').hidden = filter !== 'saved' || picks.size > 0
+  grid.classList.toggle('latest', filter === 'new')
+  $('.intro h1').textContent = filter === 'new' ? 'Five new homepage concepts' : 'Fifteen homepage concepts'
   cards.forEach((card,i)=>{
     const chosen = picks.has(concepts[i].id)
-    card.hidden = filter && !chosen
+    card.hidden = !visible(concepts[i])
     pressed(card.querySelector('.pick'), chosen)
   })
   if (current >= 0) pressed(favourite,picks.has(concepts[current].id))
@@ -59,8 +69,9 @@ function togglePick(i) {
   updatePicks()
   try { localStorage.setItem(storageKey,JSON.stringify([...picks])) } catch {}
 }
-$('#saved').onclick = ()=>{filter=true;updatePicks()}
-$('#everything').onclick = $('#empty button').onclick = ()=>{filter=false;updatePicks()}
+$('#latest').onclick = () => { location.hash = conceptHash('new') }
+$('#saved').onclick = () => { location.hash = conceptHash('saved') }
+$('#everything').onclick = $('#empty button').onclick = () => { location.hash = conceptHash('all') }
 favourite.onclick = ()=>togglePick(current)
 phone.onclick = ()=>{
   const narrow = stage.classList.toggle('narrow')
@@ -100,22 +111,24 @@ journalColours.onchange = () => {
 for (const control of styleControls) {
   control.onclick = () => {
     setStyle(document.body.classList.contains('branded') ? '' : 'brand')
-    history.replaceState(null, '', conceptHash(concepts[current]?.id || 'all'))
+    history.replaceState(null, '', conceptHash(concepts[current]?.id || filter))
   }
 }
 
 function step(by) {
-  const choices = concepts.filter(c=>!filter || picks.size < 2 || picks.has(c.id))
+  const choices = concepts.filter(visible)
+  if (choices.length < 2) return $('#back').click()
   const i = choices.indexOf(concepts[current])
-  location.hash = conceptHash(choices[(Math.max(i,0)+by+choices.length)%choices.length].id)
+  const next = i < 0 ? (by > 0 ? 0 : choices.length - 1) : (i+by+choices.length)%choices.length
+  location.hash = conceptHash(choices[next].id)
 }
-$('#back').onclick = ()=>{location.hash = conceptHash('all')}
+$('#back').onclick = ()=>{location.hash = conceptHash(filter)}
 $('#prev').onclick = ()=>step(-1)
 $('#next').onclick = ()=>step(1)
 window.addEventListener('keydown',event=>{
   if (current < 0 || event.altKey || event.metaKey || event.ctrlKey) return
   if (event.key === 'Escape') $('#back').click()
-  if (event.target === journalColours) return
+  if (event.target.matches('select, input')) return
   if (event.key === 'ArrowRight') step(1)
   if (event.key === 'ArrowLeft') step(-1)
 })
@@ -124,13 +137,15 @@ function route() {
   const previous = current
   const [id, style] = location.hash.slice(1).split('/')
   current = concepts.findIndex(c=>c.id === id)
+  if (current < 0) filter = ['saved','new'].includes(id) ? id : 'all'
+  else if (!visible(concepts[current])) filter = latest.has(id) ? 'new' : 'all'
   setStyle(style)
-  if (previous < 0) savedY = scrollY
+  if (previous < 0) savedY = current < 0 ? 0 : scrollY
   overview.hidden = current >= 0
   reader.hidden = current < 0
   updatePicks()
   if (current < 0) {
-    document.title = 'EspDesktop · Ten homepage concepts'
+    document.title = 'EspDesktop · '+$('.intro h1').textContent
     stage.replaceChildren()
     if (previous >= 0) cards[previous].querySelector('.caption a').focus({preventScroll:true})
     window.scrollTo(0,savedY)
@@ -138,9 +153,10 @@ function route() {
   }
   const c = concepts[current]
   document.title = c.name+' · EspDesktop'
-  $('#current').innerHTML = `<b>${num(current+1)} / 10</b>${c.name}`
+  $('#current').innerHTML = `<b>${num(current+1)} / ${concepts.length}</b>${c.name}`
   stage.innerHTML = render(c,false)
   wirePage(c.id)
+  c.connect?.(stage.querySelector('article'))
   if (previous < 0) $('#back').focus({preventScroll:true})
   window.scrollTo(0,0)
 }

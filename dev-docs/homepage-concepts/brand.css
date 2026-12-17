@@ -3,7 +3,7 @@
   --ink:#3c3c43; --paper:#f6f6f7; --accent:#3451b2; --on:white;
   --tint:#e2e6f8; --indigo:#a8b1ff;
 }
-.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster) {
+.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster,.night) {
   --ink:#dfdfd6; --paper:#1b1b1f; --accent:var(--indigo); --on:#161618;
 }
 .branded article :is(h1,h2,h3) {
