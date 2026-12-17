@@ -413,3 +413,5 @@ window_windows_maximize=Maximise
 window_windows_monitor_left=Move to Left Monitor
 window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
+end_call=Lopeta puhelu
+end_call_prompt=Lopetetaanko Teams-puhelu?

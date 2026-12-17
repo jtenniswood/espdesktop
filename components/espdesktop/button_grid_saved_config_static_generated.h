@@ -9,6 +9,23 @@
 
 template<typename Config>
 inline bool normalize_saved_config_static(Config &config) {
+  if (config.type == "companion_end_call") {
+    if (config.entity != "teams.call.end" && config.entity != "zoom.call.leave" && config.entity != "meet.call.leave") config.entity = "teams.call.end";
+    if (config.label.empty()) config.label = "End Call";
+    if (config.icon.empty()) config.icon = "Stop Circle";
+    config.icon_on = "Auto";
+    config.sensor.clear();
+    config.unit.clear();
+    config.type = "companion_end_call";
+    config.precision.clear();
+    std::string normalized_options;
+    if (("," + config.options + ",").find(",confirm_on,") != std::string::npos) {
+      if (!normalized_options.empty()) normalized_options += ",";
+      normalized_options += "confirm_on";
+    }
+    config.options = normalized_options;
+    return true;
+  }
   if (config.type == "companion_output_volume") {
     config.entity = "media.output_volume";
     if (config.label == "") config.label = "Volume";

@@ -21,6 +21,7 @@
 #include "companion_audio_control.h"
 #include "companion_obs_confirmation.h"
 #include "companion_runtime_access.h"
+#include "screen_lock_state.h"
 #include "companion_shortcut_page.h"
 #include "icons.h"
 #ifdef USE_COMPANION
@@ -728,9 +729,26 @@ inline std::string companion_window_action_label(const std::string &action_id) {
   return capability ? espdesktop_i18n(capability->label) : "";
 }
 
+inline constexpr char COMPANION_TEAMS_END_CALL_ID[] = "teams.call.end";
+
+inline const char *companion_conference_service(std::string_view action_id) {
+  if (action_id == "zoom.call.leave") return "Zoom";
+  if (action_id == "meet.call.leave") return "Google Meet";
+  return nullptr;
+}
+
+inline std::string companion_end_call_label(const std::string &action_id) {
+  std::string label = espdesktop_i18n_key("end_call");
+  if (const auto *service = companion_conference_service(action_id))
+    label += std::string(" · ") + service;
+  return label;
+}
+
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
+  if (action_id == COMPANION_TEAMS_END_CALL_ID || companion_conference_service(action_id))
+    return snapshot.conference_leave;
   if (companion_shortcut_action_valid(action_id)) return snapshot.keyboard_actions_supported;
   if (companion_window_action_valid(action_id)) {
     return std::find(snapshot.window_actions.begin(), snapshot.window_actions.end(), action_id) !=
@@ -1631,6 +1649,13 @@ inline bool invoke_companion_action(const std::string &action_id,
       !companion_action_available(action_id) || !companion_action_sender()) return false;
   if (companion_scoped_shortcut(action_id)) return false;
   return companion_action_sender()(action_id, request_id, folder_open_behavior, {});
+}
+
+inline bool companion_end_active_call(const std::string &action_id) {
+  if (action_id != COMPANION_TEAMS_END_CALL_ID && !companion_conference_service(action_id)) return false;
+  if (screen_lock_enabled()) return false;
+  const auto request = "endcall-" + std::to_string(companion_next_request_number());
+  return invoke_companion_action(action_id, request);
 }
 
 inline std::string companion_shortcut_preset_app(const std::string &preset) {

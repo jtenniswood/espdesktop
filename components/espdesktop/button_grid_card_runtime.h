@@ -52,7 +52,8 @@ inline Family family_for_runtime_type(espdesktop::card_runtime::CardTypeId type)
     case Type::MEDIA: return Family::MEDIA;
     case Type::PUSH: return Family::PUSH;
     case Type::COMPANION:
-    case Type::COMPANION_MAC_LOCK: return Family::COMPANION;
+    case Type::COMPANION_MAC_LOCK:
+    case Type::COMPANION_END_CALL: return Family::COMPANION;
     case Type::COMPANION_APP_VOLUME:
     case Type::COMPANION_OUTPUT_VOLUME:
     case Type::COMPANION_INPUT_DEVICE:

@@ -210,6 +210,9 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             return Start(ExplorerExe, "/n,", folder.Path) ? "opened" : "failed";
         }
 
+        if (id is ConferenceControls.TeamsEnd or ConferenceControls.ZoomLeave or ConferenceControls.MeetLeave)
+            return await Sta.Run(() => LeaveConference(id, token)) ? "performed" : "not_allowed";
+
         var selected = apps.FirstOrDefault(a => a.Id == id && Allowed(a));
         if (selected is null) return "not_allowed";
         return await ActivateApplication(selected, token);
@@ -263,6 +266,24 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             return "performed";
         }
         finally { shortcutReplay.Release(); }
+    }
+
+    private bool LeaveConference(string id, CancellationToken token)
+    {
+        bool Allowed() => !token.IsCancellationRequested && !SessionState.Locked;
+        if (!Allowed()) return false;
+        var window = InputSession.GetForegroundWindow();
+        var executable = Path.GetFileName(ReadWindow(window).Executable);
+        if (id == ConferenceControls.ZoomLeave && string.Equals(executable, "Zoom.exe", StringComparison.OrdinalIgnoreCase))
+            return ConferenceCall.TryLeaveZoom(window, Allowed);
+        bool StillForeground() => Allowed() && InputSession.GetForegroundWindow() == window;
+        if (id == ConferenceControls.TeamsEnd && ConferenceControls.IsTeams(executable))
+            return ConferenceCall.TryLeaveTeams(window, StillForeground);
+        if (id == ConferenceControls.MeetLeave && executable is not null &&
+            (executable.Equals("chrome.exe", StringComparison.OrdinalIgnoreCase) ||
+             executable.Equals("msedge.exe", StringComparison.OrdinalIgnoreCase)))
+            return ConferenceCall.TryLeaveMeet(window, StillForeground);
+        return false;
     }
 
     private async Task<string> ReplayShortcut(string id, string target, ushort[][] strokes, CancellationToken token)
@@ -454,8 +475,12 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             url.PathAndQuery == target.PathAndQuery && url.Fragment == target.Fragment;
     }
 
-    private static Task<(nint Window, string? Address)> ReadBrowserAddress(nint window) => Task.Run<(nint Window, string? Address)>(() =>
+    private static Task<(nint Window, string? Address)> ReadBrowserAddress(nint window) =>
+        Task.Run(() => (window, ReadBrowserAddressBar(window)));
+
+    internal static string? ReadBrowserAddressBar(nint window)
     {
+        if (window == 0 || InputSession.GetForegroundWindow() != window) return null;
         try
         {
             var element = AutomationElement.FromHandle(window);
@@ -467,12 +492,12 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             var edit = element.FindFirst(TreeScope.Descendants, knownAddressBar);
             if (edit?.TryGetCurrentPattern(ValuePattern.Pattern, out var value) == true &&
                 !edit.Current.HasKeyboardFocus && InputSession.GetForegroundWindow() == window)
-                return (window, ((ValuePattern)value).Current.Value);
+                return ((ValuePattern)value).Current.Value;
         }
         // A browser can close or replace its address bar during a UI Automation read.
         catch (Exception e) when (e is ElementNotAvailableException or InvalidOperationException or COMException or ArgumentException) { }
-        return (window, null);
-    });
+        return null;
+    }
 
     public byte[]? AppIcon(string appId, int side)
     {

@@ -312,7 +312,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             if (!obsOnly) revision = desktop.CatalogueRevision;
             obsRevision = desktop.ObsCatalogueRevision;
-            var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts" };
+            var capabilities = new List<string> { "windows_companion", "app_icons", "app_icons_alpha", "app_icons_240", "url_card_focus", "windows_shortcuts", ConferenceControls.Capability };
             capabilities.Add(desktop.ShortcutsEnabled ? "keyboard_shortcuts" : "keyboard_shortcuts_unavailable");
             if (capabilityVersion >= WindowActionsVersion && desktop.ShortcutsEnabled && WindowsWindowActions.Supported)
                 capabilities.AddRange(WindowsWindowActions.Identifiers);

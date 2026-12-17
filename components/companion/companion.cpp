@@ -752,6 +752,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool shortcut_catalogue_supported = false;
       bool windows_companion = false;
       std::vector<std::string> window_actions;
+      bool conference_leave = false;
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -775,6 +776,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           windows_companion = true;
         } else if (companion_window_action_valid(capability)) {
           window_actions.push_back(capability);
+        } else if (capability == "conference_leave") {
+          conference_leave = true;
         }
       }
       const bool update_available = std::find(payload->values.begin(), payload->values.end(),
@@ -797,9 +800,10 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
                             focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
-                            update_available, window_actions = std::move(window_actions)]() mutable {
+                            update_available, conference_leave, window_actions = std::move(window_actions)]() mutable {
         auto &runtime = companion_runtime_service();
         runtime.set_companion_update_available(update_available);
+        runtime.set_conference_leave(conference_leave);
         const bool was_windows = runtime.windows_shortcuts();
         runtime.set_windows_shortcuts(windows_shortcuts || windows_companion);
         if (runtime.windows_shortcuts() != was_windows) companion_app_icon_ready("com.apple.finder");
