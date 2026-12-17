@@ -63,6 +63,7 @@ import { buildHomeAssistantSettings } from "./application/settings_home_assistan
 import { createSettingsSystemSectionFeature } from "./application/settings_system_section";
 import { createSettingsCompanionSectionFeature } from "./application/settings_companion_section";
 import { createConnectorsPageFeature, type ConnectorsPageFeature } from "./application/connectors_page";
+import { createOBSStarterPage } from "./application/obs_starter_page";
 import { createSettingsPageFeature, type SettingsPageFeature } from "./application/settings_page";
 import { createControlsFieldsFeature, type ControlsFieldsFeature } from "./application/controls_fields";
 import { createPreviewRenderFeature, type PreviewRenderFeature } from "./application/preview_render";
@@ -949,12 +950,21 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     if (windowsChanged) preview.render();
     buttonSettings.render();
   });
+  const openOBSStarterPage = createOBSStarterPage({
+    ...dom, native: nativePanelConfig, layout, shell,
+    onSaved: (mirrorFailed) => {
+      shell.switchTab("screen");
+      nativePages.invalidate();
+      void nativePages.refresh();
+      if (!mirrorFailed) shell.showBanner("OBS layout saved.", "success");
+    },
+  });
   settingsPage = createSettingsPageFeature(
     configurationCodec, runtime, core, layout, environment, screenScheduleState,
     screenRotation, appearance, clockBarState, entityState,
     shell, requestApi, statusPreview, schedulePostApi,
     clockBarPostApi, fields, settingsHelpers, scheduleSection,
-    systemSection, preview, connectorsPage, () => firstRunSetup.open(),
+    systemSection, preview, connectorsPage, () => firstRunSetup.open(), openOBSStarterPage,
     nativePanelConfig,
     async (patch, legacySave) => {
       try {
