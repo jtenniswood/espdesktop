@@ -12,10 +12,12 @@
 #include "../espdesktop/companion_controls.h"
 
 #include <esp_random.h>
+#if ESP_IDF_VERSION_MAJOR < 6
 #include <mbedtls/ctr_drbg.h>
 #include <mbedtls/entropy.h>
+#endif
 #include <mbedtls/pk.h>
-#include <mbedtls/sha256.h>
+#include "../espdesktop/espdesktop_sha256.h"
 #include <mbedtls/x509_crt.h>
 
 #include <algorithm>
@@ -107,6 +109,13 @@ static bool parse_hex_sha256(const std::string &value, std::array<uint8_t, 32> &
 }
 
 void CompanionService::setup() {
+#if ESP_IDF_VERSION_MAJOR >= 6
+  if (psa_crypto_init() != PSA_SUCCESS) {
+    ESP_LOGE(TAG, "Could not initialize Companion cryptography");
+    this->mark_failed();
+    return;
+  }
+#endif
   global_companion_service = this;
   this->preferences_ = global_preferences->make_preference<CompanionIdentityPreference>(fnv1a_hash("companion_identity"));
   this->preferences_.load(&this->identity_);
@@ -234,7 +243,7 @@ void CompanionService::loop() {
 void CompanionService::advertise_discovery_() {
   if (this->discovery_advertised_ || !this->server_) return;
   uint8_t digest[32]{};
-  if (mbedtls_sha256(this->identity_.certificate, this->identity_.certificate_len, digest, 0) != 0) return;
+  if (espdesktop::sha256(this->identity_.certificate, this->identity_.certificate_len, digest) != 0) return;
   const std::string fingerprint = hex(digest, sizeof(digest));
   const std::string name = App.get_friendly_name().empty() ? App.get_name() : App.get_friendly_name();
   // This adds to the existing responder; never call mdns_init/free or replace
@@ -247,7 +256,7 @@ void CompanionService::advertise_discovery_() {
 
 void CompanionService::dump_config() {
   uint8_t fingerprint[32]{};
-  mbedtls_sha256(this->identity_.certificate, this->identity_.certificate_len, fingerprint, 0);
+  espdesktop::sha256(this->identity_.certificate, this->identity_.certificate_len, fingerprint);
   ESP_LOGCONFIG(TAG, "Companion:\n  Secure WebSocket port: %u\n  Device certificate: %s\n  Paired Mac: %s",
                 this->port_, hex(fingerprint, sizeof(fingerprint)).c_str(), this->identity_.paired ? "yes" : "no");
 }
@@ -269,21 +278,35 @@ bool CompanionService::ensure_identity_() {
     if (canonical_serial) return true;
   }
 
+#if ESP_IDF_VERSION_MAJOR >= 6
+  mbedtls_svc_key_id_t key_id = MBEDTLS_SVC_KEY_ID_INIT;
+  psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&attributes, PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_SECP_R1));
+  psa_set_key_bits(&attributes, 256);
+  psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_EXPORT | PSA_KEY_USAGE_SIGN_HASH);
+  psa_set_key_algorithm(&attributes, PSA_ALG_ECDSA(PSA_ALG_SHA_256));
+#else
   mbedtls_entropy_context entropy;
   mbedtls_ctr_drbg_context drbg;
-  mbedtls_pk_context key;
-  mbedtls_x509write_cert certificate;
   mbedtls_entropy_init(&entropy);
   mbedtls_ctr_drbg_init(&drbg);
+  const unsigned char personalization[] = "espdesktop-companion";
+#endif
+  mbedtls_pk_context key;
+  mbedtls_x509write_cert certificate;
   mbedtls_pk_init(&key);
   mbedtls_x509write_crt_init(&certificate);
-  unsigned char personalization[] = "espdesktop-companion";
   bool success = false;
   do {
+#if ESP_IDF_VERSION_MAJOR >= 6
+    if (psa_generate_key(&attributes, &key_id) != PSA_SUCCESS) break;
+    if (mbedtls_pk_copy_from_psa(key_id, &key) != 0) break;
+#else
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy,
                               personalization, sizeof(personalization)) != 0) break;
     if (mbedtls_pk_setup(&key, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY)) != 0) break;
     if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(key), mbedtls_ctr_drbg_random, &drbg) != 0) break;
+#endif
     mbedtls_x509write_crt_set_version(&certificate, MBEDTLS_X509_CRT_VERSION_3);
     mbedtls_x509write_crt_set_md_alg(&certificate, MBEDTLS_MD_SHA256);
     mbedtls_x509write_crt_set_subject_key(&certificate, &key);
@@ -300,8 +323,11 @@ bool CompanionService::ensure_identity_() {
     if (mbedtls_x509write_crt_set_key_usage(&certificate, MBEDTLS_X509_KU_DIGITAL_SIGNATURE | MBEDTLS_X509_KU_KEY_ENCIPHERMENT) != 0) break;
 
     std::array<uint8_t, 1024> certificate_buffer{};
-    const int certificate_length = mbedtls_x509write_crt_der(&certificate, certificate_buffer.data(), certificate_buffer.size(),
-                                                               mbedtls_ctr_drbg_random, &drbg);
+    const int certificate_length = mbedtls_x509write_crt_der(&certificate, certificate_buffer.data(), certificate_buffer.size()
+#if ESP_IDF_VERSION_MAJOR < 6
+        , mbedtls_ctr_drbg_random, &drbg
+#endif
+    );
     if (certificate_length <= 0 || certificate_length > static_cast<int>(sizeof(this->identity_.certificate))) break;
     std::array<uint8_t, 384> key_buffer{};
     const int key_length = mbedtls_pk_write_key_der(&key, key_buffer.data(), key_buffer.size());
@@ -316,8 +342,12 @@ bool CompanionService::ensure_identity_() {
   } while (false);
   mbedtls_x509write_crt_free(&certificate);
   mbedtls_pk_free(&key);
+#if ESP_IDF_VERSION_MAJOR >= 6
+  if (!mbedtls_svc_key_id_is_null(key_id)) psa_destroy_key(key_id);
+#else
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&entropy);
+#endif
   return success;
 }
 
@@ -388,7 +418,7 @@ bool CompanionService::start_server_() {
   if (httpd_register_uri_handler(this->server_, &usb_pairing) != ESP_OK) return false;
 #endif
   uint8_t digest[32]{};
-  return mbedtls_sha256(this->identity_.certificate, this->identity_.certificate_len, digest, 0) == 0 &&
+  return espdesktop::sha256(this->identity_.certificate, this->identity_.certificate_len, digest) == 0 &&
       this->home_assistant_.start(
           [this](std::function<void()> callback) { this->defer(std::move(callback)); },
           this->server_, hex(digest, sizeof(digest)));
@@ -523,8 +553,26 @@ CompanionService::AuthenticationResult CompanionService::authenticate_locked_(
     return AuthenticationResult::FAILED;
   const std::string signed_message = "auth.request|" + std::to_string(sequence) + "|" + nonce;
   uint8_t digest[32]{};
-  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), this->identity_.credential, sizeof(this->identity_.credential),
-                  reinterpret_cast<const unsigned char *>(signed_message.data()), signed_message.size(), digest);
+  const auto *message_bytes = reinterpret_cast<const uint8_t *>(signed_message.data());
+#if ESP_IDF_VERSION_MAJOR >= 6
+  constexpr auto algorithm = PSA_ALG_HMAC(PSA_ALG_SHA_256);
+  psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&attributes, PSA_KEY_TYPE_HMAC);
+  psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_SIGN_MESSAGE);
+  psa_set_key_algorithm(&attributes, algorithm);
+  mbedtls_svc_key_id_t key_id = MBEDTLS_SVC_KEY_ID_INIT;
+  if (psa_import_key(&attributes, this->identity_.credential, sizeof(this->identity_.credential),
+                     &key_id) != PSA_SUCCESS) return AuthenticationResult::FAILED;
+  size_t written = 0;
+  const auto status = psa_mac_compute(key_id, algorithm, message_bytes, signed_message.size(),
+                                      digest, sizeof(digest), &written);
+  psa_destroy_key(key_id);
+  if (status != PSA_SUCCESS || written != sizeof(digest)) return AuthenticationResult::FAILED;
+#else
+  if (mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), this->identity_.credential,
+                      sizeof(this->identity_.credential), message_bytes, signed_message.size(),
+                      digest) != 0) return AuthenticationResult::FAILED;
+#endif
   if (!constant_time_equal(hex(digest, sizeof(digest)), signature))
     return AuthenticationResult::FAILED;
   if (sequence <= this->last_sequence_) return AuthenticationResult::STALE_SEQUENCE;
@@ -900,7 +948,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           payload->generation != this->app_icon_generation_ ||
           this->app_icon_offset_ != APP_ICON_PIXEL_BYTES) return false;
       std::array<uint8_t, 32> actual{};
-      mbedtls_sha256(this->app_icon_buffer_, APP_ICON_PIXEL_BYTES, actual.data(), 0);
+      espdesktop::sha256(this->app_icon_buffer_, APP_ICON_PIXEL_BYTES, actual.data());
       std::string evicted_application_id;
       if (actual == this->app_icon_sha256_ &&
           app_icon_store().save(payload->appId, actual, this->app_icon_buffer_, APP_ICON_PIXEL_BYTES,
