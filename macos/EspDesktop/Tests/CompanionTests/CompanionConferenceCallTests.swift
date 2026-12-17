@@ -34,6 +34,10 @@ final class CompanionConferenceCallTests: XCTestCase {
     func testButtonsMatchPersonalLeaveActions() {
         let caption = CompanionConferenceCall.controlLabel
         XCTAssertTrue(CompanionConferenceCall.Service.teams.isPersonalLeave(caption(" Hang up ")))
+        for shortcut in ["Command+Shift+H", "Cmd + Shift + H", "⌘⇧H", "⇧⌘H", "Ctrl+Shift+H"] {
+            XCTAssertTrue(CompanionConferenceCall.Service.teams.opensLeaveMenu(caption("Leave (" + shortcut + ")")), shortcut)
+            XCTAssertFalse(CompanionConferenceCall.Service.teams.opensLeaveMenu(caption("Leave team (" + shortcut + ")")), shortcut)
+        }
         XCTAssertTrue(CompanionConferenceCall.Service.zoom.isPersonalLeave(caption("Leave Meeting (⌘W)")))
         XCTAssertTrue(CompanionConferenceCall.Service.meet.isPersonalLeave(caption("Just leave the call")))
         for service in [CompanionConferenceCall.Service.teams, .zoom, .meet] {

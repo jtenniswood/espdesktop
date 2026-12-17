@@ -1,11 +1,21 @@
 import AppKit
 import ApplicationServices
 
-@MainActor
-enum CompanionConferenceCall {
+// Accessibility queries can block while another app responds. Keep them off the UI actor.
+actor CompanionConferenceCall {
+    static let shared = CompanionConferenceCall()
+    private var leaving = false
+
+    private struct Meeting {
+        let process: pid_t
+        let application: AXUIElement
+        let window: AXUIElement
+        let isValid: @MainActor @Sendable () -> Bool
+    }
+
     static let capability = "conference_leave"
 
-    enum Service: String {
+    enum Service: String, Sendable {
         case teams = "teams.call.end"
         case zoom = "zoom.call.leave"
         case meet = "meet.call.leave"
@@ -20,7 +30,7 @@ enum CompanionConferenceCall {
 
         func isPersonalLeave(_ label: String) -> Bool {
             switch self {
-            case .teams: ["hang up", "end call", "leave meeting", "leave the meeting"].contains(label)
+            case .teams: ["hang up", "end call", "leave call", "leave meeting", "leave the meeting"].contains(label)
             case .zoom: label == "leave meeting"
             case .meet: ["just leave", "just leave the call"].contains(label)
             }
@@ -46,87 +56,109 @@ enum CompanionConferenceCall {
     static func controlLabel(_ label: String) -> String {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let shortcuts = [" (alt+q)", " (command+w)", " (⌘w)", " (ctrl+shift+h)"]
-        guard let suffix = shortcuts.first(where: { label.hasSuffix($0) }) else { return label }
-        return String(label.dropLast(suffix.count))
+        if let suffix = shortcuts.first(where: { label.hasSuffix($0) }) {
+            return String(label.dropLast(suffix.count))
+        }
+        return label.replacingOccurrences(
+            of: #"\s*\((?:(?:command|cmd|⌘)\s*\+?\s*(?:shift|⇧)\s*\+?\s*h|⇧⌘h)\)$"#,
+            with: "", options: .regularExpression
+        )
     }
 
-    static func leave(_ service: Service, while isValid: () -> Bool) async -> Bool {
-        guard isValid(), let app = NSWorkspace.shared.frontmostApplication,
-              let bundleIdentifier = app.bundleIdentifier, service.supports(bundleIdentifier: bundleIdentifier)
+    func leave(_ service: Service, while isValid: @escaping @MainActor @Sendable () -> Bool) async -> Bool {
+        guard !leaving else { return false }
+        leaving = true
+        defer { leaving = false }
+
+        let process = await MainActor.run { () -> pid_t? in
+            guard isValid(), let app = NSWorkspace.shared.frontmostApplication,
+                  let bundleIdentifier = app.bundleIdentifier, service.supports(bundleIdentifier: bundleIdentifier)
+            else { return nil }
+            return app.processIdentifier
+        }
+        guard let process, !Task.isCancelled else { return false }
+        let application = AXUIElementCreateApplication(process)
+        AXUIElementSetMessagingTimeout(application, 0.2)
+        guard let window = Self.elementAttribute(kAXFocusedWindowAttribute, of: application) else { return false }
+
+        let meeting = Meeting(process: process, application: application, window: window, isValid: isValid)
+        if service == .meet { return await leaveMeet(meeting) }
+
+        // Generic Leave or End controls must be on a window with a meeting toolbar.
+        let direct = Self.findButton(in: window, matching: service.isPersonalLeave)
+        let leave = direct ?? (Self.findButton(in: window, matching: Self.isMeetingToolbarButton) == nil
+            ? nil : Self.findButton(in: window, matching: service.opensLeaveMenu))
+        guard let leave, await press(leave, in: meeting, window: window) else { return false }
+        if service == .teams { return true }
+
+        // Zoom may open a menu attached to the meeting window or a focused dialog.
+        let deadline = ContinuousClock.now + .milliseconds(900)
+        repeat {
+            guard let focused = await foregroundWindow(meeting) else { return direct != nil }
+            let sameWindow = CFEqual(focused, window)
+            let isDialog = Self.attribute(kAXSubroleAttribute, of: focused) as? String == kAXDialogSubrole
+            guard sameWindow || isDialog else { return direct != nil }
+            let menu = Self.elementAttribute(kAXFocusedUIElementAttribute, of: application)
+            let choice = Self.findButton(in: menu ?? focused, excluding: leave, matching: service.isPersonalLeave)
+                ?? Self.findButton(in: focused, excluding: leave, matching: service.isPersonalLeave)
+            if let choice, await press(choice, in: meeting, window: focused) { return true }
+            try? await Task.sleep(for: .milliseconds(80))
+        } while ContinuousClock.now < deadline
+        return direct != nil
+    }
+
+    private func leaveMeet(_ meeting: Meeting) async -> Bool {
+        let service = Service.meet
+        guard let document = Self.webArea(in: meeting.window),
+              let address = Self.meetAddress(Self.documentURL(document)) else { return false }
+        if let choice = Self.findButton(in: document, matching: service.isPersonalLeave) {
+            return await press(choice, in: meeting, window: meeting.window, document: document, address: address)
+        }
+        guard let leave = Self.findButton(in: document, matching: service.opensLeaveMenu),
+              await press(leave, in: meeting, window: meeting.window, document: document, address: address)
         else { return false }
 
-        let application = AXUIElementCreateApplication(app.processIdentifier)
-        AXUIElementSetMessagingTimeout(application, 0.2)
-        guard let window = elementAttribute(kAXFocusedWindowAttribute, of: application) else { return false }
-
-        func currentWindow() -> AXUIElement? {
-            guard !Task.isCancelled, isValid(),
-                  NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier else { return nil }
-            return elementAttribute(kAXFocusedWindowAttribute, of: application)
-        }
-
-        if service == .meet {
-            guard let document = webArea(in: window), let address = meetAddress(documentURL(document)) else { return false }
-            func sameMeeting() -> Bool {
-                guard let focused = currentWindow(), CFEqual(focused, window),
-                      let active = webArea(in: focused) else { return false }
-                return CFEqual(document, active) && meetAddress(documentURL(active)) == address
+        // Participants may leave immediately. Hosts may be offered a choice.
+        let deadline = ContinuousClock.now + .milliseconds(900)
+        repeat {
+            guard let active = await foregroundWindow(meeting), CFEqual(active, meeting.window),
+                  let current = Self.webArea(in: active), CFEqual(current, document),
+                  Self.meetAddress(Self.documentURL(current)) == address else { break }
+            if let choice = Self.findButton(in: document, matching: service.isPersonalLeave) {
+                return await press(choice, in: meeting, window: active, document: document, address: address)
             }
-            if let choice = findButton(in: document, matching: service.isPersonalLeave) {
-                return press(choice, while: sameMeeting)
-            }
-            guard let leave = findButton(in: document, matching: service.opensLeaveMenu),
-                  press(leave, while: sameMeeting) else { return false }
-            _ = await waitForChoice(while: sameMeeting) {
-                guard let choice = findButton(in: document, matching: service.isPersonalLeave) else { return false }
-                return press(choice, while: sameMeeting)
-            }
-            return true
-        }
+            try? await Task.sleep(for: .milliseconds(80))
+        } while ContinuousClock.now < deadline
+        return true
+    }
 
-        func sameWindow() -> Bool {
-            guard let focused = currentWindow() else { return false }
-            return CFEqual(focused, window)
+    private func stillForeground(_ meeting: Meeting) async -> Bool {
+        let isValid = meeting.isValid
+        let process = meeting.process
+        return await MainActor.run {
+            isValid() && NSWorkspace.shared.frontmostApplication?.processIdentifier == process
         }
-        // Generic Leave or End controls must be on a window with a meeting toolbar.
-        let direct = findButton(in: window, matching: service.isPersonalLeave)
-        let leave = direct ?? (findButton(in: window, matching: isMeetingToolbarButton) == nil
-            ? nil : findButton(in: window, matching: service.opensLeaveMenu))
-        guard let leave, press(leave, while: sameWindow) else { return false }
+    }
 
-        // Zoom may open a menu attached to the window or a focused dialog.
-        // Select only an explicit personal leave choice.
-        let choseLeave = await waitForChoice(while: { currentWindow() != nil }) {
-            guard let focused = currentWindow() else { return false }
-            let isOriginalWindow = CFEqual(focused, window)
-            let isDialog = attribute(kAXSubroleAttribute, of: focused) as? String == kAXDialogSubrole
-            guard isOriginalWindow || isDialog else { return false }
-            let menu = elementAttribute(kAXFocusedUIElementAttribute, of: application)
-            let choice = findButton(in: menu ?? focused, excluding: leave, matching: service.isPersonalLeave)
-                ?? findButton(in: focused, excluding: leave, matching: service.isPersonalLeave)
-            guard let choice else { return false }
-            return press(choice) {
-                guard let active = currentWindow() else { return false }
-                return CFEqual(active, focused)
-            }
+    private func foregroundWindow(_ meeting: Meeting) async -> AXUIElement? {
+        guard await stillForeground(meeting), !Task.isCancelled else { return nil }
+        return Self.elementAttribute(kAXFocusedWindowAttribute, of: meeting.application)
+    }
+
+    private func press(_ element: AXUIElement, in meeting: Meeting, window: AXUIElement,
+                       document: AXUIElement? = nil, address: URL? = nil) async -> Bool {
+        guard let focused = await foregroundWindow(meeting), CFEqual(focused, window) else { return false }
+        if let document {
+            guard let active = Self.webArea(in: focused), CFEqual(active, document),
+                  Self.meetAddress(Self.documentURL(active)) == address else { return false }
         }
-        return choseLeave || direct != nil
+        guard await stillForeground(meeting), !Task.isCancelled else { return false }
+        return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
     }
 
     private static func isMeetingToolbarButton(_ label: String) -> Bool {
         ["participants", "show participants", "mute", "unmute", "turn camera on", "turn camera off"].contains(label)
             || label.hasPrefix("participants (")
-    }
-
-    private static func waitForChoice(while isValid: () -> Bool, choose: () -> Bool) async -> Bool {
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .milliseconds(900))
-        repeat {
-            guard isValid(), !Task.isCancelled else { return false }
-            if choose() { return true }
-            try? await Task.sleep(for: .milliseconds(80))
-        } while clock.now < deadline
-        return false
     }
 
     private static func webArea(in window: AXUIElement) -> AXUIElement? {
@@ -171,11 +203,6 @@ enum CompanionConferenceCall {
             }
         }
         return nil
-    }
-
-    private static func press(_ element: AXUIElement, while isValid: () -> Bool) -> Bool {
-        guard isValid() else { return false }
-        return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
     }
 
     private static func elementAttribute(_ name: String, of element: AXUIElement) -> AXUIElement? {

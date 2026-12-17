@@ -271,19 +271,27 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private bool LeaveConference(string id, CancellationToken token)
     {
         bool Allowed() => !token.IsCancellationRequested && !SessionState.Locked;
-        if (!Allowed()) return false;
-        var window = InputSession.GetForegroundWindow();
-        var executable = Path.GetFileName(ReadWindow(window).Executable);
-        if (id == ConferenceControls.ZoomLeave && string.Equals(executable, "Zoom.exe", StringComparison.OrdinalIgnoreCase))
-            return ConferenceCall.TryLeaveZoom(window, Allowed);
-        bool StillForeground() => Allowed() && InputSession.GetForegroundWindow() == window;
-        if (id == ConferenceControls.TeamsEnd && ConferenceControls.IsTeams(executable))
-            return ConferenceCall.TryLeaveTeams(window, StillForeground);
-        if (id == ConferenceControls.MeetLeave && executable is not null &&
-            (executable.Equals("chrome.exe", StringComparison.OrdinalIgnoreCase) ||
-             executable.Equals("msedge.exe", StringComparison.OrdinalIgnoreCase)))
-            return ConferenceCall.TryLeaveMeet(window, StillForeground);
-        return false;
+        try
+        {
+            if (!Allowed()) return false;
+            var window = InputSession.GetForegroundWindow();
+            var executable = Path.GetFileName(ReadWindow(window).Executable);
+            if (id == ConferenceControls.ZoomLeave && string.Equals(executable, "Zoom.exe", StringComparison.OrdinalIgnoreCase))
+                return ConferenceCall.TryLeaveZoom(window, Allowed);
+            bool StillForeground() => Allowed() && InputSession.GetForegroundWindow() == window;
+            if (id == ConferenceControls.TeamsEnd && ConferenceControls.IsTeams(executable))
+                return ConferenceCall.TryLeaveTeams(window, StillForeground);
+            if (id == ConferenceControls.MeetLeave && executable is not null &&
+                (executable.Equals("chrome.exe", StringComparison.OrdinalIgnoreCase) ||
+                 executable.Equals("msedge.exe", StringComparison.OrdinalIgnoreCase)))
+                return ConferenceCall.TryLeaveMeet(window, StillForeground);
+            return false;
+        }
+        catch (Exception error) when (error is ElementNotAvailableException or ElementNotEnabledException || IsShellFailure(error))
+        {
+            // The foreground window or its automation provider can disappear mid-query.
+            return false;
+        }
     }
 
     private async Task<string> ReplayShortcut(string id, string target, ushort[][] strokes, CancellationToken token)

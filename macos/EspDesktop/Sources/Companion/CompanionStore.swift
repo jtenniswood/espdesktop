@@ -1165,8 +1165,8 @@ final class CompanionStore: NSObject, ObservableObject {
     }
 
     func performConferenceAction(_ service: CompanionConferenceCall.Service,
-                                 isValid: @escaping @MainActor () -> Bool) async -> Bool {
-        func canLeave() -> Bool {
+                                 isValid: @escaping @MainActor @Sendable () -> Bool) async -> Bool {
+        let canLeave: @MainActor @Sendable () -> Bool = {
             isValid() && !self.sessionLock.refresh() && self.sessionLock.displayAwake != false
         }
         guard canLeave() else { return false }
@@ -1174,7 +1174,7 @@ final class CompanionStore: NSObject, ObservableObject {
             updateStatus("Allow EspDesktop in Privacy & Security → Accessibility")
             return false
         }
-        return await CompanionConferenceCall.leave(service, while: canLeave)
+        return await CompanionConferenceCall.shared.leave(service, while: canLeave)
     }
 
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool {
