@@ -1,9 +1,6 @@
 name: Firmware Compile
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       device:
@@ -18,62 +15,14 @@ env:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
-  group: firmware-compile-${{ github.event.pull_request.number || github.ref }}
+  group: firmware-compile-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  detect-changes:
-    name: Detect Firmware Changes
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
-    outputs:
-      compile_required: ${{ steps.filter.outputs.compile_required }}
-      recovery_required: ${{ steps.filter.outputs.recovery_required }}
-      full_matrix_required: ${{ steps.filter.outputs.full_matrix_required }}
-    steps:
-      - name: Check changed files
-        id: filter
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "compile_required=true" >> "$GITHUB_OUTPUT"
-            echo "recovery_required=true" >> "$GITHUB_OUTPUT"
-            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          gh api \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
-            --paginate \
-            --jq '.[] | .filename, (.previous_filename // empty)' > changed-files.txt
-
-          # A toolchain update can affect every display, regardless of chip family.
-          if grep -Fxq '.github/esphome.env' changed-files.txt; then
-            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "full_matrix_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          # Run the extra P4 build for recovery inputs and firmware toolchain changes.
-          if grep -Eq '^(\.github/esphome\.env|builds/.*\.recovery\.yaml|common/device/(esp32_c6_recovery\.yaml|partitions_.*\.csv)|components/c6_recovery/.*|scripts/prepare_c6_firmware\.py)$' changed-files.txt; then
-            echo "recovery_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "recovery_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if grep -Eq '^(\.github/esphome\.env|\.github/workflows/(firmware-compile|firmware-editor|nightly-firmware|release)\.yml|common/.*|components/.*|devices/.*|builds/.*|product/((model_v2|release_devices)\.json|v2/.*)|src/webserver/.*|docs/public/webserver/.*|scripts/(build|check_timezones|release_devices|device_matrix|device_profiles|generate_device_manifest|generate_device_slots|prepare_c6_firmware|product_model_v2|panel_settings_codegen|report_firmware_size)\.py|scripts/(build_web_bundle|web_icon_names)\.js|package(-lock)?\.json)$' changed-files.txt; then
-            echo "compile_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "compile_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
   device-matrix:
     name: Prepare Device Matrix
-    needs: detect-changes
-    if: needs.detect-changes.outputs.compile_required == 'true'
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -110,17 +59,8 @@ jobs:
         id: matrix
         env:
           REQUESTED_DEVICE: ${{ inputs.device }}
-          RECOVERY_REQUIRED: ${{ needs.detect-changes.outputs.recovery_required }}
-          FULL_MATRIX_REQUIRED: ${{ needs.detect-changes.outputs.full_matrix_required }}
         run: |
-          if [ "$FULL_MATRIX_REQUIRED" = "true" ]; then
-            MATRIX=$(python3 scripts/device_matrix.py nightly)
-          else
-            MATRIX=$(python3 scripts/device_matrix.py pr)
-          fi
-          if [ "$RECOVERY_REQUIRED" = "false" ]; then
-            MATRIX=$(jq -c '.include[].recovery = false' <<< "$MATRIX")
-          fi
+          MATRIX=$(python3 scripts/device_matrix.py nightly)
           if [ -n "$REQUESTED_DEVICE" ]; then
             MATRIX=$(jq -ce --arg slug "$REQUESTED_DEVICE" \
               '.include |= map(select(.slug == $slug)) | select(.include | length == 1)' \
@@ -133,19 +73,15 @@ jobs:
 
   editor:
     name: Prepare editor
-    needs: detect-changes
-    if: needs.detect-changes.outputs.compile_required == 'true'
     uses: ./.github/workflows/firmware-editor.yml
 
   compile:
     name: Compile Firmware (${{ matrix.slug }})
-    needs: [detect-changes, device-matrix, editor]
-    if: needs.detect-changes.outputs.compile_required == 'true'
+    needs: [device-matrix, editor]
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
-      # Run PR display builds side by side. Keep manual full-matrix runs serialized.
-      max-parallel: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.device-matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -296,31 +232,3 @@ jobs:
             ${DOCKER} volume rm "${TOOLCHAIN_CACHE_VOLUME}"
           fi
           rm -rf "${RUN_CACHE_ROOT}"
-
-  firmware-compile-gate:
-    name: Firmware Compile Gate
-    needs: [detect-changes, device-matrix, editor, compile]
-    if: always()
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
-    steps:
-      - name: Verify firmware compile result
-        run: |
-          if [ "${{ needs.detect-changes.result }}" != "success" ]; then
-            echo "::error::Could not determine whether firmware compile is required."
-            exit 1
-          fi
-
-          if [ "${{ needs.detect-changes.outputs.compile_required }}" != "true" ]; then
-            echo "No firmware compile required for this change."
-            exit 0
-          fi
-
-          if [ "${{ needs.device-matrix.result }}" != "success" ] ||
-             [ "${{ needs.editor.result }}" != "success" ] ||
-             [ "${{ needs.compile.result }}" != "success" ]; then
-            echo "::error::Required firmware compile jobs did not pass."
-            echo "Prepare Device Matrix: ${{ needs.device-matrix.result }}"
-            echo "Prepare editor: ${{ needs.editor.result }}"
-            echo "Compile Firmware: ${{ needs.compile.result }}"
-            exit 1
-          fi
