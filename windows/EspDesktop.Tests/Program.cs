@@ -541,6 +541,9 @@ try
 }
 catch (SessionException e) when (e.Message.Contains("different display", StringComparison.Ordinal)) { }
 #if WINDOWS
+// Give the native UI check a full deadline after the preceding protocol checks.
+// The fixture server uses this same deadline for its WebSocket messages.
+lifetime.CancelAfter(TimeSpan.FromSeconds(25));
 await NativeWindowsDesktop.VerifyRePairing(pairing with { Sequence = 14, DisplayName = "Desk display" },
     replacementSecret, lifetime.Token);
 #endif
