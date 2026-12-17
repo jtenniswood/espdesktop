@@ -56,4 +56,18 @@ final class CompanionDictationHoldTests: XCTestCase {
         await fulfillment(of: [ended], timeout: 2)
         XCTAssertEqual(releases, 1)
     }
+
+    @MainActor
+    func testTeardownStillReleasesKeyAfterOwnerIsDropped() async {
+        let ended = expectation(description: "Key released after teardown")
+        var hold: CompanionDictationHold? = CompanionDictationHold(
+            lease: .seconds(1), minimumHold: .milliseconds(80)
+        ) { _, _ in
+            { ended.fulfill() }
+        }
+        XCTAssertEqual(hold?.handle("dictation.hold.yogurt.start", request: "one"), true)
+        hold?.release()
+        hold = nil
+        await fulfillment(of: [ended], timeout: 2)
+    }
 }

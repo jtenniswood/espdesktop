@@ -137,13 +137,14 @@ final class CompanionDictationHold {
 
     private func schedule(after duration: Duration) {
         timer?.cancel()
-        timer = Task { [weak self] in
+        // Connection teardown can drop its owner before the final key-up is due.
+        timer = Task {
             do {
                 try await Task.sleep(for: duration)
             } catch {
                 return
             }
-            self?.release()
+            self.release()
         }
     }
 }
