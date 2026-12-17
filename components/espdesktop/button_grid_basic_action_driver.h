@@ -358,7 +358,7 @@ inline bool basic_action_driver_bind_subpage(
             navigation_show_companion_subpage(screen, /*from_card=*/true);
             refresh_visible_image_cards();
             if (companion_app_subpage_manual() ||
-                companion_shortcut_catalog::has_only_global_shortcuts(card->entity)) return;
+                companion_shortcut_catalog::has_global_shortcuts(card->entity)) return;
           }
         }
         char request_id[24];
@@ -410,7 +410,7 @@ inline bool basic_action_driver_handle_main_click(
           navigation_begin_page_open(screen, started);
           navigation_show_companion_subpage(screen, /*from_card=*/true);
           if (companion_app_subpage_manual() ||
-              companion_shortcut_catalog::has_only_global_shortcuts(config.entity)) break;
+              companion_shortcut_catalog::has_global_shortcuts(config.entity)) break;
         }
       }
       const bool invoked = invoke_saved_companion_card(config, request_id, {}, button);

@@ -36,9 +36,10 @@ On Windows, saved custom shortcuts map Command and Control to **Ctrl**, and Opti
 
 ### Global hotkeys on Mac
 
-With updated display firmware, choose these presets under **Keyboard Shortcut → Application** on Home, or add them to the app’s shortcut subpage. Opening a Superwhisper or OmniWM shortcut subpage keeps the current Mac app in focus.
+With updated display firmware, choose these presets under **Keyboard Shortcut → Application** on Home, or add them to the app’s shortcut subpage. Opening a Superwhisper, Yogurt, or OmniWM shortcut subpage keeps the current Mac app in focus.
 
 - **Superwhisper → Toggle Dictation** uses Option + Space. With the cursor in a text field, tap once to start dictation and again to insert the text. [Superwhisper keyboard settings](https://superwhisper.com/docs/get-started/essential-settings)
+- **Yogurt → Toggle Dictation** uses Command + Shift + Space. Turn on Dictation in Yogurt Settings, place your cursor in any text field, then tap once to start and again to insert the text. [Yogurt dictation](https://yogurt.so/)
 - **OmniWM → Focus Next Monitor** uses Control + Command + Tab. **Switch to Workspace 1–9** uses Option + 1 through Option + 9. [OmniWM keyboard shortcuts](https://omniwm.app/guides/keyboard-shortcuts/)
 
 If you changed a hotkey in the app’s settings, enter your binding on a **Custom** shortcut card on Home or an ordinary subpage.

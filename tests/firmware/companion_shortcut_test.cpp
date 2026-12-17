@@ -812,7 +812,7 @@ int main() {
     assert(!companion_shortcut_action_valid("shortcut.global.scoped.option+space"));
     assert(companion_shortcut_label(action) == companion_shortcut_label("shortcut.option+space"));
     assert(companion_app_scoped_shortcut(action).empty());
-    assert(companion_shortcut_catalog::has_only_global_shortcuts(app));
+    assert(companion_shortcut_catalog::has_global_shortcuts(app));
     const int before = guarded_invocations;
     assert(invoke_companion_action_for_app(action, "global-home", "", "new_window", "com.superduper.superwhisper:0", 0));
     assert(guarded_invocations == before + 1 && sent_action == "shortcut.option+space" && shortcut_target.empty());
@@ -822,6 +822,9 @@ int main() {
     assert(!invoke_companion_action_for_app(action, "global-windows", app, "new_window", "", 0));
     assert(guarded_invocations == before + 2);
     companion_runtime_service().set_windows_shortcuts(false);
+    assert(invoke_companion_action_for_app("shortcut.global.command+shift+space", "yogurt-dictation",
+                                           "so.yogurt.app", "new_window", "so.yogurt.app:12", 0));
+    assert(guarded_invocations == before + 3 && sent_action == "shortcut.command+shift+space" && shortcut_target.empty());
   }
   assert(companion_shortcut_action_valid("shortcut.scoped.command+k~command+s"));
   assert(companion_shortcut_action_valid("shortcut.scoped.shift+keypadenter"));

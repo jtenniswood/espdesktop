@@ -876,13 +876,14 @@
   },
   "yogurt": {
     "appId": "so.yogurt.app",
-    "workflow": "finding meeting notes and opening Ask in Yogurt",
+    "workflow": "dictating into other apps and finding meeting notes",
     "shortcuts": [
+      "Toggle Dictation",
       "Search and Commands",
       "Toggle Ask Sidebar",
       "Meetings"
     ],
-    "tip": "Approve the installed Yogurt app in EspDesktop. Use Search and Commands to find a meeting. Toggle Agenda works from Meetings when the agenda is available. Open a folder in Yogurt before using New Note in Folder."
+    "tip": "Approve Yogurt in EspDesktop and enable Dictation in Yogurt Settings. With your cursor in another app, tap Toggle Dictation to start and tap again to insert the text. Search and Commands opens Yogurt so you can find a meeting."
   },
   "zoom": {
     "appId": "us.zoom.xos",

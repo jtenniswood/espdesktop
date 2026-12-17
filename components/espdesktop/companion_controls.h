@@ -488,7 +488,7 @@ inline bool companion_action_active(const std::string &action_id, bool visual_on
 }
 
 inline bool companion_app_subpage_opens_on_press(const std::string &action_id) {
-  if (companion_shortcut_catalog::has_only_global_shortcuts(action_id)) return companion_connected();
+  if (companion_shortcut_catalog::has_global_shortcuts(action_id)) return companion_connected();
   const auto mode = companion_runtime_service().app_subpage_mode();
   return mode == CompanionAppSubpageMode::CARD ? companion_connected() : companion_action_active(action_id);
 }

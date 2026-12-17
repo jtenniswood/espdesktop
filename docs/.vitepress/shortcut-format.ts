@@ -21,6 +21,7 @@ export function shortcutCatalogue(definitions: AppShortcutApplication[]) {
         ...(app.additionalShortcuts ?? []),
         ...(app.claudeShortcuts ?? []),
         ...(app.moreShortcuts ?? []),
+        ...(app.panelShortcuts ?? []),
       ],
     }))
 }

@@ -459,7 +459,9 @@ function companionShortcutChoices(bundleIdentifier: string) {
     }
     merge(app);
     for (const item of app.shortcuts) more.delete(item.id);
-    return [...app.shortcuts, ...more.values()];
+    // Companion versions that supply the app-specific presets omit panel hotkeys.
+    const panelShortcuts = BUNDLED_SHORTCUT_APPS.find(item => item.appId === bundleIdentifier)?.panelShortcuts ?? [];
+    return [...app.shortcuts, ...more.values(), ...panelShortcuts];
 }
 
 function companionShortcutPresetIdentity(card: any, preserveUnavailablePreset = false): string {

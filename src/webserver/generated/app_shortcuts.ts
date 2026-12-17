@@ -18,6 +18,7 @@ export interface AppShortcutApplication {
     readonly claudeShortcuts?: readonly AppShortcutDefinition[];
     readonly safariShortcuts?: readonly AppShortcutDefinition[];
     readonly moreShortcuts?: readonly AppShortcutDefinition[];
+    readonly panelShortcuts?: readonly AppShortcutDefinition[];
 }
 export const SHORTCUT_CATALOGUE_STARTER_ONLY = false;
 export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
@@ -6265,6 +6266,100 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Build Reports",
         "shortcut": "command+9",
         "icon": "File Report"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "so.yogurt.app",
+    "label": "Yogurt",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Search and Commands",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "1",
+        "label": "Toggle Ask Sidebar",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "2",
+        "label": "Meetings",
+        "shortcut": "command+1",
+        "icon": "Home"
+      },
+      {
+        "id": "3",
+        "label": "Toggle Sidebar",
+        "shortcut": "control+command+s",
+        "icon": "Dock Left"
+      },
+      {
+        "id": "4",
+        "label": "Open Ask",
+        "shortcut": "command+2",
+        "icon": "Chat"
+      },
+      {
+        "id": "5",
+        "label": "Settings",
+        "shortcut": "command+keycomma",
+        "icon": "Settings"
+      },
+      {
+        "id": "6",
+        "label": "Toggle Agenda",
+        "shortcut": "control+command+a",
+        "icon": "Calendar"
+      },
+      {
+        "id": "7",
+        "label": "New Note in Folder",
+        "shortcut": "command+n",
+        "icon": "Note Plus"
+      },
+      {
+        "id": "8",
+        "label": "Back",
+        "shortcut": "command+keybracketleft",
+        "icon": "Arrow Left"
+      },
+      {
+        "id": "9",
+        "label": "Forward",
+        "shortcut": "command+keybracketright",
+        "icon": "Arrow Right"
+      },
+      {
+        "id": "10",
+        "label": "Keyboard Shortcuts",
+        "shortcut": "command+keyslash",
+        "icon": "Keyboard"
+      },
+      {
+        "id": "11",
+        "label": "Open Trash",
+        "shortcut": "command+3",
+        "icon": "Delete"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "12",
+        "label": "Toggle Dictation",
+        "shortcut": "global.command+shift+space",
+        "icon": "Microphone"
       }
     ]
   },

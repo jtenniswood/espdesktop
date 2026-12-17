@@ -161,8 +161,8 @@ int main() {
   app_active = true; invocations = 0;
   assert(navigation_handle_button_press(config, 1, &button));
   assert(invocations == 0 && (order == std::vector<int>{1, 2, 3}));
-  // A page with only global hotkeys opens without activating either app.
-  for (const auto *app : {"com.superduper.superwhisper", "com.barut.OmniWM"}) {
+  // A page with global hotkeys opens without changing Mac focus.
+  for (const auto *app : {"com.superduper.superwhisper", "com.barut.OmniWM", "so.yogurt.app"}) {
     config.entity = app;
     app_active = false;
     for (auto mode : {Mode::CARD, Mode::FOCUS, Mode::MANUAL}) {

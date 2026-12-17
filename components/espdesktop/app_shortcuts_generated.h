@@ -205,11 +205,11 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "net.whatsapp.WhatsApp") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8";
   if (app == "com.microsoft.rdc.macos") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5";
   if (app == "com.apple.dt.Xcode") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7";
-  if (app == "so.yogurt.app") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11";
+  if (app == "so.yogurt.app") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11" || id == "12";
   if (app == "us.zoom.xos") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7";
   return false;
 }
-inline bool has_only_global_shortcuts(const std::string &app) {
-  return app == "com.barut.OmniWM" || app == "com.superduper.superwhisper";
+inline bool has_global_shortcuts(const std::string &app) {
+  return app == "com.barut.OmniWM" || app == "com.superduper.superwhisper" || app == "so.yogurt.app";
 }
 }  // namespace companion_shortcut_catalog

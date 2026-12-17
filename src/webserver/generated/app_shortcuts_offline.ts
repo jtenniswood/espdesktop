@@ -18,6 +18,7 @@ export interface AppShortcutApplication {
     readonly claudeShortcuts?: readonly AppShortcutDefinition[];
     readonly safariShortcuts?: readonly AppShortcutDefinition[];
     readonly moreShortcuts?: readonly AppShortcutDefinition[];
+    readonly panelShortcuts?: readonly AppShortcutDefinition[];
 }
 export const SHORTCUT_CATALOGUE_STARTER_ONLY = true;
 export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
@@ -5389,6 +5390,52 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Quick Actions",
         "shortcut": "command+shift+a",
         "icon": "Shortcut Command"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "so.yogurt.app",
+    "label": "Yogurt",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Search and Commands",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "1",
+        "label": "Toggle Ask Sidebar",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "2",
+        "label": "Meetings",
+        "shortcut": "command+1",
+        "icon": "Home"
+      },
+      {
+        "id": "3",
+        "label": "Toggle Sidebar",
+        "shortcut": "control+command+s",
+        "icon": "Dock Left"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "12",
+        "label": "Toggle Dictation",
+        "shortcut": "global.command+shift+space",
+        "icon": "Microphone"
       }
     ]
   },
