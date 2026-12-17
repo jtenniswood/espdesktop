@@ -2,7 +2,7 @@ import { obsSubpageCatalogue } from "../model/obs_live_subpage";
 import { targetedAudioCard } from "./companion_app_volume";
 import { childPageKey, parentPageKey } from "../model/page_keys";
 import { renderCompanionStorageSelector } from "./companion_storage";
-import { APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_APPS, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, companionDictationApp, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
+import { YOGURT_DEFAULT_SHORTCUT, YOGURT_SHORTCUT_PREFIX, YOGURT_SOLO_KEYS, isYogurtSoloKey, APPLE_SHORTCUT_PREFIX, COMPANION_DICTATION_APPS, COMPANION_DICTATION_HOLD_OPTION, COMPANION_DICTATION_OPTION, companionDictationApp, COMPANION_FOLDER_PREFIX, COMPANION_OBS_PREFIX, OBS_BRB_ID, OBS_MULTIVIEW_ID, OBS_OUTPUT_OPTIONS, OBS_PROGRAM_ID, OBS_REPLAY_BUFFER_ID, OBS_REPLAY_ID, OBS_STUDIO_ID, OBS_STUDIO_OPTIONS, OBS_TAKE_ID, OBS_TRANSITION_ID, OBS_TRANSITION_OPTIONS, OBS_TRANSITION_SELECT, savedOBSTransition, savedOBSSceneTarget, decodeCompanionCard, encodeCompanionCard, companionMetricForEntity, obsConfirmationControl, obsInputName, obsOutputCardEntity, obsSceneCardEntity } from "../model/companion_card_codec";
 import { configOptionEnabled, configOptionValue, setConfigOption, setConfigOptionValue, normalizedCardColorOptions, preserveCardColorOptions, withoutCardColorOptions } from "../model/config_primitives";
 import { createCompanionCatalogue, createCompanionCatalogueMonitor } from "../api/companion_catalogue";
 import type { CompanionAction } from "../api/companion_catalogue";
@@ -191,9 +191,115 @@ function companionShortcutKeyLabel(key: string, windows: boolean): string {
         (key.startsWith("keypad") ? "Keypad " + key.slice(6) : key.toUpperCase());
 }
 
+function renderShortcutBuilder(
+    customField: HTMLElement, idPrefix: string, keys: string,
+    fieldLabel: ControlsFieldsFeature["fieldLabel"],
+    { scopedCustomApp = false, windowsCustomKeys = false, currentEntity = "", yogurt = false } = {},
+    save: (keys: string, select: HTMLSelectElement) => void,
+) {
+    const modifierLabel = document.createElement("div");
+    modifierLabel.className = "sp-field-label";
+    modifierLabel.textContent = "Modifiers";
+    customField.appendChild(modifierLabel);
+    const modifierButtons = document.createElement("fieldset");
+    modifierButtons.className = "sp-segment";
+    modifierButtons.setAttribute("aria-label", "Keyboard shortcut modifiers");
+    const shortcutParts = keys.split("+");
+    let selectedKey = shortcutParts.pop() || "";
+    const modifiers: [string, string][] = windowsCustomKeys
+        ? [["control", "Ctrl"], ["option", "Alt"], ["shift", "Shift"]]
+        : [["command", "⌘ Command"], ["control", "⌃ Control"], ["option", "⌥ Option"], ["shift", "⇧ Shift"]];
+    if (!scopedCustomApp && currentEntity === "shortcut.function+f") modifiers.push(["function", "Fn"]);
+    const selectedModifiers = new Set(shortcutParts
+        .map(part => windowsCustomKeys && part === "command" ? "control" : part)
+        .filter(part => modifiers.some(([key]) => key === part)));
+    const modifierControls = new Map<string, HTMLButtonElement>();
+    for (const [modifier, label] of modifiers) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", function () {
+            if (selectedKey === "automatic") selectedKey = "";
+            if (selectedModifiers.has(modifier)) selectedModifiers.delete(modifier);
+            else selectedModifiers.add(modifier);
+            saveBuiltShortcut();
+        });
+        modifierControls.set(modifier, button);
+        modifierButtons.appendChild(button);
+    }
+    customField.appendChild(modifierButtons);
+    const keyField = document.createElement("div");
+    keyField.className = "sp-field";
+    keyField.appendChild(fieldLabel("Key", idPrefix + "shortcut-key"));
+    const keySelect = document.createElement("select");
+    keySelect.className = "sp-select";
+    keySelect.id = idPrefix + "shortcut-key";
+    const keyPlaceholder = document.createElement("option");
+    keyPlaceholder.value = "";
+    keyPlaceholder.textContent = "Select";
+    keySelect.appendChild(keyPlaceholder);
+    if (yogurt) {
+        const automatic = document.createElement("option");
+        automatic.value = "automatic";
+        automatic.textContent = "Automatic (supported Yogurt shortcuts)";
+        keySelect.appendChild(automatic);
+    }
+    const keyGroups: [string, readonly string[]][] = [
+        ["Letters", Array.from("abcdefghijklmnopqrstuvwxyz")],
+        ["Numbers", Array.from("0123456789")],
+        ["Navigation and editing", [
+            ...Object.values(COMPANION_SHORTCUT_KEYS).filter((key) => !key.startsWith("key")),
+            ...(scopedCustomApp ? ["insert"] : []),
+        ]],
+        ["Punctuation", Object.values(COMPANION_SHORTCUT_KEYS).filter((key) => key.startsWith("key"))],
+        ["Function keys", Array.from({ length: 20 }, (_, index) => "f" + (index + 1))],
+    ];
+    if (yogurt) keyGroups.unshift(["Single modifier keys", YOGURT_SOLO_KEYS.map(([key]) => key)]);
+    if (scopedCustomApp) keyGroups.push(["Number pad", [
+        ...Array.from({ length: 10 }, (_, index) => "keypad" + index), "keypaddecimal",
+    ]]);
+    if (currentEntity === "shortcut.claude-escape") keyGroups.push(["App keyboard shortcut", ["claude-escape"]]);
+    if (currentEntity === "shortcut.escape-twice") keyGroups.push(["Sequence", ["escape-twice"]]);
+    for (const [label, keys] of keyGroups) {
+        const group = document.createElement("optgroup");
+        group.label = label;
+        for (const key of keys) {
+            const option = document.createElement("option");
+            option.value = key;
+            const soloLabel = yogurt ? YOGURT_SOLO_KEYS.find(([value]) => value === key)?.[1] : undefined;
+            option.textContent = soloLabel ?? companionShortcutKeyLabel(key, windowsCustomKeys);
+            group.appendChild(option);
+        }
+        keySelect.appendChild(group);
+    }
+    keySelect.addEventListener("change", function () {
+        selectedKey = keySelect.value;
+        if (yogurt && (selectedKey === "automatic" || isYogurtSoloKey(selectedKey))) selectedModifiers.clear();
+        saveBuiltShortcut();
+    });
+    keyField.appendChild(keySelect);
+    customField.appendChild(keyField);
+    function syncShortcutBuilder(): void {
+        for (const [modifier, button] of modifierControls) {
+            const selected = selectedModifiers.has(modifier);
+            button.disabled = yogurt && isYogurtSoloKey(selectedKey);
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        }
+        keySelect.value = selectedKey;
+    }
+    function saveBuiltShortcut(): void {
+        const selected = modifiers.map(([modifier]) => modifier).filter((modifier) => selectedModifiers.has(modifier));
+        save([...selected, selectedKey].join("+"), keySelect);
+        syncShortcutBuilder();
+    }
+    syncShortcutBuilder();
+    return { keySelect, selectedModifiers, selectedKey: () => selectedKey };
+}
+
 export function formatCompanionShortcutActionId(actionId: string, windows = false): string {
     if (!companionShortcutActionIdValid(actionId)) return "";
-    const prefix = [SCOPED_SHORTCUT_PREFIX, GLOBAL_SHORTCUT_PREFIX, COMPANION_SHORTCUT_PREFIX]
+    const prefix = [SCOPED_SHORTCUT_PREFIX, YOGURT_SHORTCUT_PREFIX, GLOBAL_SHORTCUT_PREFIX, COMPANION_SHORTCUT_PREFIX]
         .find(prefix => actionId.startsWith(prefix)) ?? COMPANION_SHORTCUT_PREFIX;
     const strokes = actionId.slice(prefix.length).split("~");
     const symbols: Readonly<Record<string, string>> = {
@@ -1172,12 +1278,34 @@ export function registerCompanionCardTypes(
                     });
                 panel.appendChild(mode.field);
                 helpers.markCardPrimaryField(mode.field, "type");
-                if (hold && app) {
+                if (app?.id === "so.yogurt.app") {
+                    const shortcut = helpers.disclosureSection("Keyboard Shortcut", helpers.idPrefix + "shortcut-panel", true);
+                    const keys = card.entity.startsWith(YOGURT_SHORTCUT_PREFIX)
+                        ? card.entity.slice(YOGURT_SHORTCUT_PREFIX.length) : "automatic";
+                    const { keySelect } = renderShortcutBuilder(shortcut.section, helpers.idPrefix, keys, fieldLabel, { yogurt: true },
+                        (keys, select) => {
+                            card.entity = keys === "automatic" ? YOGURT_DEFAULT_SHORTCUT : YOGURT_SHORTCUT_PREFIX + keys;
+                            helpers.clearFieldError(select);
+                            helpers.saveField("entity", card.entity);
+                        });
                     const note = document.createElement("p");
                     note.className = "sp-setting-note";
-                    note.textContent = app.id === "so.yogurt.app"
-                        ? "In Yogurt Settings → Dictation, set the shortcut to Right Shift. Tap to toggle also works with this binding."
-                        : "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
+                    note.textContent = hold
+                        ? "For Hold to talk, match the Fn or right-side modifier key set in Yogurt’s Dictation settings."
+                        : "Match the shortcut set in Yogurt’s Dictation settings.";
+                    shortcut.section.appendChild(note);
+                    panel.appendChild(shortcut.panel);
+                    helpers.markCardPrimaryField(shortcut.panel, "shortcut");
+                    helpers.requireField(keySelect, hold
+                        ? "Choose Fn or a right-side modifier key for Hold to talk."
+                        : "Choose a single modifier, a function key, or a key combination.",
+                        undefined, () => card.entity === YOGURT_DEFAULT_SHORTCUT ||
+                            (hold ? isYogurtSoloKey(card.entity.slice(YOGURT_SHORTCUT_PREFIX.length))
+                                : companionShortcutActionIdValid(card.entity)));
+                } else if (hold && app) {
+                    const note = document.createElement("p");
+                    note.className = "sp-setting-note";
+                    note.textContent = "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
                     mode.field.appendChild(note);
                 }
                 helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictate" });
@@ -1556,100 +1684,19 @@ export function registerCompanionCardTypes(
                 card._shortcutPanelOpen = shortcutPanel.panel.classList.contains("sp-open");
             });
             shortcutPanel.section.appendChild(customField);
-            const modifierLabel = document.createElement("div");
-            modifierLabel.className = "sp-field-label";
-            modifierLabel.textContent = "Modifiers";
-            customField.appendChild(modifierLabel);
-            const modifierButtons = document.createElement("fieldset");
-            modifierButtons.className = "sp-segment";
-            modifierButtons.setAttribute("aria-label", "Keyboard shortcut modifiers");
             const currentPrefix = scopedCustomApp && currentEntity.startsWith(SCOPED_SHORTCUT_PREFIX)
                 ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
-            const shortcutParts: string[] = currentEntity.slice(currentPrefix.length).split("+");
-            let selectedKey = shortcutParts.pop() || "";
-            const modifiers: [string, string][] = windowsCustomKeys
-                ? [["control", "Ctrl"], ["option", "Alt"], ["shift", "Shift"]]
-                : [["command", "⌘ Command"], ["control", "⌃ Control"], ["option", "⌥ Option"], ["shift", "⇧ Shift"]];
-            if (!scopedCustomApp && currentEntity === "shortcut.function+f") modifiers.push(["function", "Fn"]);
-            const selectedModifiers = new Set(shortcutParts
-                .map(part => windowsCustomKeys && part === "command" ? "control" : part)
-                .filter(part => modifiers.some(([key]) => key === part)));
-            const modifierControls = new Map<string, HTMLButtonElement>();
-            for (const [modifier, label] of modifiers) {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.textContent = label;
-                button.addEventListener("click", function () {
-                    if (selectedModifiers.has(modifier)) selectedModifiers.delete(modifier);
-                    else selectedModifiers.add(modifier);
-                    saveBuiltShortcut();
+            const { keySelect, selectedModifiers, selectedKey } = renderShortcutBuilder(
+                customField, helpers.idPrefix, currentEntity.slice(currentPrefix.length), fieldLabel,
+                { scopedCustomApp: !!scopedCustomApp, windowsCustomKeys, currentEntity }, (keys, select) => {
+                    const prefix = scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
+                    card.entity = prefix + keys;
+                    card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
+                    helpers.clearFieldError(select);
+                    helpers.saveField("entity", card.entity);
+                    helpers.saveField("options", card.options);
                 });
-                modifierControls.set(modifier, button);
-                modifierButtons.appendChild(button);
-            }
-            customField.appendChild(modifierButtons);
-            const keyField = document.createElement("div");
-            keyField.className = "sp-field";
-            keyField.appendChild(fieldLabel("Key", helpers.idPrefix + "shortcut-key"));
-            const keySelect = document.createElement("select");
-            keySelect.className = "sp-select";
-            keySelect.id = helpers.idPrefix + "shortcut-key";
-            const keyPlaceholder = document.createElement("option");
-            keyPlaceholder.value = "";
-            keyPlaceholder.textContent = "Select";
-            keySelect.appendChild(keyPlaceholder);
-            const keyGroups: [string, readonly string[]][] = [
-                ["Letters", Array.from("abcdefghijklmnopqrstuvwxyz")],
-                ["Numbers", Array.from("0123456789")],
-                ["Navigation and editing", [
-                    ...Object.values(COMPANION_SHORTCUT_KEYS).filter((key) => !key.startsWith("key")),
-                    ...(scopedCustomApp ? ["insert"] : []),
-                ]],
-                ["Punctuation", Object.values(COMPANION_SHORTCUT_KEYS).filter((key) => key.startsWith("key"))],
-                ["Function keys", Array.from({ length: 20 }, (_, index) => "f" + (index + 1))],
-            ];
-            if (scopedCustomApp) keyGroups.push(["Number pad", [
-                ...Array.from({ length: 10 }, (_, index) => "keypad" + index), "keypaddecimal",
-            ]]);
-            if (currentEntity === "shortcut.claude-escape") keyGroups.push(["App keyboard shortcut", ["claude-escape"]]);
-            if (currentEntity === "shortcut.escape-twice") keyGroups.push(["Sequence", ["escape-twice"]]);
-            for (const [label, keys] of keyGroups) {
-                const group = document.createElement("optgroup");
-                group.label = label;
-                for (const key of keys) {
-                    const option = document.createElement("option");
-                    option.value = key;
-                    option.textContent = companionShortcutKeyLabel(key, windowsCustomKeys);
-                    group.appendChild(option);
-                }
-                keySelect.appendChild(group);
-            }
-            keySelect.addEventListener("change", function () {
-                selectedKey = keySelect.value;
-                saveBuiltShortcut();
-            });
-            keyField.appendChild(keySelect);
-            customField.appendChild(keyField);
             shortcutField.appendChild(shortcutPanel.panel);
-            function syncShortcutBuilder(): void {
-                for (const [modifier, button] of modifierControls) {
-                    const selected = selectedModifiers.has(modifier);
-                    button.classList.toggle("active", selected);
-                    button.setAttribute("aria-pressed", String(selected));
-                }
-                keySelect.value = selectedKey;
-            }
-            function saveBuiltShortcut(): void {
-                const selected = modifiers.map(([modifier]) => modifier).filter((modifier) => selectedModifiers.has(modifier));
-                const prefix = scopedCustomApp ? SCOPED_SHORTCUT_PREFIX : COMPANION_SHORTCUT_PREFIX;
-                card.entity = prefix + [...selected, selectedKey].join("+");
-                card.options = preserveCardColorOptions(card.options, "app_shortcut_preset=custom");
-                helpers.clearFieldError(keySelect);
-                helpers.saveField("entity", card.entity);
-                helpers.saveField("options", card.options);
-                syncShortcutBuilder();
-            }
-            syncShortcutBuilder();
 
             const catalogAppField = document.createElement("div");
             catalogAppField.className = "sp-field";
@@ -1848,12 +1895,12 @@ export function registerCompanionCardTypes(
                 if (scopedCustomApp) {
                     const alt = selectedModifiers.has("option");
                     const ctrl = selectedModifiers.has("control");
-                    return !!selectedKey && companionShortcutActionIdValid(card.entity) &&
-                        !(alt && ["tab", "escape", "f4"].includes(selectedKey)) &&
-                        !(ctrl && selectedKey === "escape") &&
-                        !(ctrl && alt && selectedKey === "forwarddelete");
+                    return !!selectedKey() && companionShortcutActionIdValid(card.entity) &&
+                        !(alt && ["tab", "escape", "f4"].includes(selectedKey())) &&
+                        !(ctrl && selectedKey() === "escape") &&
+                        !(ctrl && alt && selectedKey() === "forwarddelete");
                 }
-                return companionShortcutActionIdValid(card.entity) && !!selectedKey &&
+                return companionShortcutActionIdValid(card.entity) && !!selectedKey() &&
                     !String(card.entity).startsWith(SCOPED_SHORTCUT_PREFIX) &&
                     ((!isSafariUnmodifiedShortcut(card.entity) &&
                         !isBooksExtendedShortcut(card.entity) && !isClaudeScopedShortcut(card.entity) && card.entity !== CHATGPT_CLEAR_UNREADS_ACTION) ||

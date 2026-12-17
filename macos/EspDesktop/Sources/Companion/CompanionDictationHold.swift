@@ -7,10 +7,12 @@ import Foundation
 final class CompanionDictationHold {
     static let prefix = "dictation.hold."
     static let yogurtToggle = "dictation.yogurt.toggle"
+    private static let yogurtStart = prefix + "yogurt."
     private static let yogurtBundleID = "so.yogurt.app"
 
     enum YogurtBinding: Equatable {
-        case defaultChord, rightShift
+        case defaultChord
+        case modifier(CompanionKeyboardShortcut.DictationModifier)
 
         private struct Settings: Decodable {
             struct Dictation: Decodable {
@@ -25,8 +27,11 @@ final class CompanionDictationHold {
                   dictation.on == true else { return nil }
             switch dictation.shortcut {
             case nil, "CommandOrControl+Shift+Space", "Command+Shift+Space": self = .defaultChord
-            case "RightShift": self = .rightShift
-            default: return nil
+            default:
+                guard let modifier = dictation.shortcut.flatMap({
+                    CompanionKeyboardShortcut.DictationModifier(rawValue: $0.lowercased())
+                }) else { return nil }
+                self = .modifier(modifier)
             }
         }
 
@@ -62,10 +67,12 @@ final class CompanionDictationHold {
         self.begin = begin ?? { shortcut, bundleID in
             guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else { return nil }
             if bundleID == Self.yogurtBundleID {
-                // The default chord polls physical modifier state. Yogurt's
-                // Right Shift watcher instead receives both synthetic edges.
-                guard YogurtBinding.current() == .rightShift else { return nil }
-                return CompanionKeyboardShortcut.beginRightShiftHold()
+                if shortcut == Self.yogurtStart + "start" {
+                    // The chord path polls physical key state. The solo-key watcher receives both synthetic edges.
+                    guard case .modifier(let modifier) = YogurtBinding.current() else { return nil }
+                    return modifier.beginHold()
+                }
+                return CompanionKeyboardShortcut.DictationModifier(rawValue: shortcut)?.beginHold()
             }
             guard let (keyDown, keyUp) = CompanionKeyboardShortcut(actionIdentifier: shortcut)?.keyEvents() else {
                 return nil
@@ -75,14 +82,26 @@ final class CompanionDictationHold {
         }
     }
 
-    func toggleYogurt() async -> Bool {
+    func toggleYogurt(keys: String?) async -> Bool {
         guard hold == nil, !tapping,
-              !NSRunningApplication.runningApplications(withBundleIdentifier: Self.yogurtBundleID).isEmpty,
-              let binding = YogurtBinding.current() else { return false }
-        if binding == .defaultChord {
-            return CompanionKeyboardShortcut(actionIdentifier: "shortcut.command+shift+space")?.replay() == true
+              !NSRunningApplication.runningApplications(withBundleIdentifier: Self.yogurtBundleID).isEmpty else {
+            return false
         }
-        guard let release = CompanionKeyboardShortcut.beginRightShiftHold() else { return false }
+        let modifier: CompanionKeyboardShortcut.DictationModifier
+        if let keys {
+            guard let selected = CompanionKeyboardShortcut.DictationModifier(rawValue: keys) else {
+                return CompanionKeyboardShortcut.yogurtChord(keys)?.replay() == true
+            }
+            modifier = selected
+        } else {
+            switch YogurtBinding.current() {
+            case .defaultChord:
+                return CompanionKeyboardShortcut.yogurtChord("command+shift+space")?.replay() == true
+            case .modifier(let detected): modifier = detected
+            case nil: return false
+            }
+        }
+        guard let release = modifier.beginHold() else { return false }
         tapping = true
         defer {
             release()
@@ -106,9 +125,13 @@ final class CompanionDictationHold {
             let shortcut: String
             let bundleID: String
             switch action {
-            case Self.prefix + "yogurt.start":
-                shortcut = "shortcut.command+shift+space"
-                bundleID = "so.yogurt.app"
+            case Self.yogurtStart + "start":
+                shortcut = action
+                bundleID = Self.yogurtBundleID
+            case _ where action.hasPrefix(Self.yogurtStart) && action.hasSuffix(".start"):
+                shortcut = String(action.dropFirst(Self.yogurtStart.count).dropLast(".start".count))
+                guard CompanionKeyboardShortcut.DictationModifier(rawValue: shortcut) != nil else { return false }
+                bundleID = Self.yogurtBundleID
             case Self.prefix + "superwhisper.start":
                 shortcut = "shortcut.control+option+shift+space"
                 bundleID = "com.superduper.superwhisper"

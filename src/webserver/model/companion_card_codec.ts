@@ -5,6 +5,16 @@ import { retiredSavedCardType } from "./card";
 import { configOptionEnabled, configOptionValue } from "./config_primitives";
 
 export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
+export const YOGURT_SHORTCUT_PREFIX = GLOBAL_SHORTCUT_PREFIX + "yogurt.";
+export const YOGURT_DEFAULT_SHORTCUT = GLOBAL_SHORTCUT_PREFIX + "command+shift+space";
+export const YOGURT_SOLO_KEYS = [
+  ["fn", "Fn"], ["rightshift", "Right Shift"], ["rightoption", "Right Option"],
+  ["rightcommand", "Right Command"], ["rightcontrol", "Right Control"],
+] as const;
+
+export function isYogurtSoloKey(key: string): boolean {
+  return YOGURT_SOLO_KEYS.some(([candidate]) => candidate === key);
+}
 export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
 export const COMPANION_DICTATION_OPTION = "dictation_card";
 export const COMPANION_DICTATION_HOLD_OPTION = "dictation_hold";

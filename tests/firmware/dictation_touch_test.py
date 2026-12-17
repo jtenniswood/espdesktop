@@ -6,6 +6,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 header = (root / "components/espdesktop/button_grid_dictation.h").read_text()
+shortcut_header = (root / "components/espdesktop/companion_shortcut_page.h").as_posix()
 source = r'''
 #include <atomic>
 #include <cassert>
@@ -13,6 +14,8 @@ source = r'''
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "''' + shortcut_header + r'''"
 
 #define USE_LVGL
 enum { LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_SHORT_CLICKED, LV_EVENT_LONG_PRESSED,
@@ -108,6 +111,19 @@ int main() {
   dispatch(LV_EVENT_RELEASED, 6120);
   dispatch(LV_EVENT_SHORT_CLICKED, 6120);
   assert(commands.size() == 4 && commands[3].first == "dictation.yogurt.toggle");
+
+  cards[0].action_id = "shortcut.global.yogurt.control+option+d";
+  dispatch(LV_EVENT_SHORT_CLICKED, 1600);
+  assert(commands.back().first == "dictation.yogurt.toggle.control+option+d");
+
+  cards[0].action_id = "shortcut.global.yogurt.fn";
+  cards[0].dictation_hold = true;
+  dispatch(LV_EVENT_PRESSED, 2000);
+  dispatch(LV_EVENT_PRESSING, 2150);
+  assert(commands.back().first == "dictation.hold.yogurt.fn.start");
+  const auto custom_request = commands.back().second;
+  dispatch(LV_EVENT_RELEASED, 2200);
+  assert(commands.back() == std::make_pair(std::string("dictation.hold.stop"), custom_request));
 }
 '''
 

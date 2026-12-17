@@ -590,7 +590,8 @@ inline bool companion_shortcut_key_valid(const std::string &key, bool scoped) {
          suffix == "decimal" || suffix == "equal" || suffix == "enter" || suffix == "clear";
 }
 
-inline bool companion_shortcut_stroke_valid(const std::vector<std::string> &parts, bool scoped) {
+inline bool companion_shortcut_stroke_valid(const std::vector<std::string> &parts, bool scoped,
+                                            bool allow_shift_only = false) {
   if (parts.empty() || parts.size() > (scoped ? 6 : 5)) return false;
   bool command = false, control = false, option = false, shift = false, fn = false;
   for (size_t i = 0; i + 1 < parts.size(); i++) {
@@ -602,10 +603,19 @@ inline bool companion_shortcut_stroke_valid(const std::vector<std::string> &part
     else if (part == "function" && scoped && !fn) fn = true;
     else return false;
   }
-  return (scoped || command || control || option) && companion_shortcut_key_valid(parts.back(), scoped);
+  return (scoped || command || control || option || (allow_shift_only && shift)) && companion_shortcut_key_valid(parts.back(), scoped);
 }
 
 inline bool companion_shortcut_action_valid(const std::string &action_id) {
+  const auto yogurt_keys = companion_yogurt_shortcut_keys(action_id);
+  if (!yogurt_keys.empty()) {
+    if (action_id.size() > 96) return false;
+    if (yogurt_keys == "fn" || yogurt_keys == "rightshift" || yogurt_keys == "rightoption" ||
+        yogurt_keys == "rightcommand" || yogurt_keys == "rightcontrol") return true;
+    const std::string keys(yogurt_keys);
+    if (keys.front() == 'f' && keys.size() >= 2 && companion_shortcut_key_valid(keys, false)) return true;
+    return companion_shortcut_stroke_valid(companion_shortcut_parts("shortcut." + keys), false, true);
+  }
   if (companion_global_shortcut(action_id))
     return action_id.size() <= 96 &&
         companion_shortcut_stroke_valid(companion_shortcut_parts(companion_global_shortcut_action(action_id)), false);

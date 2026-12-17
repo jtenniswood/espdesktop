@@ -4,6 +4,13 @@
 #include <string>
 #include <string_view>
 
+inline constexpr std::string_view COMPANION_YOGURT_SHORTCUT_PREFIX = "shortcut.global.yogurt.";
+
+inline std::string_view companion_yogurt_shortcut_keys(std::string_view action) {
+  return action.substr(0, COMPANION_YOGURT_SHORTCUT_PREFIX.size()) == COMPANION_YOGURT_SHORTCUT_PREFIX
+      ? action.substr(COMPANION_YOGURT_SHORTCUT_PREFIX.size()) : std::string_view{};
+}
+
 inline bool companion_apple_shortcut_action(std::string_view value) {
   return value.substr(0, 14) == "appleshortcut.";
 }
