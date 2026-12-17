@@ -1166,7 +1166,7 @@ export function registerCompanionCardTypes(
                         document.getElementById(mode.select.id)?.focus({ preventScroll: true });
                     });
                 panel.appendChild(mode.field);
-                helpers.markCardPrimaryField(mode.field, "dictation-behaviour");
+                helpers.markCardPrimaryField(mode.field, "type");
                 if (hold && app?.id === "com.superduper.superwhisper") {
                     const note = document.createElement("p");
                     note.className = "sp-setting-note";
