@@ -65,6 +65,7 @@ class CompanionService final : public Component {
   void setup() override;
   void loop() override;
   void dump_config() override;
+  void on_shutdown() override;
 
   // The panel and its web setup page share an active pairing code.
   void begin_pairing();
