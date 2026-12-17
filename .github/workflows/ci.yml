@@ -42,6 +42,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - uses: actions/checkout@v7.0.1
+      - run: git sparse-checkout disable || true
       - name: Check PR documentation decision
         run: python3 scripts/check_pr_process.py
 
