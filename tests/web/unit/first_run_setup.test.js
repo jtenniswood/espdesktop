@@ -46,7 +46,7 @@ test("onboarding lists unique applications, excluding retired web apps and other
     { id: "webapp.notion", label: "Notion" },
     { id: "input.level." + "a".repeat(64), label: "USB Microphone" },
     { id: "obs.output.record", label: "Recording" },
-    ...["folder.abc", "media.play_pause", "shortcut.command+k", "system.cpu", "window.left"].map(id => ({ id, label: id })),
+    ...["folder.abc", "media.play_pause", "shortcut.command+k", "system.cpu", "window.left", "streamlabs.recording"].map(id => ({ id, label: id })),
   ]).map(app => app.id), [custom.id, safari.id]);
 });
 

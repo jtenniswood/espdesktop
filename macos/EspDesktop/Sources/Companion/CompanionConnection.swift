@@ -86,6 +86,7 @@ final class CompanionConnection: NSObject {
     private var pairingResetCompletion: CheckedContinuation<Void, Never>?
     private var pairingResetTimeout: Task<Void, Never>?
     private var remoteCatalogueDefinitionsSupported = false
+    private var streamlabsSupported = false
     private var expandedShortcutsSupported = false
     private var onDemandShortcutsSupported = false
     private var appVolumeSupported = false
@@ -329,6 +330,7 @@ final class CompanionConnection: NSObject {
         supportsAlphaAppIcons = false
         supportsHighResolutionAppIcons = false
         remoteCatalogueDefinitionsSupported = false
+        streamlabsSupported = false
         expandedShortcutsSupported = false
         onDemandShortcutsSupported = false
         appVolumeSupported = false
@@ -746,6 +748,7 @@ final class CompanionConnection: NSObject {
         applicationFocusPublisher.reset()
         resetAppIconTransferState(clearPendingRequests: true)
         remoteCatalogueDefinitionsSupported = false
+        streamlabsSupported = false
         expandedShortcutsSupported = false
         onDemandShortcutsSupported = false
         appVolumeSupported = false
@@ -888,6 +891,7 @@ final class CompanionConnection: NSObject {
             supportsCoughButton = payload.capabilityVersion >= 11
             supportsInputDevices = payload.capabilityVersion >= 12
             appleShortcutsSupported = payload.capabilityVersion >= 24
+            streamlabsSupported = payload.capabilityVersion >= 26
             // A Bonjour TXT record never authorizes a location change. Both the
             // pinned TLS certificate and the authenticated session must agree.
             let expectedFingerprint = preferences.stringPreference(forKey: certificateFingerprintKey)
@@ -946,6 +950,7 @@ final class CompanionConnection: NSObject {
                     sendJSON(["type": "action.result", "requestId": requestIdentifier, "status": "not_allowed"])
                     return true
                 }
+                guard streamlabsSupported || !StreamlabsSnapshot.isAction(actionIdentifier) else { return false }
                 let requestingTask = task
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
@@ -1242,6 +1247,7 @@ final class CompanionConnection: NSObject {
         if supportsOBSCards { capabilities.append("obs_scene_cards") }
         if supportsOBSOutputs { capabilities.append("obs_output_controls") }
         if supportsOBSBreak { capabilities.append("obs_brb") }
+        if streamlabsSupported { capabilities.append("streamlabs") }
         if obsActions == nil { sendJSON(["type": "capabilities", "values": capabilities]) }
         let obsOnly = obsActions != nil && peerCapabilityVersion >= 22
         let supportedOBSActions = supportsOBSCards ? obsActions ?? resources.obsControlActions() : []
@@ -1286,7 +1292,10 @@ final class CompanionConnection: NSObject {
         }
         // Older panels share a limit across Mac and OBS actions. Keep their
         // existing application order before appending the OBS catalogue.
-        let catalogue = (inputs + entries).map { $0 as [String: Any] } + appleShortcuts + obsEntries
+        let streamlabs = !obsOnly && streamlabsSupported ? resources.streamlabsSnapshot().actions.map {
+            ["id": $0.id, "label": Self.catalogueLabel($0.label, fallback: "Scene")]
+        } : []
+        let catalogue = (inputs + entries + streamlabs).map { $0 as [String: Any] } + appleShortcuts + obsEntries
         catalogueGeneration &+= 1
         if catalogueGeneration == 0 { catalogueGeneration = 1 }
         let pageSize = appleShortcutsSupported ? 16 : 48
@@ -1347,6 +1356,13 @@ final class CompanionConnection: NSObject {
         CompanionCapabilities.windowActions.compactMap { identifier, capability in
             capability.minimumMacOS <= version.majorVersion ? identifier : nil
         }.sorted()
+    }
+
+    func publishStreamlabs(_ snapshot: StreamlabsSnapshot, catalogueChanged: Bool = false) {
+        guard sessionAuthenticated, streamlabsSupported else { return }
+        if catalogueChanged, resources.applicationCatalogueReady { publishCatalogue(includeDefinitions: false) }
+        sendJSON(["type": "streamlabs.state", "activeSceneId": snapshot.activeSceneActionID,
+                  "recording": snapshot.recording == true])
     }
 
     nonisolated static func supportsRemoteCatalogueDefinitions(capabilityVersion: UInt32) -> Bool {

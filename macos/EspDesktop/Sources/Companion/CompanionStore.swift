@@ -154,6 +154,7 @@ final class CompanionStore: NSObject, ObservableObject {
     private static let preferencesSuite = "io.espdesktop.app"
     private let defaults: UserDefaults
     private let savedDisplays: CompanionSavedDisplays
+    let streamlabs: StreamlabsConnection
     private var forgettingDisplays: Set<UUID> = []
     private lazy var pairingDisplay = makeDisplay(CompanionDisplayRecord())
     private(set) var isRePairing = false
@@ -200,6 +201,7 @@ final class CompanionStore: NSObject, ObservableObject {
             : (UserDefaults(suiteName: Self.preferencesSuite) ?? .standard))
         self.defaults = stableDefaults
         obs = OBSConnection(defaults: stableDefaults)
+        self.streamlabs = StreamlabsConnection(defaults: stableDefaults)
         let savedDisplays = CompanionSavedDisplays(defaults: stableDefaults)
         self.savedDisplays = savedDisplays
         approvedApplicationIdentifiers = Set(
@@ -224,6 +226,11 @@ final class CompanionStore: NSObject, ObservableObject {
         obsAudioObservation = obs.$state.map(OBSConnection.audioValues).removeDuplicates().sink { [weak self] values in
             self?.publishToConnectedDisplays { $0.publishOBSAudioValues(values) }
         }
+        streamlabs.onSnapshot = { [weak self] previous, current in
+            let catalogueChanged = previous.actions != current.actions
+            self?.publishToConnectedDisplays { $0.publishStreamlabs(current, catalogueChanged: catalogueChanged) }
+        }
+        streamlabs.reconnect()
         sessionLock.onChange = { [weak self] locked, displayAwake in
             if locked || displayAwake == false { self?.releaseCoughButtons() }
             self?.publishToConnectedDisplays { $0.publishSessionLock(locked, displayAwake: displayAwake) }
@@ -1017,6 +1024,7 @@ final class CompanionStore: NSObject, ObservableObject {
             display.connection.publishOBSAudioValues(OBSConnection.audioValues(obs.state), force: true)
             display.connection.publishMediaControlValues(lastAppVolumeValues, unavailable: [])
             refreshAppVolumeValues()
+            display.connection.publishStreamlabs(streamlabs.snapshot)
         }
     }
 
@@ -1194,6 +1202,7 @@ final class CompanionStore: NSObject, ObservableObject {
     func obsControlActions() -> [OBSConnection.CatalogueEntry] {
         OBSConnection.controlCatalogue(obs.state)
     }
+    func streamlabsSnapshot() -> StreamlabsSnapshot { streamlabs.snapshot }
 
     func performResultStatus(actionIdentifier: String,
                              folderOpenBehavior: String = "new_window",
@@ -1215,6 +1224,10 @@ final class CompanionStore: NSObject, ObservableObject {
         if actionIdentifier.hasPrefix("obs.") {
             guard let action = OBSConnection.SceneAction(id: actionIdentifier) else { return "not_found" }
             return await obs.performSceneAction(action) ? "performed" : "not_allowed"
+        }
+        if StreamlabsSnapshot.isAction(actionIdentifier) {
+            guard shortcutAppID == nil else { return "not_allowed" }
+            return await streamlabs.perform(actionIdentifier) ? "performed" : "failed"
         }
         let performed = await perform(actionIdentifier: actionIdentifier,
                                       folderOpenBehavior: folderOpenBehavior, shortcutAppID: shortcutAppID)

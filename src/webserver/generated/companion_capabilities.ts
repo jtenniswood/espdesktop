@@ -6,7 +6,7 @@ export interface CompanionSystemMetric { readonly mode: string; readonly id: str
 export interface CompanionCardMode { readonly id: string; readonly label: string; readonly capability: string; readonly defaultIcon: string; }
 export interface CompanionProtocolMessage { readonly id: string; readonly direction: string; readonly authorization: string; }
 
-export const COMPANION_CAPABILITY_VERSION = 25 as const;
+export const COMPANION_CAPABILITY_VERSION = 26 as const;
 export const COMPANION_PROTOCOL_VERSION = 4 as const;
 export const COMPANION_PROTOCOL_PATH = "/companion/v4" as const;
 export const COMPANION_MAXIMUM_TEXT_FRAME_BYTES = 16384 as const;
@@ -37,6 +37,18 @@ export const COMPANION_CARD_MODES = [
     label: "Open folder",
     capability: "folders",
     defaultIcon: "Folder Outline"
+  },
+  {
+    id: "streamlabs_scene",
+    label: "Streamlabs Scene",
+    capability: "streamlabs",
+    defaultIcon: "Video"
+  },
+  {
+    id: "streamlabs_recording",
+    label: "Streamlabs Recording",
+    capability: "streamlabs",
+    defaultIcon: "Record"
   },
   {
     id: "obs",
@@ -442,6 +454,11 @@ export const COMPANION_PROTOCOL_MESSAGES: readonly CompanionProtocolMessage[] = 
   },
   {
     id: "value.state",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "streamlabs.state",
     direction: "mac_to_panel",
     authorization: "session"
   },

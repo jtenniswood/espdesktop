@@ -36,6 +36,7 @@ protocol CompanionSessionResources: AnyObject {
     func immediateFocusedApplicationIdentifier() -> String?
     func focusedCompanionActionIdentifiers(for targets: [(id: String, url: URL)]) async -> [String]
     func remoteCompanionCatalogues() -> RemoteCompanionCatalogues
+    func streamlabsSnapshot() -> StreamlabsSnapshot
     func performResultStatus(actionIdentifier: String, folderOpenBehavior: String, shortcutAppID: String?) async -> String
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool
     func openURL(encodedURL: String, newWindow: Bool) async -> Bool
@@ -84,6 +85,7 @@ extension CompanionSessionResources {
     func abandonOBSCough(from session: ObjectIdentifier) {}
     func appleShortcutActions() -> [AppleShortcut] { [] }
     func remoteCompanionCatalogues() -> RemoteCompanionCatalogues { .empty }
+    func streamlabsSnapshot() -> StreamlabsSnapshot { StreamlabsSnapshot() }
     func focusedCompanionActionIdentifiers(for targets: [(id: String, url: URL)]) async -> [String] {
         let identifier = await focusedCompanionActionIdentifier()
         return identifier.isEmpty ? [] : [identifier]

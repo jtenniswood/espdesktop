@@ -11,7 +11,7 @@ struct CompanionWindowActionCapability {
 }
 
 enum CompanionCapabilities {
-    static let version = 25
+    static let version = 26
     static let protocolVersion = 4
     static let protocolPath = "/companion/v4"
     static let maximumTextFrameBytes = 16384
@@ -37,6 +37,7 @@ enum CompanionCapabilities {
         "action.result",
         "value.set",
         "value.state",
+        "streamlabs.state",
         "focus.changed",
         "timezone.changed",
         "now_playing",
@@ -66,6 +67,8 @@ enum CompanionCapabilities {
         "shortcut": "Keyboard Shortcut",
         "url": "Open URL",
         "folder": "Open folder",
+        "streamlabs_scene": "Streamlabs Scene",
+        "streamlabs_recording": "Streamlabs Recording",
         "obs": "OBS Scene",
         "obs_mic": "Input State",
         "obs_studio": "Studio Mode",

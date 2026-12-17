@@ -55,6 +55,13 @@ export const OBS_TRANSITION_OPTIONS = [
   [OBS_TRANSITION_SELECT, "Select a transition"],
 ] as const;
 export const APPLE_SHORTCUT_PREFIX = "appleshortcut.";
+export const STREAMLABS_ACTION_PREFIX = "streamlabs.";
+export const STREAMLABS_SCENE_PREFIX = STREAMLABS_ACTION_PREFIX + "scene.";
+export const STREAMLABS_RECORDING = STREAMLABS_ACTION_PREFIX + "recording";
+
+export function streamlabsSceneIdValid(value: string): boolean {
+  return /^streamlabs\.scene\.[0-9a-f]{32}$/.test(value);
+}
 
 export function companionMetricForEntity(entity: unknown) {
   const baseEntity = typeof entity === "string" ? entity.split(":", 1)[0] : entity;
@@ -77,6 +84,8 @@ export function companionSavedCardMode(config: Partial<CardConfig>): CompanionCa
   if (entity.startsWith("obs.mute.")) return "obs_mic";
   if (entity.startsWith(COMPANION_OBS_PREFIX)) return "obs";
   if (entity.startsWith(APPLE_SHORTCUT_PREFIX)) return "apple_shortcut";
+  if (entity.startsWith(STREAMLABS_SCENE_PREFIX)) return "streamlabs_scene";
+  if (entity === STREAMLABS_RECORDING) return "streamlabs_recording";
   if (entity === "stats" || companionMetricForEntity(entity)) return "stats";
   if (config.sensor?.startsWith("url.")) return "url";
   return "app";
@@ -105,6 +114,8 @@ export function decodeCompanionCard(config: Partial<CardConfig>, mode = companio
     case "obs_mic":
     case "obs": return { mode, actionId: entity };
     case "apple_shortcut": return { mode, actionId: entity };
+    case "streamlabs_scene": return { mode, sceneId: entity };
+    case "streamlabs_recording": return { mode };
     case "url": return { mode, applicationId: entity, encodedUrl: config.sensor || "" };
     case "window": return { mode, actionId: entity };
     case "stats": return { mode, metricId: entity, precision: config.precision || "", unit: config.unit || "" };
@@ -130,6 +141,8 @@ export function encodeCompanionCard(model: CompanionCardModel, original: CardCon
     case "obs_mic":
     case "obs": config.entity = model.actionId; break;
     case "apple_shortcut": config.entity = model.actionId; break;
+    case "streamlabs_scene": config.entity = model.sceneId; break;
+    case "streamlabs_recording": config.entity = STREAMLABS_RECORDING; break;
     case "url": config.entity = model.applicationId; config.sensor = model.encodedUrl; break;
     case "window": config.entity = model.actionId; break;
     case "stats":
