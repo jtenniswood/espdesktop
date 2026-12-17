@@ -53,7 +53,7 @@ load.
 The configurator page itself is served by the device. New build entry points in
 `builds/*.yaml` bundle the matching JavaScript with `web_server.js_include`, so
 a flashed branch uses that branch's setup UI. The local ESPHome wrapper
-builds the editor before compilation. The PR firmware check also publishes
+builds the editor before compilation. The manual **Firmware Compile** workflow publishes
 factory and OTA binaries under the matching `pr-firmware-<slug>` artifact.
 GitHub Pages publishes the hosted version at:
 

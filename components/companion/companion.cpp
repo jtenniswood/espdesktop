@@ -195,6 +195,20 @@ void CompanionService::setup() {
   this->set_interval("discovery", 5000, [this] { this->advertise_discovery_(); });
 }
 
+void CompanionService::on_shutdown() {
+  if (!this->server_) return;
+
+  // Join the HTTPS task while EspDesktopApp still owns the Companion runtime.
+  // Closing an authenticated session calls back into that runtime.
+  const esp_err_t result = httpd_ssl_stop(this->server_);
+  if (result != ESP_OK) {
+    ESP_LOGW(TAG, "Could not stop Companion HTTPS server: %s", esp_err_to_name(result));
+    return;
+  }
+  this->server_ = nullptr;
+  this->server_task_.store(nullptr);
+}
+
 void CompanionService::loop() {
   companion_expire_action_results(millis());
   const auto focus_targets = companion_runtime_service().focus_targets_state();
@@ -331,7 +345,6 @@ bool CompanionService::start_server_() {
         : path == route;
   };
   config.port_secure = this->port_;
-  config.httpd.global_user_ctx = this;
   config.servercert = this->identity_.certificate;
   config.servercert_len = this->identity_.certificate_len;
   config.prvtkey_pem = this->identity_.private_key;
