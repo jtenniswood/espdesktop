@@ -360,6 +360,9 @@ inline const char *espdesktop_i18n_cs(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Zkontrolujte OBS";
   if (std::strcmp(text, "Resets") == 0) return "Obnova za";
   if (std::strcmp(text, "Last known") == 0) return "Poslední známé";
+  if (std::strcmp(text, "Balance") == 0) return "Zůstatek";
+  if (std::strcmp(text, "Key spend") == 0) return "Útrata klíče";
+  if (std::strcmp(text, "Key budget left") == 0) return "Zbývající rozpočet";
   return text;
 }
 
@@ -697,6 +700,9 @@ inline const char *espdesktop_i18n_da(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Tjek OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nulstilles om";
   if (std::strcmp(text, "Last known") == 0) return "Senest kendte";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Nøgleforbrug";
+  if (std::strcmp(text, "Key budget left") == 0) return "Restbudget";
   return text;
 }
 
@@ -1040,6 +1046,9 @@ inline const char *espdesktop_i18n_de(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "OBS prüfen";
   if (std::strcmp(text, "Resets") == 0) return "Reset in";
   if (std::strcmp(text, "Last known") == 0) return "Zuletzt bekannt";
+  if (std::strcmp(text, "Balance") == 0) return "Guthaben";
+  if (std::strcmp(text, "Key spend") == 0) return "Schlüsselkosten";
+  if (std::strcmp(text, "Key budget left") == 0) return "Schlüsselbudget";
   return text;
 }
 
@@ -1396,6 +1405,9 @@ inline const char *espdesktop_i18n_es(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Comprueba OBS";
   if (std::strcmp(text, "Resets") == 0) return "Se reinicia en";
   if (std::strcmp(text, "Last known") == 0) return "Último dato";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Gasto de la clave";
+  if (std::strcmp(text, "Key budget left") == 0) return "Presupuesto restante";
   return text;
 }
 
@@ -1754,6 +1766,9 @@ inline const char *espdesktop_i18n_fi(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Tarkista OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nollautuu";
   if (std::strcmp(text, "Last known") == 0) return "Viimeisin tieto";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Avaimen kulut";
+  if (std::strcmp(text, "Key budget left") == 0) return "Budjettia jäljellä";
   return text;
 }
 
@@ -2103,6 +2118,9 @@ inline const char *espdesktop_i18n_fr(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Vérifier OBS";
   if (std::strcmp(text, "Resets") == 0) return "Réinit. dans";
   if (std::strcmp(text, "Last known") == 0) return "Dernière valeur";
+  if (std::strcmp(text, "Balance") == 0) return "Solde";
+  if (std::strcmp(text, "Key spend") == 0) return "Dépenses de la clé";
+  if (std::strcmp(text, "Key budget left") == 0) return "Budget restant";
   return text;
 }
 
@@ -2468,6 +2486,9 @@ inline const char *espdesktop_i18n_he(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "יש לבדוק את OBS";
   if (std::strcmp(text, "Resets") == 0) return "איפוס בעוד";
   if (std::strcmp(text, "Last known") == 0) return "ערך אחרון";
+  if (std::strcmp(text, "Balance") == 0) return "יתרה";
+  if (std::strcmp(text, "Key spend") == 0) return "הוצאות המפתח";
+  if (std::strcmp(text, "Key budget left") == 0) return "תקציב שנותר";
   return text;
 }
 
@@ -2824,6 +2845,9 @@ inline const char *espdesktop_i18n_hu(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Ellenőrizd az OBS-t";
   if (std::strcmp(text, "Resets") == 0) return "Visszaáll";
   if (std::strcmp(text, "Last known") == 0) return "Utolsó ismert";
+  if (std::strcmp(text, "Balance") == 0) return "Egyenleg";
+  if (std::strcmp(text, "Key spend") == 0) return "Kulcs költése";
+  if (std::strcmp(text, "Key budget left") == 0) return "Fennmaradó keret";
   return text;
 }
 
@@ -3179,6 +3203,9 @@ inline const char *espdesktop_i18n_it(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Controlla OBS";
   if (std::strcmp(text, "Resets") == 0) return "Si azzera tra";
   if (std::strcmp(text, "Last known") == 0) return "Ultimo dato";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Spesa della chiave";
+  if (std::strcmp(text, "Key budget left") == 0) return "Budget residuo";
   return text;
 }
 
@@ -3524,6 +3551,9 @@ inline const char *espdesktop_i18n_nb(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Sjekk OBS";
   if (std::strcmp(text, "Resets") == 0) return "Nullstilles om";
   if (std::strcmp(text, "Last known") == 0) return "Sist kjent";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Nøkkelutgifter";
+  if (std::strcmp(text, "Key budget left") == 0) return "Gjenstående budsjett";
   return text;
 }
 
@@ -3868,6 +3898,9 @@ inline const char *espdesktop_i18n_nl(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Controleer OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reset over";
   if (std::strcmp(text, "Last known") == 0) return "Laatst bekend";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Sleuteluitgaven";
+  if (std::strcmp(text, "Key budget left") == 0) return "Resterend budget";
   return text;
 }
 
@@ -4213,6 +4246,9 @@ inline const char *espdesktop_i18n_pl(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Sprawdź OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reset za";
   if (std::strcmp(text, "Last known") == 0) return "Ostatni odczyt";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Wydatki klucza";
+  if (std::strcmp(text, "Key budget left") == 0) return "Pozostały budżet";
   return text;
 }
 
@@ -4561,6 +4597,9 @@ inline const char *espdesktop_i18n_pt_br(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
   if (std::strcmp(text, "Last known") == 0) return "Último valor";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Gasto da chave";
+  if (std::strcmp(text, "Key budget left") == 0) return "Orçamento restante";
   return text;
 }
 
@@ -4916,6 +4955,9 @@ inline const char *espdesktop_i18n_pt(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
   if (std::strcmp(text, "Resets") == 0) return "Reinicia em";
   if (std::strcmp(text, "Last known") == 0) return "Último valor";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Gasto da chave";
+  if (std::strcmp(text, "Key budget left") == 0) return "Orçamento restante";
   return text;
 }
 
@@ -5272,6 +5314,9 @@ inline const char *espdesktop_i18n_ro(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Verifică OBS";
   if (std::strcmp(text, "Resets") == 0) return "Resetare în";
   if (std::strcmp(text, "Last known") == 0) return "Ultima valoare";
+  if (std::strcmp(text, "Balance") == 0) return "Sold";
+  if (std::strcmp(text, "Key spend") == 0) return "Cheltuieli pentru cheie";
+  if (std::strcmp(text, "Key budget left") == 0) return "Buget rămas";
   return text;
 }
 
@@ -5637,6 +5682,9 @@ inline const char *espdesktop_i18n_ru(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Проверьте OBS";
   if (std::strcmp(text, "Resets") == 0) return "Сброс через";
   if (std::strcmp(text, "Last known") == 0) return "Последнее значение";
+  if (std::strcmp(text, "Balance") == 0) return "Баланс";
+  if (std::strcmp(text, "Key spend") == 0) return "Расходы ключа";
+  if (std::strcmp(text, "Key budget left") == 0) return "Остаток бюджета";
   return text;
 }
 
@@ -5986,6 +6034,9 @@ inline const char *espdesktop_i18n_sk(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Skontrolujte OBS";
   if (std::strcmp(text, "Resets") == 0) return "Obnova o";
   if (std::strcmp(text, "Last known") == 0) return "Posledné známe";
+  if (std::strcmp(text, "Balance") == 0) return "Zostatok";
+  if (std::strcmp(text, "Key spend") == 0) return "Výdavky kľúča";
+  if (std::strcmp(text, "Key budget left") == 0) return "Zostávajúci rozpočet";
   return text;
 }
 
@@ -6339,6 +6390,9 @@ inline const char *espdesktop_i18n_sl(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Preveri OBS";
   if (std::strcmp(text, "Resets") == 0) return "Ponastavitev čez";
   if (std::strcmp(text, "Last known") == 0) return "Zadnja vrednost";
+  if (std::strcmp(text, "Balance") == 0) return "Stanje";
+  if (std::strcmp(text, "Key spend") == 0) return "Poraba ključa";
+  if (std::strcmp(text, "Key budget left") == 0) return "Preostali proračun";
   return text;
 }
 
@@ -6681,6 +6735,9 @@ inline const char *espdesktop_i18n_sv(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Kontrollera OBS";
   if (std::strcmp(text, "Resets") == 0) return "Återställs om";
   if (std::strcmp(text, "Last known") == 0) return "Senast känt";
+  if (std::strcmp(text, "Balance") == 0) return "Saldo";
+  if (std::strcmp(text, "Key spend") == 0) return "Nyckelutgifter";
+  if (std::strcmp(text, "Key budget left") == 0) return "Återstående budget";
   return text;
 }
 
@@ -7038,6 +7095,9 @@ inline const char *espdesktop_i18n_tr(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "OBS’yi kontrol edin";
   if (std::strcmp(text, "Resets") == 0) return "Sıfırlanır";
   if (std::strcmp(text, "Last known") == 0) return "Son bilinen";
+  if (std::strcmp(text, "Balance") == 0) return "Bakiye";
+  if (std::strcmp(text, "Key spend") == 0) return "Anahtar harcaması";
+  if (std::strcmp(text, "Key budget left") == 0) return "Kalan bütçe";
   return text;
 }
 
@@ -7398,6 +7458,9 @@ inline const char *espdesktop_i18n_uk(const char *text) {
   if (std::strcmp(text, "Check OBS") == 0) return "Перевірте OBS";
   if (std::strcmp(text, "Resets") == 0) return "Скидання через";
   if (std::strcmp(text, "Last known") == 0) return "Останнє значення";
+  if (std::strcmp(text, "Balance") == 0) return "Баланс";
+  if (std::strcmp(text, "Key spend") == 0) return "Витрати ключа";
+  if (std::strcmp(text, "Key budget left") == 0) return "Залишок бюджету";
   return text;
 }
 
@@ -7809,6 +7872,9 @@ inline const char *espdesktop_i18n_key_en(const char *key) {
   if (std::strcmp(key, "window_windows_browser_fullscreen") == 0) return "Toggle Browser Full Screen";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Resets";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Last known";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Balance";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Key spend";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Key budget left";
   return key;
 }
 
@@ -8178,6 +8244,9 @@ inline const char *espdesktop_i18n_key_cs(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Zkontrolujte OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova za";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Poslední známé";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Zůstatek";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Útrata klíče";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Zbývající rozpočet";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8533,6 +8602,9 @@ inline const char *espdesktop_i18n_key_da(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Tjek OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nulstilles om";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Senest kendte";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Nøgleforbrug";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Restbudget";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8895,6 +8967,9 @@ inline const char *espdesktop_i18n_key_de(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "OBS prüfen";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset in";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Zuletzt bekannt";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Guthaben";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Schlüsselkosten";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Schlüsselbudget";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9271,6 +9346,9 @@ inline const char *espdesktop_i18n_key_es(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Comprueba OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Se reinicia en";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Último dato";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Gasto de la clave";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Presupuesto restante";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9650,6 +9728,9 @@ inline const char *espdesktop_i18n_key_fi(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Tarkista OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nollautuu";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Viimeisin tieto";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Avaimen kulut";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Budjettia jäljellä";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10018,6 +10099,9 @@ inline const char *espdesktop_i18n_key_fr(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Vérifier OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Réinit. dans";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Dernière valeur";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Solde";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Dépenses de la clé";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Budget restant";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10404,6 +10488,9 @@ inline const char *espdesktop_i18n_key_he(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "יש לבדוק את OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "איפוס בעוד";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "ערך אחרון";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "יתרה";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "הוצאות המפתח";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "תקציב שנותר";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10781,6 +10868,9 @@ inline const char *espdesktop_i18n_key_hu(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Ellenőrizd az OBS-t";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Visszaáll";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Utolsó ismert";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Egyenleg";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Kulcs költése";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Fennmaradó keret";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11156,6 +11246,9 @@ inline const char *espdesktop_i18n_key_it(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Controlla OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Si azzera tra";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Ultimo dato";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Spesa della chiave";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Budget residuo";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11520,6 +11613,9 @@ inline const char *espdesktop_i18n_key_nb(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Sjekk OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Nullstilles om";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Sist kjent";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Nøkkelutgifter";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Gjenstående budsjett";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11881,6 +11977,9 @@ inline const char *espdesktop_i18n_key_nl(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Controleer OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset over";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Laatst bekend";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Sleuteluitgaven";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Resterend budget";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12247,6 +12346,9 @@ inline const char *espdesktop_i18n_key_pl(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Sprawdź OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reset za";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Ostatni odczyt";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Wydatki klucza";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Pozostały budżet";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12615,6 +12717,9 @@ inline const char *espdesktop_i18n_key_pt_br(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Último valor";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Gasto da chave";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Orçamento restante";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12990,6 +13095,9 @@ inline const char *espdesktop_i18n_key_pt(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Reinicia em";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Último valor";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Gasto da chave";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Orçamento restante";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13367,6 +13475,9 @@ inline const char *espdesktop_i18n_key_ro(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Verifică OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Resetare în";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Ultima valoare";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Sold";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Cheltuieli pentru cheie";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Buget rămas";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13753,6 +13864,9 @@ inline const char *espdesktop_i18n_key_ru(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Проверьте OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Сброс через";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Последнее значение";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Баланс";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Расходы ключа";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Остаток бюджета";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14123,6 +14237,9 @@ inline const char *espdesktop_i18n_key_sk(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Skontrolujte OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Obnova o";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Posledné známe";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Zostatok";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Výdavky kľúča";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Zostávajúci rozpočet";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14497,6 +14614,9 @@ inline const char *espdesktop_i18n_key_sl(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Preveri OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Ponastavitev čez";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Zadnja vrednost";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Stanje";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Poraba ključa";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Preostali proračun";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14858,6 +14978,9 @@ inline const char *espdesktop_i18n_key_sv(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Kontrollera OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Återställs om";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Senast känt";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Saldo";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Nyckelutgifter";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Återstående budget";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15236,6 +15359,9 @@ inline const char *espdesktop_i18n_key_tr(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "OBS’yi kontrol edin";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Sıfırlanır";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Son bilinen";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Bakiye";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Anahtar harcaması";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Kalan bütçe";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15617,6 +15743,9 @@ inline const char *espdesktop_i18n_key_uk(const char *key) {
   if (std::strcmp(key, "obs_check") == 0) return "Перевірте OBS";
   if (std::strcmp(key, "token_usage_resets") == 0) return "Скидання через";
   if (std::strcmp(key, "token_usage_last_known") == 0) return "Останнє значення";
+  if (std::strcmp(key, "provider_usage_balance") == 0) return "Баланс";
+  if (std::strcmp(key, "provider_usage_key_spend") == 0) return "Витрати ключа";
+  if (std::strcmp(key, "provider_usage_key_budget") == 0) return "Залишок бюджету";
   return espdesktop_i18n_key_en(key);
 }
 

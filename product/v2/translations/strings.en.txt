@@ -416,3 +416,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Resets
 token_usage_last_known=Last known
+provider_usage_balance=Balance
+provider_usage_key_spend=Key spend
+provider_usage_key_budget=Key budget left

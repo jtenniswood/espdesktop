@@ -1,11 +1,24 @@
 ---
 title: Track AI Usage on Your EspDesktop Touchscreen
-description: See how much of your Codex, Claude, OpenCode Go, Cursor or Google Antigravity allowance remains and when it resets.
+description: See how much of your Codex, Claude, OpenCode Go, Cursor or Google Antigravity allowance remains. See Synthetic quota, OpenRouter key budget and DeepSeek balance on your display.
 ---
 
 # Token Usage
 
 The Token Usage card shows the percentage of your AI allowance remaining and, when available, a countdown to its next reset. Use one card per service. OpenCode Go can also show its weekly and monthly limits on separate cards.
+
+## Connect a personal API key on Mac
+
+Open **EspDesktop → Settings → Usage Providers**, choose **Connect**, and enter your personal API key.
+
+| Personal key connection | Card reading |
+| --- | --- |
+| Synthetic | Remaining subscription quota and its next reset when reported |
+| OpenCode Go | Weekly or monthly allowance. A key saved in EspDesktop takes precedence over the automatically detected OpenCode login. |
+| OpenRouter | Remaining budget for the connected key, or the key's total spend if it has no budget |
+| DeepSeek | Prepaid account balance in the currency reported by DeepSeek |
+
+EspDesktop stores the keys in macOS Keychain. The paired display receives usage readings. Use **Usage Providers → Manage** to test, replace, or remove a key.
 
 ## Add a card
 

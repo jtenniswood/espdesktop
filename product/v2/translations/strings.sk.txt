@@ -415,3 +415,6 @@ window_windows_monitor_right=Move to Right Monitor
 window_windows_browser_fullscreen=Toggle Browser Full Screen
 token_usage_resets=Obnova o
 token_usage_last_known=Posledné známe
+provider_usage_balance=Zostatok
+provider_usage_key_spend=Výdavky kľúča
+provider_usage_key_budget=Zostávajúci rozpočet

@@ -160,6 +160,8 @@ final class CompanionStore: NSObject, ObservableObject {
     private static let preferencesSuite = "io.espdesktop.app"
     private let defaults: UserDefaults
     private let savedDisplays: CompanionSavedDisplays
+    let providerUsage: ProviderUsageStore
+    private var providerUsageTask: Task<Void, Never>?
     private var forgettingDisplays: Set<UUID> = []
     private lazy var pairingDisplay = makeDisplay(CompanionDisplayRecord())
     private(set) var isRePairing = false
@@ -206,6 +208,7 @@ final class CompanionStore: NSObject, ObservableObject {
             : (UserDefaults(suiteName: Self.preferencesSuite) ?? .standard))
         self.defaults = stableDefaults
         obs = OBSConnection(defaults: stableDefaults)
+        providerUsage = ProviderUsageStore(defaults: stableDefaults)
         let savedDisplays = CompanionSavedDisplays(defaults: stableDefaults)
         self.savedDisplays = savedDisplays
         approvedApplicationIdentifiers = Set(
@@ -230,8 +233,16 @@ final class CompanionStore: NSObject, ObservableObject {
         obsAudioObservation = obs.$state.map(OBSConnection.audioValues).removeDuplicates().sink { [weak self] values in
             self?.publishToConnectedDisplays { $0.publishOBSAudioValues(values) }
         }
+        providerUsage.onChange = { [weak self] in
+            guard let self else { return }
+            self.updateTokenUsageTask()
+            for display in self.connectedDisplays { self.publishTokenUsage(to: display) }
+        }
         sessionLock.onChange = { [weak self] locked, displayAwake in
-            if locked || displayAwake == false { self?.releaseCoughButtons() }
+            if locked || displayAwake == false {
+                self?.releaseCoughButtons()
+                self?.providerUsage.pause()
+            }
             self?.publishToConnectedDisplays { $0.publishSessionLock(locked, displayAwake: displayAwake) }
         }
         sessionLock.start()
@@ -1100,11 +1111,39 @@ final class CompanionStore: NSObject, ObservableObject {
     }
 
     private func publishTokenUsage(to display: CompanionDisplay) {
-        display.connection.publishTokenUsage(allowanceRefresh.readings)
+        var readings = allowanceRefresh.readings
+        if providerUsage.hasConfiguredKey(.openCodeGo) {
+            if case let .openCodeGo(usage) = providerUsage.readings[.openCodeGo] {
+                readings[.openCodeGo] = [usage.weekly, usage.monthly].compactMap { $0 }
+            } else {
+                readings[.openCodeGo] = nil
+            }
+        }
+        display.connection.publishTokenUsage(readings)
+        display.connection.publishProviderUsage(providerUsage.readings)
     }
 
     private func updateTokenUsageTask() {
-        allowanceRefresh.request(Set(connectedDisplays.flatMap { $0.connection.requestedAllowanceProviders }))
+        var requested = Set(connectedDisplays.flatMap { $0.connection.requestedAllowanceProviders })
+        if providerUsage.hasConfiguredKey(.openCodeGo) { requested.remove(.openCodeGo) }
+        allowanceRefresh.request(requested)
+        guard connectedDisplays.contains(where: { $0.connection.supportsProviderUsage }) else {
+            providerUsage.pause()
+            providerUsageTask?.cancel()
+            providerUsageTask = nil
+            return
+        }
+        guard providerUsageTask == nil else { return }
+        providerUsageTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.refreshConfiguredProviders()
+                try? await Task.sleep(for: .seconds(15))
+            }
+        }
+    }
+
+    private func refreshConfiguredProviders() {
+        if !sessionLock.refresh() { providerUsage.refreshIfNeeded() }
     }
 
     private func updateSystemMetricsProvider() {
