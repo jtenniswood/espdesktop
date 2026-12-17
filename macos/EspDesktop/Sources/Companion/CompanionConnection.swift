@@ -1225,13 +1225,15 @@ final class CompanionConnection: NSObject {
         send(value)
     }
 
-    func publishCatalogue(obsActions: [OBSConnection.CatalogueEntry]? = nil, includeDefinitions: Bool = true) {
-        // An initial empty scan is provisional; publishing it would prune the
-        // panel's persistent icons before discovery supplies the real app list.
-        guard resources.applicationCatalogueReady else { return }
-        guard sessionAuthenticated || task != nil else { return }
-        if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
-        if obsActions == nil { applicationFocusPublisher.reset() }
+    private var companionUpdateAvailable = false
+
+    func publishUpdateAvailability(_ available: Bool) {
+        companionUpdateAvailable = available
+        publishCapabilities()
+    }
+
+    private func publishCapabilities() {
+        guard sessionAuthenticated else { return }
         var capabilities = Self.supportedWindowActionIDs(for: ProcessInfo.processInfo.operatingSystemVersion)
         capabilities.append("keyboard_shortcuts")
         capabilities.append(CompanionCapabilities.appIconsCapability)
@@ -1242,7 +1244,18 @@ final class CompanionConnection: NSObject {
         if supportsOBSCards { capabilities.append("obs_scene_cards") }
         if supportsOBSOutputs { capabilities.append("obs_output_controls") }
         if supportsOBSBreak { capabilities.append("obs_brb") }
-        if obsActions == nil { sendJSON(["type": "capabilities", "values": capabilities]) }
+        if companionUpdateAvailable { capabilities.append("companion_update_available") }
+        sendJSON(["type": "capabilities", "values": capabilities])
+    }
+
+    func publishCatalogue(obsActions: [OBSConnection.CatalogueEntry]? = nil, includeDefinitions: Bool = true) {
+        // An initial empty scan is provisional; publishing it would prune the
+        // panel's persistent icons before discovery supplies the real app list.
+        guard resources.applicationCatalogueReady else { return }
+        guard sessionAuthenticated || task != nil else { return }
+        if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
+        if obsActions == nil { applicationFocusPublisher.reset() }
+        if obsActions == nil { publishCapabilities() }
         let obsOnly = obsActions != nil && peerCapabilityVersion >= 22
         let supportedOBSActions = supportsOBSCards ? obsActions ?? resources.obsControlActions() : []
         let obsEntries: [[String: Any]] = supportedOBSActions.filter { entry in

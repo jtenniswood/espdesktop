@@ -187,12 +187,14 @@ inline void network_status_hide_modal() {
   }
 }
 
-// Show once per compatibility failure. Settings retains the status after the
-// notice is dismissed, and a successful connection clears both.
+// Show once while a Companion update is offered or required. Settings keeps
+// the status visible after the notice is dismissed.
 inline void network_status_sync_mac_update_notice() {
   static lv_obj_t *notice = nullptr;
   static bool shown = false;
-  if (!companion_runtime_service().mac_update_required()) {
+  const auto &runtime = companion_runtime_service();
+  const bool update_required = runtime.mac_update_required();
+  if (!update_required && !runtime.companion_update_available()) {
     if (notice) lv_obj_del(notice);
     shown = false;
     return;
@@ -228,7 +230,8 @@ inline void network_status_sync_mac_update_notice() {
   lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
   if (const auto *font = network_status_notice_title_font())
     lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
-  lv_label_set_display_text(label, espdesktop_i18n_key("mac_update_reconnect"));
+  lv_label_set_display_text(label, espdesktop_i18n_key(
+      update_required ? "mac_update_reconnect" : "mac_update_required"));
   apply_text_width_compensation(label);
 
   if (auto *close = control_modal_create_round_button(notice, layout.back_size, "\U000F0156",
@@ -258,7 +261,8 @@ inline void network_status_refresh_page() {
   const char *icon = "\U000F0319";
   if (snapshot.available) {
     if (snapshot.connected) {
-      state = espdesktop_i18n("Connected");
+      state = companion_runtime_service().companion_update_available()
+          ? espdesktop_i18n_key("mac_update_required") : espdesktop_i18n("Connected");
       icon = "\U000F031A";
     } else if (snapshot.paired) {
       state = companion_runtime_service().mac_update_required()

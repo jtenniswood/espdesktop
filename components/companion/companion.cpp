@@ -777,7 +777,10 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           window_actions.push_back(capability);
         }
       }
-      companion_runtime_service().shortcut_catalogue.set_supported(shortcut_catalogue_supported);
+      auto &runtime = companion_runtime_service();
+      runtime.set_companion_update_available(
+          std::find(payload->values.begin(), payload->values.end(), "companion_update_available") != payload->values.end());
+      runtime.shortcut_catalogue.set_supported(shortcut_catalogue_supported);
       this->windows_companion_.store(windows_companion);
       const bool icons_supported = app_icons_supported && app_icons_alpha_supported &&
                                    app_icons_high_resolution_supported;
