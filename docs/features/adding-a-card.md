@@ -26,6 +26,7 @@ The picker depends on which computer is connected and the versions of EspDesktop
 | [Lock Machine](/mac-controls/security) | Lock the paired computer. | macOS and Windows |
 | [Subpage](/features/subpages) | Group cards on the display. | Both platforms, also usable without a paired computer |
 | [Sound](/card-types/sound) | Adjust speaker, microphone, or app volume. | macOS and Windows. Hold-to-mute is macOS only. |
+| [Display brightness and Screen brightness](/settings/screen#mac-display-brightness) | Adjust the paired computer’s screen with a slider or buttons. | macOS and Windows on supported screens. |
 | [Apple Shortcuts](/mac-controls/apple-shortcuts) | Run a workflow or group workflows on a page. | macOS |
 | [OBS Studio](/obs-studio) | Switch scenes, mix audio, and control recording and streaming. | Mac and Windows, depending on your EspDesktop release. |
 

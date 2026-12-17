@@ -11,7 +11,7 @@ struct CompanionWindowActionCapability {
 }
 
 enum CompanionCapabilities {
-    static let version = 25
+    static let version = 26
     static let protocolVersion = 4
     static let protocolPath = "/companion/v4"
     static let maximumTextFrameBytes = 16384
@@ -24,6 +24,7 @@ enum CompanionCapabilities {
     static let appIconsCapability = "app_icons"
     static let appIconsAlphaCapability = "app_icons_alpha"
     static let appIconsHighResolutionCapability = "app_icons_240"
+    static let systemActions: [String: String] = ["system.brightness_up": "Screen Brighter", "system.brightness_down": "Screen Dimmer"]
     static let protocolMessages: Set<String> = [
         "hello",
         "pair.request",
@@ -78,6 +79,7 @@ enum CompanionCapabilities {
         "obs_brb": "Break",
         "apple_shortcut": "Run Apple Shortcut",
         "stats": "Stats",
+        "system": "Screen brightness",
         "window": "Window Management",
     ]
     static let windowActions: [String: CompanionWindowActionCapability] = [
