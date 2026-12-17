@@ -35,6 +35,10 @@ inline void handle_button_press(const std::string &cfg, int slot_num,
     cough_button_press(btn_obj);
     return;
   }
+  if (p.type == "companion_end_call") {
+    touch_record_press();
+    return;
+  }
   if (navigation_handle_button_press(p, slot_num, btn_obj)) return;
   // These OBS actions stay on the page and use the native pressed colour until release.
   if (!obs_action_keeps_touch(p)) consume_button_touch_press(btn_obj);

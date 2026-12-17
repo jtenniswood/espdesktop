@@ -134,6 +134,28 @@ Check(WindowsWindowActions.Strokes("window.top-right") is [[0x5b, 0x27], [0x5b, 
 Check(WindowsWindowActions.Strokes("window.split.left") is null &&
       WindowsWindowActions.Strokes("window.windows.unknown") is null, "reject unsupported window actions");
 
+Check(ConferenceControls.IsTeams("MS-TEAMS.EXE") && ConferenceControls.IsTeams("Teams.exe") &&
+      !ConferenceControls.IsTeams("chrome.exe"), "only target the Teams desktop app");
+Check(ConferenceControls.TeamsLeaveButton("Hang up", false) &&
+      ConferenceControls.TeamsLeaveButton("Leave", true) &&
+      !ConferenceControls.TeamsLeaveButton("Leave", false) &&
+      !ConferenceControls.TeamsLeaveButton("Leave channel", true) &&
+      !ConferenceControls.TeamsLeaveButton("End meeting for everyone", true),
+      "only match personal Teams leave controls within a meeting");
+Check(ConferenceControls.MeetAddress("meet.google.com/abc-defg-hij")?.Host == "meet.google.com",
+    "accept the active Meet address when Chrome hides its scheme");
+foreach (var nonMeeting in new[]
+{
+    "https://meet.google.com/", "https://meet.google.com.example.org/abc-defg-hij",
+    "https://meet.google.com:8443/abc-defg-hij", "http://meet.google.com/abc-defg-hij",
+    "https://example.org/?url=https://meet.google.com/abc-defg-hij"
+})
+    Check(ConferenceControls.MeetAddress(nonMeeting) is null, "refuse to leave an unrelated tab");
+Check(ConferenceControls.ZoomButton("Leave Meeting (Alt+Q)", "Leave Meeting") &&
+      !ConferenceControls.ZoomButton("End Meeting for All", "End") &&
+      !ConferenceControls.ZoomButton("Leave Channel", "Leave"), "only match the intended Zoom buttons");
+Check(ConferenceControls.MeetLeaveChoice("Just leave the call") &&
+      !ConferenceControls.MeetLeaveChoice("End the call for everyone"), "leave Meet only for this participant");
 foreach (var bad in new[] { "file:///C:/Windows", "https://a:b@example.org", "ms-settings:windowsupdate", "https:%5c%5cexample.com", "https://example.org/%0a" })
     Check(SafeActions.WebUrl(bad) is null, "refuse unsafe URL");
 Check(SafeActions.Shortcut("shortcut.command+shift+t")?.SequenceEqual(new ushort[] { 0x11, 0x10, 0x54 }) == true, "map Command to Ctrl");
@@ -360,6 +382,8 @@ server.Map(SocketPath, async context =>
         var supported = capabilities.GetProperty("values").EnumerateArray().Select(value => value.GetString()).ToArray();
         Check(supported.Contains("obs_output_controls") && supported.Contains("obs_brb"),
             "advertise Windows OBS output and Break capabilities");
+        Check(supported.Contains(ConferenceControls.Capability),
+            "publish End Call independently of keyboard and microphone controls");
         Check(!supported.Any(id => id?.StartsWith("window.", StringComparison.Ordinal) == true),
             "hide window actions when keyboard shortcuts are disabled");
         var catalogue = await FindMessage(socket, "catalogue.page", m => m.GetProperty("items")[0].GetProperty("id").GetString() == "windows.test");
@@ -419,6 +443,11 @@ server.Map(SocketPath, async context =>
         await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "windows.test"), ("requestId", "1"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "1" && Text(m, "status") == "activated");
         Interlocked.Increment(ref authorizedRequests);
+        foreach (var action in new[] { ConferenceControls.TeamsEnd, ConferenceControls.ZoomLeave, ConferenceControls.MeetLeave })
+        {
+            await Send(socket, "action.invoke", ("kind", "action"), ("actionId", action), ("requestId", action));
+            await FindMessage(socket, "action.result", m => Text(m, "requestId") == action && Text(m, "status") == "performed");
+        }
         await Send(socket, "value.set", ("controlId", "app.volume.com.example.Player"), ("value", 35), ("requestId", "app-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "app-volume" && Text(m, "status") == "not_allowed");
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 65), ("requestId", "volume"));
@@ -427,6 +456,8 @@ server.Map(SocketPath, async context =>
         desktop.Locked = true;
         await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "windows.test"), ("requestId", "2"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "2" && Text(m, "status") == "not_allowed");
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", ConferenceControls.TeamsEnd), ("requestId", "locked-call"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-call" && Text(m, "status") == "not_allowed");
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 20), ("requestId", "locked-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-volume" && Text(m, "status") == "not_allowed");
         Check(desktop.SpeakerLevel == 65, "locked audio command left the level unchanged");
@@ -494,7 +525,9 @@ if (native is not null)
 }
 #endif
 Check(!desktop.CoughActive, "ending the connection releases its cough hold");
-Check(desktop.Actions == 1 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
+Check(desktop.Actions == 4 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
+Check(desktop.ConferenceActions.SequenceEqual([ConferenceControls.TeamsEnd, ConferenceControls.ZoomLeave, ConferenceControls.MeetLeave]),
+    "forward exactly the three unlocked meeting commands to the desktop");
 Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio dispatch, lock enforcement and icon transfer tests.");
 await VerifyUpdateRequired();
 await VerifyAddressRecovery();
@@ -508,6 +541,9 @@ try
 }
 catch (SessionException e) when (e.Message.Contains("different display", StringComparison.Ordinal)) { }
 #if WINDOWS
+// Give the native UI check a full deadline after the preceding protocol checks.
+// The fixture server uses this same deadline for its WebSocket messages.
+lifetime.CancelAfter(TimeSpan.FromSeconds(25));
 await NativeWindowsDesktop.VerifyRePairing(pairing with { Sequence = 14, DisplayName = "Desk display" },
     replacementSecret, lifetime.Token);
 #endif
@@ -1503,7 +1539,18 @@ sealed class FakeDesktop : IDesktop
         : (null, true);
     public string[] Focused(IReadOnlyDictionary<string, Uri> urls) => [];
     public byte[] AppIcon(string appId, int side) => new byte[side * side * 3];
-    public Task<string> Invoke(JsonElement message, CancellationToken token) { Actions++; return Task.FromResult("activated"); }
+    public List<string> ConferenceActions { get; } = [];
+    public Task<string> Invoke(JsonElement message, CancellationToken token)
+    {
+        Actions++;
+        var id = message.TryGetProperty("actionId", out var action) ? action.GetString() : null;
+        if (id is ConferenceControls.TeamsEnd or ConferenceControls.ZoomLeave or ConferenceControls.MeetLeave)
+        {
+            ConferenceActions.Add(id);
+            return Task.FromResult("performed");
+        }
+        return Task.FromResult("activated");
+    }
     public bool SetValue(string id, int value)
     {
         switch (id)

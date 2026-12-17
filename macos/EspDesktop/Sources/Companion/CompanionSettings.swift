@@ -119,7 +119,7 @@ private struct CompanionAccessibilityRow: View {
     var body: some View {
         HStack {
             Text("Enable Keyboard Shortcuts")
-                .help("Accessibility access is required to let your display send keyboard shortcuts to this Mac.")
+                .help("Accessibility access lets your display send keyboard shortcuts and use End Call on this Mac.")
             Spacer()
             Button {
                 // Leave the SwiftUI control transaction before opening another app.

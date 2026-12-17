@@ -169,6 +169,7 @@ struct CompanionRuntimeSnapshot {
   bool application_highlight_known{false};
   std::string application_highlight_id;
   bool no_input_device{false};
+  bool conference_leave{false};
 };
 
 inline std::string companion_network_address(const CompanionRuntimeSnapshot &snapshot,
@@ -347,7 +348,7 @@ class CompanionRuntimeService {
     return {actions_, values_, focused_action_id_, focused_action_ids_, keyboard_actions_supported_, window_actions_,
             connected_, system_metrics_, url_focus_targets_,
             url_focus_targets_generation_, application_highlight_known_, application_highlight_id_,
-            no_input_device_};
+            no_input_device_, conference_leave_};
   }
 
   std::string highlighted_application() const {
@@ -424,6 +425,13 @@ class CompanionRuntimeService {
   bool windows_shortcuts() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return connected_ && windows_shortcuts_;
+  }
+
+  void set_conference_leave(bool supported) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (conference_leave_ == supported) return;
+    conference_leave_ = supported;
+    request_refresh_();
   }
 
   bool shortcut_page_ready(const std::string &owner) const {
@@ -585,8 +593,14 @@ class CompanionRuntimeService {
   bool mac_update_required() const { return mac_update_required_.load(); }
   void set_mac_update_required(bool required) { mac_update_required_.store(required); }
 
+  uint32_t connection_generation() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return connection_generation_;
+  }
+
   void set_connected(bool connected) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (connected_ != connected) ++connection_generation_;
     connected_ = connected;
     set_companion_update_available(false);
     if (connected_) {
@@ -607,6 +621,7 @@ class CompanionRuntimeService {
       keyboard_actions_supported_ = false;
       windows_shortcuts_ = false;
       window_actions_.clear();
+      conference_leave_ = false;
       system_metrics_ = {};
     }
     request_refresh_();
@@ -649,7 +664,9 @@ class CompanionRuntimeService {
   bool keyboard_actions_supported_{false};
   bool windows_shortcuts_{false};
   std::vector<std::string> window_actions_;
+  bool conference_leave_{false};
   bool connected_{false};
+  uint32_t connection_generation_{0};
   CompanionSystemMetricsSnapshot system_metrics_;
   std::atomic<bool> mac_update_required_{false};
   std::atomic<bool> companion_update_available_{false};

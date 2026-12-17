@@ -7,6 +7,18 @@ import type { CardConfig } from "../contracts/types";
 import { configOptionEnabled } from "../model/config_primitives";
 
 export function normalizeSavedConfigStatic(config: CardConfig): boolean {
+  if (config.type === "companion_end_call") {
+    if (config.entity !== "teams.call.end" && config.entity !== "zoom.call.leave" && config.entity !== "meet.call.leave") config.entity = "teams.call.end";
+    if (!config.label) config.label = "End Call";
+    if (!config.icon) config.icon = "Stop Circle";
+    config.icon_on = "Auto";
+    config.sensor = "";
+    config.unit = "";
+    config.type = "companion_end_call";
+    config.precision = "";
+    config.options = ["confirm_on"].filter(name => configOptionEnabled(config.options, name)).join(",");
+    return true;
+  }
   if (config.type === "companion_output_volume") {
     config.entity = "media.output_volume";
     if (config.label === "") config.label = "Volume";

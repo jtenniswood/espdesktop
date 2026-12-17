@@ -1,6 +1,50 @@
 #pragma once
 
 #include "card_text_contrast.h"
+#include <vector>
+
+// Track each pointer's touch-down point so an action can distinguish a tap
+// from a swipe that starts on the same card.
+struct TouchPressTrack {
+  lv_indev_t *device = nullptr;
+  lv_point_t point{};
+};
+inline std::vector<TouchPressTrack> &touch_press_tracks() {
+  static std::vector<TouchPressTrack> tracks;
+  return tracks;
+}
+inline void touch_record_press() {
+  auto *device = lv_indev_get_act();
+  if (!device || lv_indev_get_type(device) != LV_INDEV_TYPE_POINTER) return;
+  lv_point_t point{};
+  lv_indev_get_point(device, &point);
+  for (auto &track : touch_press_tracks()) {
+    if (track.device == device) {
+      track.point = point;
+      return;
+    }
+  }
+  touch_press_tracks().push_back({device, point});
+}
+inline bool touch_pointer_moved(lv_indev_t *device, lv_coord_t threshold = 24) {
+  if (!device || lv_indev_get_type(device) != LV_INDEV_TYPE_POINTER) return false;
+  for (const auto &track : touch_press_tracks()) {
+    if (track.device != device) continue;
+    lv_point_t point{};
+    lv_indev_get_point(device, &point);
+    const lv_coord_t dx = point.x - track.point.x;
+    const lv_coord_t dy = point.y - track.point.y;
+    return dx * dx + dy * dy > threshold * threshold;
+  }
+  return false;
+}
+
+// End Call waits for a completed tap so a swipe cannot leave a meeting.
+inline void bind_button_tap_action(lv_obj_t *button, lv_event_cb_t action, void *user_data) {
+  lv_obj_add_event_cb(button, [](lv_event_t *) { touch_record_press(); },
+                      LV_EVENT_PRESSED, nullptr);
+  lv_obj_add_event_cb(button, action, LV_EVENT_SHORT_CLICKED, user_data);
+}
 
 // Discrete buttons act on touch-down. Consume the pointer before an action can
 // replace/delete the control, so release cannot repeat it or hit the next UI.

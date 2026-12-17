@@ -15,13 +15,18 @@ struct lv_event_t;
 using lv_event_cb_t = void (*)(lv_event_t *);
 constexpr int LV_EVENT_PRESSED = 1, LV_EVENT_CLICKED = 2, LV_EVENT_LONG_PRESSED = 3;
 constexpr int LV_STATE_PRESSED = 1;
+constexpr int LV_EVENT_SHORT_CLICKED = 4, LV_INDEV_TYPE_POINTER = 1;
+using lv_coord_t = int;
+struct lv_point_t { int x = 0, y = 0; };
 struct Binding { lv_event_cb_t action; int event; void *data; };
 struct lv_obj_t { int state = LV_STATE_PRESSED; std::vector<Binding> bindings; };
 struct lv_event_t { void *target; void *data; };
-struct lv_indev_t { bool waiting = false; };
+struct lv_indev_t { bool waiting = false; lv_point_t point; };
 lv_indev_t pointer;
 lv_indev_t *input = &pointer;
 lv_indev_t *lv_indev_get_act() { return input; }
+int lv_indev_get_type(lv_indev_t *) { return LV_INDEV_TYPE_POINTER; }
+void lv_indev_get_point(lv_indev_t *i, lv_point_t *point) { *point = i->point; }
 void lv_indev_wait_release(lv_indev_t *i) { i->waiting = true; }
 void lv_obj_clear_state(lv_obj_t *o, int s) { o->state &= ~s; }
 void *lv_event_get_target(lv_event_t *e) { return e->target; }
@@ -108,6 +113,27 @@ int main() {
     handle_button_press(action, 1, &button);
     assert(calls == before_touch + 1);
   }
+  lv_obj_t end_call;
+  pointer.waiting = false;
+  pointer.point = {4, 5};
+  const auto before_end_call = calls;
+  handle_button_press("companion_end_call", 1, &end_call);
+  assert(!pointer.waiting && calls == before_end_call);
+  assert(!touch_pointer_moved(&pointer));
+  pointer.point.x += 40;
+  assert(touch_pointer_moved(&pointer));
+  bind_button_tap_action(&end_call, [](lv_event_t *) {
+    if (!touch_pointer_moved(&pointer)) ++calls;
+  }, nullptr);
+  dispatch(&end_call, LV_EVENT_PRESSED);
+  dispatch(&end_call, LV_EVENT_LONG_PRESSED);
+  assert(calls == before_end_call);
+  dispatch(&end_call, LV_EVENT_SHORT_CLICKED);
+  assert(calls == before_end_call + 1);
+  dispatch(&end_call, LV_EVENT_PRESSED);
+  pointer.point.y += 40;
+  dispatch(&end_call, LV_EVENT_SHORT_CLICKED);
+  assert(calls == before_end_call + 1);
   // Keyboard/programmatic events without a pointer remain supported.
   input = nullptr; consume_button_touch_press(&button);
 }
@@ -119,6 +145,7 @@ assert 'event: "PRESS"' in widget and 'event: "TAP"' in widget and 'event: "HOLD
 touch_binding = (ROOT / "common/device/button_widget_touch.yaml").read_text()
 assert touch_binding.index("decide_grid_touch(") < touch_binding.index("handle_button_press(")
 assert "/*touch_followup=*/true" in touch_binding
+assert 'type == "companion_end_call"' in touch_binding
 assert "LV_EVENT_RELEASED" in (HEADERS / "button_grid_sliders.h").read_text()
 with tempfile.TemporaryDirectory(prefix="espdesktop-immediate-actions-") as temp:
     source, binary = Path(temp) / "test.cpp", Path(temp) / "test"

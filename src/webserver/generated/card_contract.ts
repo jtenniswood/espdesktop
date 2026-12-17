@@ -10,7 +10,7 @@ type LargeNumbersRule = true | {
 };
 
 export const CARD_CONTRACT_VERSION = 1 as const;
-const STABLE_CARD_TYPES: readonly string[] = ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage"];
+const STABLE_CARD_TYPES: readonly string[] = ["companion", "companion_mac_lock", "companion_end_call", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage"];
 const PREVIEW_CARD_TYPES: readonly string[] = [];
 const REMOVE_ON_EDIT: readonly string[] = ["companion_webapp", "companion_audio", "wifi_qr", "wifi_qr_card"];
 export const CARD_CONTRACT_RETIRED_TYPES: readonly string[] = ["sensor", "local_sensor", "text_sensor", "internal", "wifi_qr", "wifi_qr_card", "screen_lock", "screensaver", "action", "local", "option_select", "calendar", "clock", "timezone", "webhook", "companion_webapp", "companion_audio", "S", "LS", "I", "SL", "SS", "A", "U", "WH"];
@@ -3027,6 +3027,76 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
       "options": ""
     }
   },
+  "companion_end_call": {
+    "label": "End Call",
+    "pickerLabel": "End Call",
+    "allowInSubpage": true,
+    "domains": [],
+    "options": [
+      {
+        "name": "confirm_on",
+        "label": "Confirmation Required",
+        "kind": "flag",
+        "omitDefault": true
+      }
+    ],
+    "normalization": {
+      "fields": {
+        "entity": {
+          "policy": "allowed",
+          "values": [
+            "teams.call.end",
+            "zoom.call.leave",
+            "meet.call.leave"
+          ],
+          "fallback": "teams.call.end"
+        },
+        "label": {
+          "policy": "default_if_empty",
+          "value": "End Call"
+        },
+        "icon": {
+          "policy": "default_if_empty",
+          "value": "Stop Circle"
+        },
+        "icon_on": {
+          "policy": "default",
+          "value": "Auto"
+        },
+        "sensor": {
+          "policy": "clear"
+        },
+        "unit": {
+          "policy": "clear"
+        },
+        "type": {
+          "policy": "default",
+          "value": "companion_end_call"
+        },
+        "precision": {
+          "policy": "clear"
+        },
+        "options": {
+          "policy": "keep"
+        }
+      },
+      "unknownOptions": "drop",
+      "canonicalOptionOrder": [
+        "confirm_on"
+      ]
+    },
+    "default": {
+      "entity": "teams.call.end",
+      "label": "End Call",
+      "icon": "Stop Circle",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion_end_call",
+      "precision": "",
+      "options": ""
+    }
+  },
   "companion": {
     "label": "Companion",
     "allowInSubpage": true,
@@ -4075,6 +4145,18 @@ export const CARD_RUNTIME_SPECS: Readonly<Record<string, CardRuntimeSpec>> = {
       "subpage": true
     }
   },
+  "companion_end_call": {
+    "driver": "companion",
+    "capabilities": {
+      "informationOnly": false,
+      "subscriptions": false,
+      "actions": true,
+      "numericControl": false,
+      "modal": true,
+      "runtimeAllocation": true,
+      "subpage": true
+    }
+  },
   "companion_app_volume": {
     "driver": "numeric",
     "capabilities": {
@@ -4286,6 +4368,7 @@ export const CARD_CONTRACT_SUBPAGE_TYPE_CODES: Readonly<Record<string, string>> 
   "push": "P",
   "companion": "CP",
   "companion_mac_lock": "ML",
+  "companion_end_call": "EC",
   "companion_app_volume": "AV",
   "companion_output_volume": "OV",
   "companion_input_volume": "IV",
@@ -4330,6 +4413,7 @@ export const CARD_CONTRACT_SUBPAGE_TYPES_BY_CODE: Readonly<Record<string, string
   "P": "push",
   "CP": "companion",
   "ML": "companion_mac_lock",
+  "EC": "companion_end_call",
   "AV": "companion_app_volume",
   "OV": "companion_output_volume",
   "IV": "companion_input_volume",

@@ -617,6 +617,11 @@ export function createConfigCodecFeature(
                     options,
                 });
         }
+        else if (type === "companion_end_call") {
+            const endCall = { ...b, type, options };
+            normalizeSavedConfigStatic(endCall);
+            options = endCall.options;
+        }
         else if (type === "lock") {
             options = "";
         }

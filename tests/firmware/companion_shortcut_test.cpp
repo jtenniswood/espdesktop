@@ -61,6 +61,26 @@ static void assert_finder_folder_projection() {
 
 int main() {
   {
+    CompanionRuntimeService runtime;
+    runtime.set_connected(true);
+    assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_conference_leave(true);
+    assert(companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    runtime.set_windows_shortcuts(true);
+    assert(companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+    const auto connection = runtime.connection_generation();
+    runtime.set_connected(false);
+    runtime.set_connected(true);
+    assert(connection != runtime.connection_generation());
+    assert(!companion_action_available(runtime.snapshot(), "zoom.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), "meet.call.leave"));
+    assert(!companion_action_available(runtime.snapshot(), COMPANION_TEAMS_END_CALL_ID));
+  }
+  {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
     assert(apple_shortcut_workflow_icon(parse_cfg(base)));
     const auto custom_flash = parse_cfg(base + "custom_icon,card_off_color=FF6363");
@@ -804,6 +824,21 @@ int main() {
   });
   assert(invoke_companion_action_for_app("shortcut.control+w", "standalone", "", "new_window", "custom", 0));
   assert(guarded_invocations == 1 && sent_action == "shortcut.control+w" && shortcut_target.empty());
+  {
+    const auto before = guarded_invocations;
+    assert(!companion_end_active_call("teams.call.end"));
+    companion_runtime_service().set_conference_leave(true);
+    for (const auto *action : {"teams.call.end", "zoom.call.leave", "meet.call.leave"}) {
+      assert(companion_end_active_call(action));
+      assert(sent_action == action && sent_request.rfind("endcall-", 0) == 0);
+    }
+    assert(!companion_end_active_call("shortcut.control+w"));
+    screen_lock_set_mac_locked(true);
+    assert(!companion_end_active_call("teams.call.end"));
+    screen_lock_set_mac_locked(false);
+    companion_runtime_service().set_conference_leave(false);
+    assert(guarded_invocations == before + 3);
+  }
   assert(companion_shortcut_action_valid("shortcut.scoped.command+k~command+s"));
   assert(companion_shortcut_action_valid("shortcut.scoped.shift+keypadenter"));
   assert(companion_shortcut_action_valid("shortcut.scoped.keypaddecimal"));

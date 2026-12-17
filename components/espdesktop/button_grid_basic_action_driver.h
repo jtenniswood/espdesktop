@@ -8,13 +8,13 @@
 
 namespace espdesktop::cards {
 
-struct ObsConfirmationFonts {
+struct CompanionConfirmationFonts {
   const lv_font_t *message = nullptr;
   const lv_font_t *icon = nullptr;
 };
 
-inline ObsConfirmationFonts &obs_confirmation_fonts() {
-  static ObsConfirmationFonts fonts;
+inline CompanionConfirmationFonts &companion_confirmation_fonts() {
+  static CompanionConfirmationFonts fonts;
   return fonts;
 }
 
@@ -97,8 +97,8 @@ inline bool basic_action_driver_refresh_layout(
     companion_setup_obs_detail(slot.btn, display_small_text_font(display),
       status || default_scene_icon || (output && companion_obs_output_auto_icon(config.entity, config.icon))
         ? slot.icon_lbl : nullptr);
-  if (companion_obs_confirmation_supported(config.entity))
-    obs_confirmation_fonts() = {display_switch_confirmation_message_font(display), display.fonts.icon};
+  if (companion_obs_confirmation_supported(config.entity) || config.type == "companion_end_call")
+    companion_confirmation_fonts() = {display_switch_confirmation_message_font(display), display.fonts.icon};
   if (companion_apple_shortcut_action(config.entity))
     setup_apple_shortcut_detail(slot.btn, display_small_text_font(display));
   return true;
@@ -228,38 +228,18 @@ struct CompanionSubpageActionContext {
   std::string subpage_application;
 };
 
-inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *button,
-                                          const std::string &request_id) {
-  if (!button || screen_lock_enabled()) return false;
-  const auto shown = companion_rendered_obs_action(button);
-  if (shown.id.empty() || !companion_action_available(shown.id)) return false;
-  const auto mode = cfg_option_value(card.options, "obs_confirm");
-  if (!companion_obs_needs_confirmation(card.entity, mode, shown.label, shown.obs_state))
-    return invoke_companion_action(shown.id, request_id);
-
-  using Kind = ControlModalKind;
-  const auto &fonts = obs_confirmation_fonts();
-  auto shell = control_modal_open_shell(Kind::OBS_OUTPUT_CONFIRMATION, button, 100, fonts.icon, [] {
-    control_modal_delete_overlay(Kind::OBS_OUTPUT_CONFIRMATION, control_modal_active().overlay);
-  });
-  if (!shell.panel) return false;
+inline lv_obj_t *open_companion_action_confirmation(
+    ControlModalKind kind, lv_obj_t *button, const std::string &message,
+    const std::string &cancel_text, const std::string &confirm_text) {
+  const auto &fonts = companion_confirmation_fonts();
+  auto shell = control_modal_open_shell(kind, button, 100, fonts.icon,
+      [] {
+        auto &active = control_modal_active();
+        control_modal_delete_overlay(active.kind, active.overlay);
+      });
+  if (!shell.panel) return nullptr;
   const auto &layout = shell.layout;
   const auto *font = lv_obj_get_style_text_font(button, LV_PART_MAIN);
-  auto message = cfg_option_value(card.options, "confirm_message");
-  if (message.empty()) {
-    const bool turning_off = shown.obs_state == OBSCardState::unknown ? shown.label == "On" : shown.obs_state == OBSCardState::toggle_on;
-    if (card.entity == "obs.studio") {
-      message = espdesktop_i18n_key(turning_off ? "turn_off_studio_mode" : "turn_on_studio_mode");
-    } else if (card.entity == "obs.replay.buffer") {
-      message = espdesktop_i18n_key(turning_off ? "stop_replay_buffer_prompt" : "start_replay_buffer_prompt");
-    } else if (card.entity == "obs.output.virtualcam") {
-      const bool running = shown.obs_state == OBSCardState::unknown ? shown.label.rfind("Stop ", 0) == 0
-        : obs_card_presentation(shown.obs_state).lit;
-      message = espdesktop_i18n_key(running ? "stop_virtual_camera_prompt" : "start_virtual_camera_prompt");
-    } else {
-      message = shown.label + "?";
-    }
-  }
   auto *prompt = control_modal_create_title(shell.panel, message,
       shell.content_w, fonts.message ? fonts.message : font, 100);
   lv_label_set_long_mode(prompt, LV_LABEL_LONG_WRAP);
@@ -273,9 +253,9 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
   const lv_coord_t max_width = (shell.content_w - gap) / 2;
   const lv_coord_t min_width = std::min(max_width, std::max<lv_coord_t>(56, height + scaled(16, 0)));
   const uint32_t accent = current_button_primary_color();
-  auto *cancel = control_modal_create_text_button(shell.panel, switch_confirmation_no_text(card),
+  auto *cancel = control_modal_create_text_button(shell.panel, cancel_text,
       max_width, min_width, height, height / 2, theme_display_color(current_theme().border), font);
-  auto *confirm = control_modal_create_text_button(shell.panel, switch_confirmation_yes_text(card),
+  auto *confirm = control_modal_create_text_button(shell.panel, confirm_text,
       max_width, min_width, height, height / 2, accent, font);
   lv_obj_set_style_text_color(lv_obj_get_child(confirm, 0), lv_color_hex(readable_text_color_for_bg(accent)), LV_PART_MAIN);
   lv_obj_update_layout(shell.panel);
@@ -293,6 +273,38 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
   lv_obj_add_event_cb(cancel, [](lv_event_t *) {
     control_modal_force_close_active();
   }, LV_EVENT_CLICKED, nullptr);
+
+  return confirm;
+}
+
+inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *button,
+                                          const std::string &request_id) {
+  if (!button || screen_lock_enabled()) return false;
+  const auto shown = companion_rendered_obs_action(button);
+  if (shown.id.empty() || !companion_action_available(shown.id)) return false;
+  const auto mode = cfg_option_value(card.options, "obs_confirm");
+  if (!companion_obs_needs_confirmation(card.entity, mode, shown.label, shown.obs_state))
+    return invoke_companion_action(shown.id, request_id);
+
+  auto message = cfg_option_value(card.options, "confirm_message");
+  if (message.empty()) {
+    const bool turning_off = shown.obs_state == OBSCardState::unknown ? shown.label == "On" : shown.obs_state == OBSCardState::toggle_on;
+    if (card.entity == "obs.studio") {
+      message = espdesktop_i18n_key(turning_off ? "turn_off_studio_mode" : "turn_on_studio_mode");
+    } else if (card.entity == "obs.replay.buffer") {
+      message = espdesktop_i18n_key(turning_off ? "stop_replay_buffer_prompt" : "start_replay_buffer_prompt");
+    } else if (card.entity == "obs.output.virtualcam") {
+      const bool running = shown.obs_state == OBSCardState::unknown ? shown.label.rfind("Stop ", 0) == 0
+        : obs_card_presentation(shown.obs_state).lit;
+      message = espdesktop_i18n_key(running ? "stop_virtual_camera_prompt" : "start_virtual_camera_prompt");
+    } else {
+      message = shown.label + "?";
+    }
+  }
+  auto *confirm = open_companion_action_confirmation(
+      ControlModalKind::OBS_OUTPUT_CONFIRMATION, button, message,
+      switch_confirmation_no_text(card), switch_confirmation_yes_text(card));
+  if (!confirm) return false;
 
   struct Confirmation {
     std::string action;
@@ -313,9 +325,46 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
   return true;
 }
 
+inline bool invoke_end_call_card(const ParsedCfg &card, lv_obj_t *button) {
+  if (!button || touch_pointer_moved(lv_indev_get_act()) ||
+      lv_obj_has_state(button, LV_STATE_DISABLED) || screen_lock_enabled())
+    return false;
+  if (!cfg_option_enabled(card.options, "confirm_on"))
+    return companion_end_active_call(card.entity);
+
+  if (!companion_action_available(card.entity)) return false;
+  const auto connection = companion_runtime_service().connection_generation();
+  const std::string prompt = card.entity == COMPANION_TEAMS_END_CALL_ID
+      ? espdesktop_i18n_key("end_call_prompt") : companion_end_call_label(card.entity) + "?";
+  auto *confirm = open_companion_action_confirmation(
+      ControlModalKind::CALL_CONFIRMATION, button, prompt,
+      espdesktop_i18n_key("cancel"), espdesktop_i18n_key("end_call"));
+  if (!confirm) return false;
+
+  struct EndCallConfirmation {
+    std::string action;
+    uint32_t connection;
+    lv_obj_t *screen;
+    uint32_t armed_at;
+  };
+  auto *armed = grid_delete_with_owner(confirm,
+      new EndCallConfirmation{card.entity, connection, lv_obj_get_screen(button), esphome::millis()});
+  bind_button_tap_action(confirm, [](lv_event_t *event) {
+    auto *armed = static_cast<EndCallConfirmation *>(lv_event_get_user_data(event));
+    if (armed->screen == lv_scr_act() &&
+        armed->connection == companion_runtime_service().connection_generation() &&
+        !touch_pointer_moved(lv_indev_get_act()) &&
+        esphome::millis() - armed->armed_at <= 15000)
+      companion_end_active_call(armed->action);
+    control_modal_force_close_active();
+  }, armed);
+  return true;
+}
+
 inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string &request_id,
                                          const std::string &subpage_application = {},
                                          lv_obj_t *button = nullptr) {
+  if (card.type == "companion_end_call") return invoke_end_call_card(card, button);
   if (companion_obs_confirmation_supported(card.entity))
     return invoke_confirmable_obs_action(card, button, request_id);
   if (companion_obs_tokenized_card(card.entity))
@@ -376,6 +425,8 @@ inline bool basic_action_driver_bind_subpage(
       };
       if (companion_obs_momentary_action(config.entity))
         lv_obj_add_event_cb(slot.btn, action, LV_EVENT_PRESSED, click);
+      else if (config.type == "companion_end_call")
+        bind_button_tap_action(slot.btn, action, click);
       else
         bind_immediate_button_action(slot.btn, action, click);
       break;
