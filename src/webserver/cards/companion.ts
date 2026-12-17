@@ -482,8 +482,13 @@ export function normalizeCompanionCard(card: any): void {
     card.options = preserveCardColorOptions(previousOptions, card.options);
 }
 
+function dictateCardLabel(label: string | undefined): string {
+    return !label || label === "Dictation" ? "Dictate" : label;
+}
+
 function normalizeCompanionCardFields(card: any): void {
     if (!card) return;
+    if (companionCardMode(card) === "dictation") card.label = dictateCardLabel(card.label);
     card.entity = obsSceneCardEntity(card.entity || "");
     const outputEntity = obsOutputCardEntity(card.entity);
     if (outputEntity !== card.entity) {
@@ -913,7 +918,7 @@ export function registerCompanionCardTypes(
         card.precision = "";
         card.options = normalizedCardColorOptions(card.options);
         card.icon_on = "Auto";
-        card.label = mode === "dictation" ? "Dictation" : "";
+        card.label = mode === "dictation" ? "Dictate" : "";
         if (mode === "dictation") card.options = setConfigOption(card.options, COMPANION_DICTATION_OPTION, true);
 
         const metric = mode === "stats" ? COMPANION_SYSTEM_METRICS[0] : undefined;
@@ -1175,7 +1180,7 @@ export function registerCompanionCardTypes(
                         : "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
                     mode.field.appendChild(note);
                 }
-                helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictation" });
+                helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictate" });
                 if (app) {
                     renderShortcutIconSettings(panel, helpers, "App Icon", !!companionShortcutAppIconId(card), card.icon, enabled => {
                         card.options = setConfigOption(card.options, COMPANION_SHORTCUT_APP_ICON_OPTION, enabled);
@@ -2435,8 +2440,9 @@ export function registerCompanionCardTypes(
                 ? companionApplicationLabel(card.entity) : "";
             let urlLabel = "";
             try { urlLabel = new URL(companionUrlValue(card.sensor || "")).hostname; } catch { /* incomplete URL */ }
+            const dictateLabel = mode === "dictation" ? dictateCardLabel(card.label) : "";
             const preview = cardBadgePreview(card, helpers, {
-                label: card.label || (mode === "dictation" ? "Dictation" : mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
+                label: dictateLabel || card.label || (mode === "apple_shortcut" ? "Apple Shortcut" : "") ||
                     shortcutLabel || windowLabel || urlLabel || appLabel || card.entity ||
                     (mode === "folder" ? "File Folder" : "Application"),
                 iconFallback: companionSubtypeDefaultIcon(mode, card.entity),
@@ -2455,7 +2461,13 @@ export function registerCompanionCardTypes(
             }
             const hideAppLaunchLabel = companionAppLaunchCard(card) &&
                 configOptionEnabled(card.options, "app_hide_label");
-            if (appShortcutPageOwner(card)) {
+            if (mode === "dictation") {
+                const sublabel = configOptionEnabled(card.options, COMPANION_DICTATION_HOLD_OPTION)
+                    ? "Push" : "Off";
+                preview.labelHtml = '<span class="sp-btn-label-row sp-btn-label-stacked"><span class="sp-btn-label">' +
+                    helpers.escHtml(dictateLabel) + '</span><span class="sp-btn-sublabel">' +
+                    helpers.escHtml(sublabel) + '</span></span>';
+            } else if (appShortcutPageOwner(card)) {
                 if (hideAppLaunchLabel) {
                     preview.labelHtml =
                         '<span class="sp-btn-label-row"><span class="sp-subpage-badge mdi mdi-chevron-right"></span></span>';
@@ -2676,7 +2688,7 @@ export function registerCompanionCardTypes(
     const companionPickerDefinitions: readonly [string, string, string][] = [
         ["companion_app", "Applications", "app"],
         ["companion_shortcut", "Keyboard Shortcut", "shortcut"],
-        ["companion_dictation", "Dictation", "dictation"],
+        ["companion_dictation", "Dictate", "dictation"],
         ["companion_url", "Website", "url"],
         ["companion_folder", "File Folder", "folder"],
         ["companion_obs", "Scene", "obs"],

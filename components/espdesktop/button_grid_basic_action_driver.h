@@ -103,6 +103,10 @@ inline bool basic_action_driver_refresh_layout(
     obs_confirmation_fonts() = {display_switch_confirmation_message_font(display), display.fonts.icon};
   if (companion_apple_shortcut_action(config.entity))
     setup_apple_shortcut_detail(slot.btn, display_small_text_font(display));
+  if (companion_dictation_card(config)) {
+    if (auto *ref = dictation_card_ref(slot.btn))
+      companion_setup_dictation_detail(*ref, display_small_text_font(display));
+  }
   return true;
 }
 

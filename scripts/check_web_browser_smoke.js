@@ -5254,16 +5254,18 @@ async function assertDictationCard(browser, testCase) {
     await page.getByRole("tab", { name: "Layout", exact: true }).click();
     await seedNativeDocument(page, nativeState);
     await page.locator(".sp-main .sp-empty-cell").first().click();
-    await chooseCardType(page, "Dictation");
+    await chooseCardType(page, "Dictate");
     assert.deepEqual(await provider.locator("option").allTextContents(), ["Choose an app", "Superwhisper", "Yogurt"]);
     await provider.selectOption("so.yogurt.app");
     await save.click();
     const savedDictation = () => Object.entries(nativeState.document.buttons)
       .find(([, card]) => card.includes("dictation_card"));
-    await waitForNativeState(nativeState, () => /^shortcut\.global\.command\+shift\+space;Dictation;Microphone;/.test(
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.command\+shift\+space;Dictate;Microphone;/.test(
       savedDictation()?.[1] || ""), "Yogurt Dictation saves as a system-wide shortcut");
     const [slot] = savedDictation();
     const tile = page.locator(`.sp-main [data-slot="${slot}"]`);
+    await tile.locator(".sp-btn-label").filter({ hasText: /^Dictate$/ }).waitFor();
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Off$/ }).waitFor();
     await tile.click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
     assert.equal(await provider.inputValue(), "so.yogurt.app");
@@ -5273,9 +5275,10 @@ async function assertDictationCard(browser, testCase) {
     await provider.selectOption("com.superduper.superwhisper");
     assert.equal(await behaviour.inputValue(), "hold");
     await save.click();
-    await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictation;Microphone;/.test(
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictate;Microphone;/.test(
       savedDictation()?.[1] || "") && savedDictation()?.[0] === slot && savedDictation()[1].includes("dictation_hold"),
     "Editing the Dictation card keeps its type and saves Hold to talk with Superwhisper");
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Push$/ }).waitFor();
   } finally {
     await context.close();
   }
