@@ -579,12 +579,16 @@ class CompanionRuntimeService {
     return true;
   }
 
+  bool companion_update_available() const { return companion_update_available_.load(); }
+  void set_companion_update_available(bool available) { companion_update_available_.store(available); }
+
   bool mac_update_required() const { return mac_update_required_.load(); }
   void set_mac_update_required(bool required) { mac_update_required_.store(required); }
 
   void set_connected(bool connected) {
     std::lock_guard<std::mutex> lock(mutex_);
     connected_ = connected;
+    set_companion_update_available(false);
     if (connected_) {
       keyboard_actions_supported_ = true;
       set_mac_update_required(false);
@@ -648,6 +652,7 @@ class CompanionRuntimeService {
   bool connected_{false};
   CompanionSystemMetricsSnapshot system_metrics_;
   std::atomic<bool> mac_update_required_{false};
+  std::atomic<bool> companion_update_available_{false};
   std::atomic<bool> refresh_requested_{false};
   std::atomic<bool> focus_refresh_requested_{false};
 };

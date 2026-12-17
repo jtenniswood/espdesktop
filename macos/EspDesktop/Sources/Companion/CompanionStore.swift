@@ -102,6 +102,7 @@ final class CompanionStore: NSObject, ObservableObject {
     let updater = CompanionUpdater()
     let obs: OBSConnection
     private var obsCatalogueObservation: AnyCancellable?
+    private var companionUpdateObservation: AnyCancellable?
     private var obsAudioObservation: AnyCancellable?
     @Published var settingsRequestID: UUID?
     var requestedSettingsDestination: CompanionSettingsDestination = .displays
@@ -217,6 +218,9 @@ final class CompanionStore: NSObject, ObservableObject {
         super.init()
         if #available(macOS 14.2, *) { appVolumeController = AppVolumeController() }
         displays = records.map(makeDisplay)
+        companionUpdateObservation = updater.$updateAvailable.removeDuplicates().sink { [weak self] available in
+            self?.publishToConnectedDisplays { $0.publishUpdateAvailability(available) }
+        }
         obsCatalogueObservation = OBSConnection.displayCatalogues(from: obs.$state)
             .sink { [weak self] actions in
                 self?.publishToConnectedDisplays { $0.publishCatalogue(obsActions: actions) }
@@ -1005,6 +1009,7 @@ final class CompanionStore: NSObject, ObservableObject {
         case let .status(message):
             updateStatus(message)
         case let .capabilities(systemMetrics):
+            display.connection.publishUpdateAvailability(updater.updateAvailable)
             display.supportsSystemMetrics = systemMetrics
             updateSystemMetricsProvider()
         case .publishCurrentState:

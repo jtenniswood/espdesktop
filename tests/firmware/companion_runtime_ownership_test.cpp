@@ -62,7 +62,16 @@ int main() {
   assert(second.companion_runtime().mac_update_required());
   assert(!first.companion_runtime().mac_update_required());
   second.companion_runtime().set_connected(true);
+  assert(!second.companion_runtime().mac_update_required());
+  second.companion_runtime().set_companion_update_available(true);
+  assert(second.companion_runtime().companion_update_available());
+  assert(!first.companion_runtime().companion_update_available());
+  second.companion_runtime().set_companion_update_available(false);
+  assert(second.companion_runtime().connected());
+  assert(!second.companion_runtime().companion_update_available());
+  second.companion_runtime().set_companion_update_available(true);
   second.companion_runtime().set_connected(false);
+  assert(!second.companion_runtime().companion_update_available());
   assert(!second.companion_runtime().mac_update_required());
   assert(first.companion_runtime().snapshot().actions[0].id == "com.example.First");
   assert(second.companion_runtime().snapshot().actions[0].id == "com.example.Second");
