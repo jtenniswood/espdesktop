@@ -3,9 +3,13 @@
 #include "button_grid_cough.h"
 
 #ifdef USE_LVGL
+// Keep push-to-talk responsive on displays with a multi-second LVGL long press.
+constexpr uint32_t DICTATION_START_DELAY_MS = 150;
+
 struct DictationTouch {
   lv_obj_t *button = nullptr;
   uint32_t sequence = 0;
+  uint32_t pressed_at = 0;
   uint32_t last_renewal = 0;
 };
 
@@ -32,8 +36,10 @@ inline bool send_dictation_command(const std::string &action, const std::string 
 inline void release_dictation_button(lv_obj_t *button) {
   auto &touch = dictation_touch();
   if (!touch.button || touch.button != button) return;
-  const auto request = dictation_request(touch.sequence);
+  const auto sequence = touch.sequence;
   touch = {};
+  if (!sequence) return;
+  const auto request = dictation_request(sequence);
   if (auto *ref = dictation_card_ref(button)) ref->dictation_touch = 0;
   companion_cancel_action_result(request);
   send_dictation_command("dictation.hold.stop", request);
@@ -47,7 +53,7 @@ inline void dictation_button_event(lv_event_t *event) {
     release_dictation_button(button);
     return;
   }
-  if (code != LV_EVENT_LONG_PRESSED && code != LV_EVENT_PRESSING && code != LV_EVENT_SHORT_CLICKED) return;
+  if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING && code != LV_EVENT_SHORT_CLICKED) return;
   auto *ref = dictation_card_ref(button);
   if (!ref) return;
   auto &touch = dictation_touch();
@@ -59,23 +65,33 @@ inline void dictation_button_event(lv_event_t *event) {
     release_dictation_button(button);
     return;
   }
-  if (ref->dictation_hold && code == LV_EVENT_LONG_PRESSED && !touch.button) {
-    const auto sequence = companion_next_request_number();
+  if (ref->dictation_hold && code == LV_EVENT_PRESSED && !touch.button) {
+    touch.button = button;
+    touch.pressed_at = now;
+  } else if (ref->dictation_hold && code == LV_EVENT_PRESSING && touch.button == button &&
+             !touch.sequence && now - touch.pressed_at >= DICTATION_START_DELAY_MS) {
+    auto sequence = companion_next_request_number();
+    if (!sequence) sequence = companion_next_request_number();
     const auto request = dictation_request(sequence);
     const char *action = companion_dictation_bit(ref->action_id) == 1
         ? "dictation.hold.superwhisper.start" : "dictation.hold.yogurt.start";
     if (!companion_expect_action_result(request, [sequence] {
           companion_dictation_confirmed_hold().store(sequence);
           companion_request_card_refresh();
-        }, now + 2000, CompanionActionSuccess::PERFORMED)) return;
+        }, now + 2000, CompanionActionSuccess::PERFORMED)) {
+      touch = {};
+      return;
+    }
     if (send_dictation_command(action, request)) {
-      touch = {button, sequence, now};
+      touch.sequence = sequence;
+      touch.last_renewal = now;
       ref->dictation_touch = sequence;
     } else {
       companion_cancel_action_result(request);
+      touch = {};
     }
   } else if (ref->dictation_hold && code == LV_EVENT_PRESSING && touch.button == button &&
-             now - touch.last_renewal >= 200) {
+             touch.sequence && now - touch.last_renewal >= 200) {
     touch.last_renewal = now;
     if (!send_dictation_command("dictation.hold.renew", dictation_request(touch.sequence)))
       release_dictation_button(button);
