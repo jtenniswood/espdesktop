@@ -167,6 +167,7 @@ final class CompanionStore: NSObject, ObservableObject {
     private let remoteCatalogueStore = RemoteCompanionCatalogueStore()
     private var latestSystemMetricsSnapshot: CompanionSystemMetricsSnapshot?
     private let sessionLock = MacSessionLockMonitor()
+    private let dictationHold = CompanionDictationHold()
     private var mediaControlTimer: Timer?
     private var appVolumeController: (any AppVolumeControlling)?
     private var appVolumeRefresh: Task<Void, Never>?
@@ -229,7 +230,10 @@ final class CompanionStore: NSObject, ObservableObject {
             self?.publishToConnectedDisplays { $0.publishOBSAudioValues(values) }
         }
         sessionLock.onChange = { [weak self] locked, displayAwake in
-            if locked || displayAwake == false { self?.releaseCoughButtons() }
+            if locked || displayAwake == false {
+                self?.releaseCoughButtons()
+                self?.dictationHold.release()
+            }
             self?.publishToConnectedDisplays { $0.publishSessionLock(locked, displayAwake: displayAwake) }
         }
         sessionLock.start()
@@ -294,8 +298,19 @@ final class CompanionStore: NSObject, ObservableObject {
         for display in connectedDisplays { publish(display.connection) }
     }
 
-    func canSendDictationShortcut() -> Bool {
-        !sessionLock.refresh() && sessionLock.displayAwake != false
+    func handleDictationHold(_ action: String, request: String, from session: ObjectIdentifier) -> Bool {
+        let stopping = action == CompanionDictationHold.prefix + "stop"
+        guard stopping || (!sessionLock.refresh() && sessionLock.displayAwake != false) else { return false }
+        return dictationHold.handle(action, request: request, from: session)
+    }
+
+    func releaseDictationHold(from session: ObjectIdentifier) {
+        dictationHold.release(from: session)
+    }
+
+    func toggleYogurtDictation() async -> Bool {
+        guard !sessionLock.refresh(), sessionLock.displayAwake != false else { return false }
+        return await dictationHold.toggleYogurt()
     }
 
     var supportsLaunchAtLogin: Bool {

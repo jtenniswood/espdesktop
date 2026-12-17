@@ -41,6 +41,7 @@ final class CompanionDictationHold {
     private let begin: (String, String) -> (() -> Void)?
 
     private struct Hold {
+        let session: ObjectIdentifier
         let request: String
         let releaseAt: ContinuousClock.Instant
         let releaseKey: () -> Void
@@ -91,14 +92,14 @@ final class CompanionDictationHold {
         return true
     }
 
-    func handle(_ action: String, request: String) -> Bool {
+    func handle(_ action: String, request: String, from session: ObjectIdentifier) -> Bool {
         switch action {
         case Self.prefix + "renew":
-            guard hold?.request == request, !ending else { return false }
+            guard let hold, hold.session == session, hold.request == request, !ending else { return false }
             schedule(after: lease)
             return true
         case Self.prefix + "stop":
-            guard hold?.request == request else { return false }
+            guard let hold, hold.session == session, hold.request == request else { return false }
             release()
             return true
         default:
@@ -114,10 +115,16 @@ final class CompanionDictationHold {
             default: return false
             }
             guard hold == nil, !tapping, let releaseKey = begin(shortcut, bundleID) else { return false }
-            hold = Hold(request: request, releaseAt: clock.now.advanced(by: minimumHold), releaseKey: releaseKey)
+            hold = Hold(session: session, request: request, releaseAt: clock.now.advanced(by: minimumHold),
+                        releaseKey: releaseKey)
             schedule(after: lease)
             return true
         }
+    }
+
+    func release(from session: ObjectIdentifier) {
+        guard hold?.session == session else { return }
+        release()
     }
 
     func release() {

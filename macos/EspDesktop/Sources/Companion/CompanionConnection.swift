@@ -82,7 +82,6 @@ final class CompanionConnection: NSObject {
     private var supportsSessionLock = false
     private var supportsPairingReset = false
     private var supportsCoughButton = false
-    private let dictationHold = CompanionDictationHold()
     private var supportsInputDevices = false
     private var pairingResetCompletion: CheckedContinuation<Void, Never>?
     private var pairingResetTimeout: Task<Void, Never>?
@@ -319,7 +318,7 @@ final class CompanionConnection: NSObject {
     }
 
     private func tearDownConnection() {
-        dictationHold.release()
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         if !shouldReconnect { discovery.stop() }
@@ -732,7 +731,7 @@ final class CompanionConnection: NSObject {
 
     private func handleConnectionFailure(for failedTask: URLSessionWebSocketTask, reason: String = "Connection closed") {
         guard task === failedTask else { return }
-        dictationHold.release()
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         print("[EspDesktop] Companion connection lost: \(reason)")
@@ -943,9 +942,9 @@ final class CompanionConnection: NSObject {
             let kind = payload.kind
             if kind == "action", let actionIdentifier = payload.actionId {
                 if actionIdentifier.hasPrefix(CompanionDictationHold.prefix) {
-                    let canSend = actionIdentifier == CompanionDictationHold.prefix + "stop" ||
-                        resources.canSendDictationShortcut()
-                    let accepted = canSend && dictationHold.handle(actionIdentifier, request: requestIdentifier)
+                    let accepted = resources.handleDictationHold(
+                        actionIdentifier, request: requestIdentifier, from: ObjectIdentifier(self)
+                    )
                     if actionIdentifier.hasSuffix(".start") {
                         sendJSON(["type": "action.result", "requestId": requestIdentifier,
                                   "status": accepted ? "performed" : "not_allowed"])
@@ -963,8 +962,7 @@ final class CompanionConnection: NSObject {
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
                     if actionIdentifier == CompanionDictationHold.yogurtToggle {
-                        let accepted = self.resources.canSendDictationShortcut()
-                            ? await self.dictationHold.toggleYogurt() : false
+                        let accepted = await self.resources.toggleYogurtDictation()
                         guard self.task === requestingTask, self.sessionAuthenticated else { return }
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
                                        "status": accepted ? "performed" : "not_allowed"])
@@ -1227,7 +1225,6 @@ final class CompanionConnection: NSObject {
     }
 
     func publishSessionLock(_ locked: Bool, displayAwake: Bool?) {
-        if locked || displayAwake == false { dictationHold.release() }
         guard sessionAuthenticated, supportsSessionLock else { return }
         var message: [String: Any] = ["type": "session.lock", "locked": locked]
         if let displayAwake { message["displayAwake"] = displayAwake }

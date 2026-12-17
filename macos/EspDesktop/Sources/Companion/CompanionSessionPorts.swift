@@ -37,7 +37,9 @@ protocol CompanionSessionResources: AnyObject {
     func focusedCompanionActionIdentifiers(for targets: [(id: String, url: URL)]) async -> [String]
     func remoteCompanionCatalogues() -> RemoteCompanionCatalogues
     func performResultStatus(actionIdentifier: String, folderOpenBehavior: String, shortcutAppID: String?) async -> String
-    func canSendDictationShortcut() -> Bool
+    func handleDictationHold(_ action: String, request: String, from session: ObjectIdentifier) -> Bool
+    func releaseDictationHold(from session: ObjectIdentifier)
+    func toggleYogurtDictation() async -> Bool
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool
     func openURL(encodedURL: String, newWindow: Bool) async -> Bool
     func setMediaControlValue(_ value: Int, controlIdentifier: String) async -> Bool
@@ -78,7 +80,9 @@ extension CompanionSessionResources {
     var applicationCatalogueReady: Bool { true }
     var applicationCatalogueProvisional: Bool { false }
     func obsControlActions() -> [OBSConnection.CatalogueEntry] { [] }
-    func canSendDictationShortcut() -> Bool { false }
+    func handleDictationHold(_ action: String, request: String, from session: ObjectIdentifier) -> Bool { false }
+    func releaseDictationHold(from session: ObjectIdentifier) {}
+    func toggleYogurtDictation() async -> Bool { false }
     func performGuardedOBSAction(actionIdentifier: String, isValid: @escaping @MainActor () -> Bool) async -> Bool { false }
     func setOBSFader(_ value: Int, controlIdentifier: String) async -> Bool { false }
     func obsAudioValues() -> [String: Int] { [:] }
