@@ -62,12 +62,13 @@ inline SubpageBtn normalize_subpage_btn(SubpageBtn b) {
     return b;
   }
   // Shared appearance options must survive the same cleanup as main cards.
+  const std::string artwork = configured_card_artwork(b);
   const std::string icon_size = cfg_option_value(b.options, "icon_size");
   const auto automation_id = cfg_option_value(b.options, "ha_id");
   const bool exposed = cfg_option_token_present(b.options, "ha_exposed");
   std::string type_options;
   for (const auto &token : split_subpage_fields(b.options, ',')) {
-    if (token.empty() || token.compare(0, 10, "icon_size=") == 0 ||
+    if (token.empty() || token.compare(0, 12, "artwork_app=") == 0 || token.compare(0, 10, "icon_size=") == 0 ||
         token.compare(0, 6, "ha_id=") == 0 || token == "ha_exposed") continue;
     if (!type_options.empty()) type_options += ",";
     type_options += token;
@@ -234,7 +235,12 @@ inline SubpageBtn normalize_subpage_btn(SubpageBtn b) {
   ParsedCfg p;
   p.type = b.type;
   p.precision = b.precision;
-  if (!b.type.empty() && b.type != "action" && b.type != "alarm" &&
+  if (companion_keyboard_shortcut_card(b) || companion_website_card(b)) {
+    p.entity = b.entity;
+    p.sensor = b.sensor;
+    p.options = b.options;
+    b.options = companion_card_options_normalized(p);
+  } else if (!b.type.empty() && b.type != "action" && b.type != "alarm" &&
       b.type != "alarm_action" &&
       !climate_card_type(b.type) && b.type != "cover" && b.type != "garage" && b.type != "gate" &&
       b.type != "sensor" && b.type != "door_window" && b.type != "presence" &&
@@ -242,6 +248,10 @@ inline SubpageBtn normalize_subpage_btn(SubpageBtn b) {
       b.type != "image" && b.type != "weather" &&
       !fan_card_type(b.type) && !card_large_numbers_supported(p)) {
     b.options.clear();
+  }
+  if (!artwork.empty()) {
+    if (!b.options.empty()) b.options += ",";
+    b.options += "artwork_app=" + artwork;
   }
   if (!card_colors.empty()) {
     if (!b.options.empty()) b.options += ",";

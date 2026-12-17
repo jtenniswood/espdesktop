@@ -1,3 +1,4 @@
+import { preserveArtworkApplication } from "../model/config_primitives";
 import { MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { preserveGeneratedCardExclusions } from "../model/generated_page_cards";
 import { preserveCardColorOptions } from "../model/config_primitives";
@@ -108,7 +109,8 @@ import { OBS_SUBPAGES, obsSubpageKind, obsSubpagePreferences } from "../model/ob
             (configOptionEnabled(options, SENSOR_LARGE_NUMBERS_OPTION) || largeNumbersExplicitlyDisabled(options))) {
             out = copyLargeNumbersOption(out, options);
         }
-        return preserveCardColorOptions(options, liveKind ? preserveGeneratedCardExclusions(options, out) : out);
+        return preserveCardColorOptions(options, !kind ? preserveArtworkApplication(options, out) :
+            liveKind ? preserveGeneratedCardExclusions(options, out) : out);
     }
 export {
     normalizeSubpageKind,

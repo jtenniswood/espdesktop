@@ -18,6 +18,7 @@
 #include "ha_state_limits.h"
 #include "camera_refresh_policy.h"
 #include "companion_audio_control.h"
+#include "companion_browser_icon.h"
 #include "companion_obs_confirmation.h"
 #include "companion_capabilities_generated.h"
 #include "companion_shortcut_page.h"
@@ -1365,11 +1366,48 @@ inline std::string companion_shortcut_preset_normalized(const ParsedCfg &p) {
          companion_shortcut_template_id_valid(value.substr(separator + 1)) ? value : "";
 }
 
-inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p) {
-  if (!cfg_option_token_present(p.options, "shortcut_app_icon")) return "";
+template<typename Card>
+inline bool companion_keyboard_shortcut_card(const Card &card) {
+  return card.type == "companion" && card.sensor.empty() && card.entity.rfind("shortcut.", 0) == 0;
+}
+
+template<typename Card>
+inline bool companion_website_card(const Card &card) {
+  return card.type == "companion" && card.sensor.rfind("url.", 0) == 0;
+}
+
+inline std::string companion_subpage_shortcut_application(const ParsedCfg &card, const ParsedCfg *parent) {
+  return companion_keyboard_shortcut_card(card) && parent && companion_app_shortcuts_enabled(*parent)
+      ? parent->entity : std::string{};
+}
+
+// Presentation is independent from the shortcut target, navigation, and keyboard focus.
+template<typename Card>
+inline std::string configured_card_artwork(const Card &card) {
+  const bool folder = card.type == "subpage" && cfg_option_value(card.options, "subpage_kind").empty();
+  bool custom_shortcut = false;
+  if (companion_keyboard_shortcut_card(card)) {
+    const auto preset = cfg_option_value(card.options, "app_shortcut_preset");
+    custom_shortcut = preset.empty() || preset == "custom";
+  }
+  if (!folder && !companion_website_card(card) && !custom_shortcut) return {};
+  const std::string id = cfg_option_value(card.options, "artwork_app");
+  if (id.empty() || id.size() > 96 ||
+      id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
+    return {};
+  if (companion_website_card(card)) {
+    const auto url = decode_compact_field(card.sensor.substr(4));
+    return url.rfind("http:", 0) == 0 ? espdesktop::HTTP_BROWSER_APP_ICON_ID :
+        espdesktop::DEFAULT_BROWSER_APP_ICON_ID;
+  }
+  return id;
+}
+
+inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p, const std::string &subpage_application = {}) {
+  if (!companion_keyboard_shortcut_card(p) || !cfg_option_token_present(p.options, "shortcut_app_icon")) return {};
   const auto preset = companion_shortcut_preset_normalized(p);
   const size_t separator = preset.rfind(':');
-  return separator == std::string::npos ? "" : preset.substr(0, separator);
+  return separator == std::string::npos ? subpage_application : preset.substr(0, separator);
 }
 
 inline std::string companion_card_options_normalized(const ParsedCfg &p) {
@@ -1381,10 +1419,11 @@ inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (!preset.empty()) {
     if (!out.empty()) out += ",";
     out += "app_shortcut_preset=" + encode_compact_field(preset);
-    if (preset != "custom" && cfg_option_token_present(p.options, "shortcut_app_icon"))
-      out += ",shortcut_app_icon";
+    if (cfg_option_token_present(p.options, "shortcut_app_icon")) out += ",shortcut_app_icon";
     return out;
   }
+  if (companion_keyboard_shortcut_card(p) && cfg_option_token_present(p.options, "shortcut_app_icon"))
+    return "shortcut_app_icon";
   const auto add_token = [&out](const std::string &token) {
     if (!out.empty()) out += ",";
     out += token;
@@ -1448,6 +1487,7 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
     p.icon_on = "Auto";
     return p;
   }
+  const std::string artwork = configured_card_artwork(p);
   const std::string icon_size = cfg_option_value(p.options, "icon_size");
   // Remove legacy sizes before normalization; only app artwork retains a size override.
   std::string type_options;
@@ -1456,7 +1496,7 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
     size_t end = p.options.find(',', start);
     if (end == std::string::npos) end = p.options.size();
     const std::string token = p.options.substr(start, end - start);
-    if (!token.empty() && token.compare(0, 10, "icon_size=") != 0 &&
+    if (!token.empty() && token.compare(0, 12, "artwork_app=") != 0 && token.compare(0, 10, "icon_size=") != 0 &&
         token.compare(0, 6, "ha_id=") != 0 && token != "ha_exposed") {
       if (!type_options.empty()) type_options += ",";
       type_options += token;
@@ -1549,6 +1589,10 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
       normalize_saved_config_occupancy_options);
   if (!normalized_saved_static && !normalized_saved_fan && !normalized_saved_mower && !normalized_saved_occupancy && !normalized_saved_access && !p.type.empty() && p.type != "action" && p.type != "alarm" && p.type != "alarm_action" && !climate_card_type(p.type) && p.type != "media" && p.type != "companion" && p.type != "subpage" && p.type != "image" && p.type != "light_control" && p.type != "vacuum" && p.type != "weather" && !card_large_numbers_supported(p)) {
     p.options.clear();
+  }
+  if (!artwork.empty()) {
+    if (!p.options.empty()) p.options += ",";
+    p.options += "artwork_app=" + artwork;
   }
   if (!card_colors.empty()) {
     if (!p.options.empty()) p.options += ",";

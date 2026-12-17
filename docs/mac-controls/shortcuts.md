@@ -26,7 +26,7 @@ A **Keyboard Shortcut** card can run a preset for a specific app or send a custo
 
 The **Application** tab lists apps that have presets, are installed on the paired computer, and are enabled in EspDesktop. Choose an app and use **Find a keyboard shortcut…** to search by action name or key combination. If the app cannot be brought to the front, the card skips the shortcut. On Windows, bring the app forward and tap the card again if Windows keeps another window active.
 
-New app presets outside an app subpage use the app's icon. In **Card Settings → Icon**, choose **Custom Icon** to reveal the icon picker. Shortcuts inside an app subpage start with the preset's symbol. If the app's artwork is unavailable, the tile shows its selected custom icon.
+New app presets outside an app subpage use the selected app’s icon. In **Card Settings → Icon**, use **App Icon** for the app the shortcut targets or **Custom Icon** for a symbol. On the **Custom** tab with a paired Mac, **App Icon** reveals **Artwork app**, where you can choose any approved installed app. That choice only changes the tile’s appearance. A standalone shortcut still sends its keys to the app in front. If the artwork is unavailable, the tile shows the selected symbol.
 
 Custom shortcuts need **Command**, **Control**, or **Option** plus a key on macOS, or **Ctrl** or **Alt** plus a key on Windows. **Shift** is optional on either platform. When moving a preset card between platforms, reopen its settings and choose the app and shortcut again.
 

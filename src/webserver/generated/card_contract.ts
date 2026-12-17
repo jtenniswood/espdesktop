@@ -3033,6 +3033,12 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
     "domains": [],
     "options": [
       {
+        "name": "artwork_app",
+        "label": "Artwork app",
+        "kind": "text",
+        "omitDefault": true
+      },
+      {
         "name": "generated_card_exclusions",
         "label": "Customized automatic cards",
         "kind": "text",
@@ -3196,7 +3202,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "large_numbers",
         "stat_labels_off",
         "app_bg_color",
-        "app_hide_label"
+        "app_hide_label",
+        "artwork_app"
       ],
       "optionHook": "normalize_date_time_options"
     },
@@ -3273,6 +3280,12 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
     "allowInSubpage": true,
     "domains": [],
     "options": [
+      {
+        "name": "artwork_app",
+        "label": "Artwork app",
+        "kind": "text",
+        "omitDefault": true
+      },
       {
         "name": "generated_card_exclusions",
         "label": "Customized automatic cards",
@@ -3411,7 +3424,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "obs_audio_order",
         "obs_scene_order",
         "generated_card_exclusions",
-        "large_numbers"
+        "large_numbers",
+        "artwork_app"
       ],
       "optionHook": "normalize_subpage_options"
     },
@@ -4357,6 +4371,7 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "app_shortcuts": "app_shortcuts",
   "app_shortcuts_tabs": "app_shortcuts_tabs",
   "apple_shortcuts_hidden": "apple_shortcuts_hidden",
+  "artwork_app": "artwork_app",
   "climate_tabs": "climate_tabs",
   "confirm_message": "confirm_message",
   "confirm_no": "confirm_no",

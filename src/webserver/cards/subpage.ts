@@ -1,3 +1,4 @@
+import { renderArtworkIconSettings } from "./artwork_app";
 import { companionPresetPageKind, MAC_WINDOW_MANAGEMENT_PAGE, STUDIO_CONTROL_PAGE, WINDOW_MANAGEMENT_PAGE } from "../model/companion_preset_page";
 import { companionMetricForEntity } from "../model/companion_card_codec";
 import { OBS_SUBPAGES, type OBSSubpageKind, obsSubpageKind, orderedOBSTiles, obsSubpageTileKey, setOBSSubpagePreferences, obsSubpageCatalogue } from "../model/obs_live_subpage";
@@ -6,7 +7,7 @@ import type { ConfigModalTabOptionsFeature } from "../application/config_modal_t
 import { APPLE_SHORTCUTS_APP_ID, APPLE_SHORTCUTS_SUBPAGE_KIND, isAppleShortcutsCard } from "../model/companion_shortcut_page";
 import { renderCompanionStorageSelector } from "./companion_storage";
 import { state } from "../state/app_instance";
-import { setConfigOptionValue } from "../model/config_primitives";
+import { artworkApplication, setConfigOptionValue } from "../model/config_primitives";
 import { childPageKey } from "../model/page_keys";
 import { escHtml, iconSlug } from "../application/ui_primitives";
 import {
@@ -280,7 +281,8 @@ export function registerSubpageCardTypes(
                 panel.appendChild(notice);
             }
             helpers.renderCardTextField(panel, b, helpers, SUBPAGE_CARD_METADATA.labelField);
-            helpers.renderCardIconPicker(panel, b, helpers, SUBPAGE_CARD_METADATA.icon);
+            if (savedKind) helpers.renderCardIconPicker(panel, b, helpers, SUBPAGE_CARD_METADATA.icon);
+            else renderArtworkIconSettings(panel, b, helpers, loadActions, () => cardUi.renderPreview());
             appendEditSubpageButton(panel, slot);
         },
         renderPreview: function (this: any, b?: any, helpers?: any) {
@@ -302,8 +304,10 @@ export function registerSubpageCardTypes(
                     labelHtml: subpageBadgeLabelHtml(helpers, label),
                 };
             }
+            const artwork = !subpageKind(b) ? artworkApplication(b.options) : "";
             return {
-                iconHtml: '<span class="sp-btn-icon mdi mdi-' + (b.icon && b.icon !== "Auto" ? iconSlug(b.icon) : defaults ? iconSlug(defaults.icon) : "folder-outline") + '"></span>',
+                ...(artwork ? { appIconId: artwork, appIconSize: "small" } : {}),
+                iconHtml: '<span class="sp-btn-icon ' + (artwork ? "sp-companion-app-icon-fallback " : "") + 'mdi mdi-' + (b.icon && b.icon !== "Auto" ? iconSlug(b.icon) : defaults ? iconSlug(defaults.icon) : "folder-outline") + '"></span>',
                 labelHtml: subpageBadgeLabelHtml(helpers, label),
             };
         },
