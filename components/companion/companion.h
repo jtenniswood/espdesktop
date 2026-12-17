@@ -93,7 +93,7 @@ class CompanionService final : public Component {
   AuthenticationResult authenticate_locked_(uint32_t sequence, const std::string &nonce,
                                             const std::string &signature, uint32_t &last_sequence,
                                             bool record_sequence = true);
-  void defer_session_(std::function<void()> callback, const char *label = "update");
+  void defer_session_(std::function<void()> callback, const char *label = "update", bool replace_pending = false);
   void handle_message_(int socket_fd, const std::string &message);
   void handle_json_(int socket_fd, const std::string &message);
   void handle_binary_(int socket_fd, const uint8_t *data, size_t size);
@@ -166,6 +166,7 @@ class CompanionService final : public Component {
   std::atomic<bool> windows_companion_{false};
   std::atomic<bool> app_icon_catalogue_refresh_pending_{true};
   std::atomic<bool> first_app_icon_catalogue_in_session_{true};
+  std::atomic<bool> iracing_telemetry_supported_{false};
   std::atomic<uint32_t> authentication_expires_at_{0};
   std::atomic<bool> authentication_expiry_queued_{false};
 };

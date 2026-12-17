@@ -358,6 +358,10 @@ inline const char *espdesktop_i18n_cs(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(text, "Check OBS") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Kolo";
+  if (std::strcmp(text, "Pit road") == 0) return "Boxová ulička";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Žlutá vlajka";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Šachovnicová vlajka";
   return text;
 }
 
@@ -693,6 +697,10 @@ inline const char *espdesktop_i18n_da(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Skifter";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Tjek OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Omgang";
+  if (std::strcmp(text, "Pit road") == 0) return "Pitlane";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Gult flag";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Ternet flag";
   return text;
 }
 
@@ -1034,6 +1042,10 @@ inline const char *espdesktop_i18n_de(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS prüfen";
+  if (std::strcmp(text, "Lap") == 0) return "Runde";
+  if (std::strcmp(text, "Pit road") == 0) return "Boxengasse";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Gelbe Flagge";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Zielflagge";
   return text;
 }
 
@@ -1388,6 +1400,10 @@ inline const char *espdesktop_i18n_es(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transición en curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(text, "Check OBS") == 0) return "Comprueba OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Vuelta";
+  if (std::strcmp(text, "Pit road") == 0) return "Calle de boxes";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Bandera amarilla";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Bandera a cuadros";
   return text;
 }
 
@@ -1744,6 +1760,10 @@ inline const char *espdesktop_i18n_fi(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(text, "Check OBS") == 0) return "Tarkista OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Kierros";
+  if (std::strcmp(text, "Pit road") == 0) return "Varikkosuora";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Keltainen lippu";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Ruutulippu";
   return text;
 }
 
@@ -2091,6 +2111,10 @@ inline const char *espdesktop_i18n_fr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transition en cours";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(text, "Check OBS") == 0) return "Vérifier OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Tour";
+  if (std::strcmp(text, "Pit road") == 0) return "Voie des stands";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Drapeau jaune";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Drapeau à damier";
   return text;
 }
 
@@ -2454,6 +2478,10 @@ inline const char *espdesktop_i18n_he(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(text, "Check OBS") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(text, "Lap") == 0) return "הקפה";
+  if (std::strcmp(text, "Pit road") == 0) return "נתיב הטיפולים";
+  if (std::strcmp(text, "Yellow flag") == 0) return "דגל צהוב";
+  if (std::strcmp(text, "Chequered flag") == 0) return "דגל משובץ";
   return text;
 }
 
@@ -2808,6 +2836,10 @@ inline const char *espdesktop_i18n_hu(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(text, "Check OBS") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(text, "Lap") == 0) return "Kör";
+  if (std::strcmp(text, "Pit road") == 0) return "Boxutca";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Sárga zászló";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Kockás zászló";
   return text;
 }
 
@@ -3161,6 +3193,10 @@ inline const char *espdesktop_i18n_it(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(text, "Check OBS") == 0) return "Controlla OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Giro";
+  if (std::strcmp(text, "Pit road") == 0) return "Corsia box";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Bandiera gialla";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Bandiera a scacchi";
   return text;
 }
 
@@ -3504,6 +3540,10 @@ inline const char *espdesktop_i18n_nb(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(text, "Check OBS") == 0) return "Sjekk OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Runde";
+  if (std::strcmp(text, "Pit road") == 0) return "Depotbane";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Gult flagg";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Rutete flagg";
   return text;
 }
 
@@ -3846,6 +3886,10 @@ inline const char *espdesktop_i18n_nl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(text, "Check OBS") == 0) return "Controleer OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Ronde";
+  if (std::strcmp(text, "Pit road") == 0) return "Pitstraat";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Gele vlag";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Geblokte vlag";
   return text;
 }
 
@@ -4189,6 +4233,10 @@ inline const char *espdesktop_i18n_pl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(text, "Check OBS") == 0) return "Sprawdź OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Okrążenie";
+  if (std::strcmp(text, "Pit road") == 0) return "Aleja serwisowa";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Żółta flaga";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Flaga w szachownicę";
   return text;
 }
 
@@ -4535,6 +4583,10 @@ inline const char *espdesktop_i18n_pt_br(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Volta";
+  if (std::strcmp(text, "Pit road") == 0) return "Via dos boxes";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Bandeira amarela";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Bandeira quadriculada";
   return text;
 }
 
@@ -4888,6 +4940,10 @@ inline const char *espdesktop_i18n_pt(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Transição em curso";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifique o OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Volta";
+  if (std::strcmp(text, "Pit road") == 0) return "Via das boxes";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Bandeira amarela";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Bandeira de xadrez";
   return text;
 }
 
@@ -5242,6 +5298,10 @@ inline const char *espdesktop_i18n_ro(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(text, "Check OBS") == 0) return "Verifică OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Tur";
+  if (std::strcmp(text, "Pit road") == 0) return "Linia boxelor";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Steag galben";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Steag în carouri";
   return text;
 }
 
@@ -5605,6 +5665,10 @@ inline const char *espdesktop_i18n_ru(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Идёт переход";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(text, "Check OBS") == 0) return "Проверьте OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Круг";
+  if (std::strcmp(text, "Pit road") == 0) return "Пит-лейн";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Жёлтый флаг";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Клетчатый флаг";
   return text;
 }
 
@@ -5952,6 +6016,10 @@ inline const char *espdesktop_i18n_sk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(text, "Check OBS") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Kolo";
+  if (std::strcmp(text, "Pit road") == 0) return "Boxová ulička";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Žltá vlajka";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Šachovnicová vlajka";
   return text;
 }
 
@@ -6303,6 +6371,10 @@ inline const char *espdesktop_i18n_sl(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(text, "Check OBS") == 0) return "Preveri OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Krog";
+  if (std::strcmp(text, "Pit road") == 0) return "Boksna steza";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Rumena zastava";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Karirasta zastava";
   return text;
 }
 
@@ -6643,6 +6715,10 @@ inline const char *espdesktop_i18n_sv(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(text, "Check OBS") == 0) return "Kontrollera OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Varv";
+  if (std::strcmp(text, "Pit road") == 0) return "Depåfil";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Gul flagga";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Rutig flagga";
   return text;
 }
 
@@ -6998,6 +7074,10 @@ inline const char *espdesktop_i18n_tr(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(text, "Check OBS") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(text, "Lap") == 0) return "Tur";
+  if (std::strcmp(text, "Pit road") == 0) return "Pit yolu";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Sarı bayrak";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Damalı bayrak";
   return text;
 }
 
@@ -7356,6 +7436,10 @@ inline const char *espdesktop_i18n_uk(const char *text) {
   if (std::strcmp(text, "Transitioning") == 0) return "Триває перехід";
   if (std::strcmp(text, "Replay not confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(text, "Check OBS") == 0) return "Перевірте OBS";
+  if (std::strcmp(text, "Lap") == 0) return "Коло";
+  if (std::strcmp(text, "Pit road") == 0) return "Піт-лейн";
+  if (std::strcmp(text, "Yellow flag") == 0) return "Жовтий прапор";
+  if (std::strcmp(text, "Chequered flag") == 0) return "Картатий прапор";
   return text;
 }
 
@@ -7765,6 +7849,10 @@ inline const char *espdesktop_i18n_key_en(const char *key) {
   if (std::strcmp(key, "window_windows_monitor_left") == 0) return "Move to Left Monitor";
   if (std::strcmp(key, "window_windows_monitor_right") == 0) return "Move to Right Monitor";
   if (std::strcmp(key, "window_windows_browser_fullscreen") == 0) return "Toggle Browser Full Screen";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Lap";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Pit road";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Yellow flag";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Chequered flag";
   return key;
 }
 
@@ -8132,6 +8220,10 @@ inline const char *espdesktop_i18n_key_cs(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Probíhá přechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uložení záznamu nepotvrzeno";
   if (std::strcmp(key, "obs_check") == 0) return "Zkontrolujte OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Kolo";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Boxová ulička";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Žlutá vlajka";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Šachovnicová vlajka";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8485,6 +8577,10 @@ inline const char *espdesktop_i18n_key_da(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Skifter";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Genafspilning ikke bekræftet";
   if (std::strcmp(key, "obs_check") == 0) return "Tjek OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Omgang";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Pitlane";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Gult flag";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Ternet flag";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -8845,6 +8941,10 @@ inline const char *espdesktop_i18n_key_de(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Übergang läuft";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay nicht bestätigt";
   if (std::strcmp(key, "obs_check") == 0) return "OBS prüfen";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Runde";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Boxengasse";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Gelbe Flagge";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Zielflagge";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9219,6 +9319,10 @@ inline const char *espdesktop_i18n_key_es(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transición en curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetición sin confirmar";
   if (std::strcmp(key, "obs_check") == 0) return "Comprueba OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Vuelta";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Calle de boxes";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Bandera amarilla";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Bandera a cuadros";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9596,6 +9700,10 @@ inline const char *espdesktop_i18n_key_fi(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Siirtymä käynnissä";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uusintaa ei vahvistettu";
   if (std::strcmp(key, "obs_check") == 0) return "Tarkista OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Kierros";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Varikkosuora";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Keltainen lippu";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Ruutulippu";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -9962,6 +10070,10 @@ inline const char *espdesktop_i18n_key_fr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transition en cours";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confirmé";
   if (std::strcmp(key, "obs_check") == 0) return "Vérifier OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Tour";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Voie des stands";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Drapeau jaune";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Drapeau à damier";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10346,6 +10458,10 @@ inline const char *espdesktop_i18n_key_he(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "מעבר מתבצע";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "שמירת השידור החוזר לא אושרה";
   if (std::strcmp(key, "obs_check") == 0) return "יש לבדוק את OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "הקפה";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "נתיב הטיפולים";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "דגל צהוב";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "דגל משובץ";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -10721,6 +10837,10 @@ inline const char *espdesktop_i18n_key_hu(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Átmenet folyamatban";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "A visszajátszás nincs megerősítve";
   if (std::strcmp(key, "obs_check") == 0) return "Ellenőrizd az OBS-t";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Kör";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Boxutca";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Sárga zászló";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Kockás zászló";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11094,6 +11214,10 @@ inline const char *espdesktop_i18n_key_it(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transizione in corso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay non confermato";
   if (std::strcmp(key, "obs_check") == 0) return "Controlla OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Giro";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Corsia box";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Bandiera gialla";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Bandiera a scacchi";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11456,6 +11580,10 @@ inline const char *espdesktop_i18n_key_nb(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reprise ikke bekreftet";
   if (std::strcmp(key, "obs_check") == 0) return "Sjekk OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Runde";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Depotbane";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Gult flagg";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Rutete flagg";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -11815,6 +11943,10 @@ inline const char *espdesktop_i18n_key_nl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Overgang bezig";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Herhaling niet bevestigd";
   if (std::strcmp(key, "obs_check") == 0) return "Controleer OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Ronde";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Pitstraat";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Gele vlag";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Geblokte vlag";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12179,6 +12311,10 @@ inline const char *espdesktop_i18n_key_pl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Trwa przejście";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Nie potwierdzono zapisu powtórki";
   if (std::strcmp(key, "obs_check") == 0) return "Sprawdź OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Okrążenie";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Aleja serwisowa";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Żółta flaga";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Flaga w szachownicę";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12545,6 +12681,10 @@ inline const char *espdesktop_i18n_key_pt_br(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em andamento";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Replay não confirmado";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Volta";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Via dos boxes";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Bandeira amarela";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Bandeira quadriculada";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -12918,6 +13058,10 @@ inline const char *espdesktop_i18n_key_pt(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Transição em curso";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repetição não confirmada";
   if (std::strcmp(key, "obs_check") == 0) return "Verifique o OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Volta";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Via das boxes";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Bandeira amarela";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Bandeira de xadrez";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13293,6 +13437,10 @@ inline const char *espdesktop_i18n_key_ro(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Tranziție în curs";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Reluare neconfirmată";
   if (std::strcmp(key, "obs_check") == 0) return "Verifică OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Tur";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Linia boxelor";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Steag galben";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Steag în carouri";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -13677,6 +13825,10 @@ inline const char *espdesktop_i18n_key_ru(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Идёт переход";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Сохранение повтора не подтверждено";
   if (std::strcmp(key, "obs_check") == 0) return "Проверьте OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Круг";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Пит-лейн";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Жёлтый флаг";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Клетчатый флаг";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14045,6 +14197,10 @@ inline const char *espdesktop_i18n_key_sk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prebieha prechod";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Uloženie záznamu nepotvrdené";
   if (std::strcmp(key, "obs_check") == 0) return "Skontrolujte OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Kolo";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Boxová ulička";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Žltá vlajka";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Šachovnicová vlajka";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14417,6 +14573,10 @@ inline const char *espdesktop_i18n_key_sl(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Prehod poteka";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Ponovitev ni potrjena";
   if (std::strcmp(key, "obs_check") == 0) return "Preveri OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Krog";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Boksna steza";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Rumena zastava";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Karirasta zastava";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -14776,6 +14936,10 @@ inline const char *espdesktop_i18n_key_sv(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Övergång pågår";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Repris inte bekräftad";
   if (std::strcmp(key, "obs_check") == 0) return "Kontrollera OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Varv";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Depåfil";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Gul flagga";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Rutig flagga";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15152,6 +15316,10 @@ inline const char *espdesktop_i18n_key_tr(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Geçiş yapılıyor";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Tekrar kaydı doğrulanmadı";
   if (std::strcmp(key, "obs_check") == 0) return "OBS’yi kontrol edin";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Tur";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Pit yolu";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Sarı bayrak";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Damalı bayrak";
   return espdesktop_i18n_key_en(key);
 }
 
@@ -15531,6 +15699,10 @@ inline const char *espdesktop_i18n_key_uk(const char *key) {
   if (std::strcmp(key, "obs_transitioning") == 0) return "Триває перехід";
   if (std::strcmp(key, "obs_replay_not_confirmed") == 0) return "Збереження повтору не підтверджено";
   if (std::strcmp(key, "obs_check") == 0) return "Перевірте OBS";
+  if (std::strcmp(key, "iracing_lap") == 0) return "Коло";
+  if (std::strcmp(key, "iracing_pit_road") == 0) return "Піт-лейн";
+  if (std::strcmp(key, "iracing_yellow_flag") == 0) return "Жовтий прапор";
+  if (std::strcmp(key, "iracing_checkered_flag") == 0) return "Картатий прапор";
   return espdesktop_i18n_key_en(key);
 }
 

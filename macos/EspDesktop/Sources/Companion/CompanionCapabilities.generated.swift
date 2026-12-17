@@ -11,7 +11,7 @@ struct CompanionWindowActionCapability {
 }
 
 enum CompanionCapabilities {
-    static let version = 25
+    static let version = 26
     static let protocolVersion = 4
     static let protocolPath = "/companion/v4"
     static let maximumTextFrameBytes = 16384
@@ -60,6 +60,7 @@ enum CompanionCapabilities {
         "focus.targets",
         "session.lock",
         "pair.reset",
+        "iracing.telemetry",
     ]
     static let cardModes: [String: String] = [
         "app": "Applications",
