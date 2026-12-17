@@ -19,6 +19,8 @@ Open **Connectors → Companion** to check the connection. While the display is 
 
 To replace a saved pairing, choose **Reset pairing** and confirm. The touchscreen shows a new code. If the Mac app shows **Pairing Required**, choose **Re-pair** in **Settings → Displays** and enter the code.
 
+When the Mac or Windows app finds a newer release, your connected display shows **Update companion app**. After dismissing the notice, tap the network icon on the display to check the Companion status. Install the update on your computer.
+
 ### Home Assistant
 
 On supported 4-inch firmware, open **Connectors → Home Assistant** to enable ESPHome or choose **Resync buttons** to refresh the button list. [Run EspDesktop actions from Home Assistant](/getting-started/home-assistant-actions).
@@ -61,8 +63,6 @@ If an update leaves the display unpaired or unavailable, see [update and compati
 ### Update the Windows app
 
 In EspDesktop, open **Updates → Check for updates** or enable **Automatically check for updates**. Choose **Release downloads** and run the newer installer. It keeps your settings and display pairing.
-
-When the Mac or Windows app finds a newer release, your connected display shows **Update companion app**. You can dismiss the notice and still see it under **Settings → System**. Install the update on your computer.
 
 ### MCP Server
 
