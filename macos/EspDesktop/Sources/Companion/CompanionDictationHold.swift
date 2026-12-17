@@ -6,6 +6,36 @@ import Foundation
 @MainActor
 final class CompanionDictationHold {
     static let prefix = "dictation.hold."
+    static let yogurtToggle = "dictation.yogurt.toggle"
+    private static let yogurtBundleID = "so.yogurt.app"
+
+    enum YogurtBinding: Equatable {
+        case defaultChord, rightShift
+
+        private struct Settings: Decodable {
+            struct Dictation: Decodable {
+                let on: Bool?
+                let shortcut: String?
+            }
+            let dictation: Dictation?
+        }
+
+        init?(settings data: Data) {
+            guard let dictation = (try? JSONDecoder().decode(Settings.self, from: data))?.dictation,
+                  dictation.on == true else { return nil }
+            switch dictation.shortcut {
+            case nil, "CommandOrControl+Shift+Space", "Command+Shift+Space": self = .defaultChord
+            case "RightShift": self = .rightShift
+            default: return nil
+            }
+        }
+
+        static func current() -> Self? {
+            guard let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+                  let data = try? Data(contentsOf: folder.appendingPathComponent("Yogurt/settings.json")) else { return nil }
+            return Self(settings: data)
+        }
+    }
     private let lease: Duration
     private let minimumHold: Duration
     private let begin: (String, String) -> (() -> Void)?
@@ -20,6 +50,7 @@ final class CompanionDictationHold {
     private var hold: Hold?
     private var timer: Task<Void, Never>?
     private var ending = false
+    private var tapping = false
 
     // Both apps can toggle on a quick key press. A started hold must last
     // long enough to use the provider's push-to-talk behaviour.
@@ -28,13 +59,36 @@ final class CompanionDictationHold {
         self.lease = lease
         self.minimumHold = minimumHold
         self.begin = begin ?? { shortcut, bundleID in
-            guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty,
-                  let (keyDown, keyUp) = CompanionKeyboardShortcut(actionIdentifier: shortcut)?.keyEvents() else {
+            guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else { return nil }
+            if bundleID == Self.yogurtBundleID {
+                // The default chord polls physical modifier state. Yogurt's
+                // Right Shift watcher instead receives both synthetic edges.
+                guard YogurtBinding.current() == .rightShift else { return nil }
+                return CompanionKeyboardShortcut.beginRightShiftHold()
+            }
+            guard let (keyDown, keyUp) = CompanionKeyboardShortcut(actionIdentifier: shortcut)?.keyEvents() else {
                 return nil
             }
             keyDown.post(tap: .cghidEventTap)
             return { keyUp.post(tap: .cghidEventTap) }
         }
+    }
+
+    func toggleYogurt() async -> Bool {
+        guard hold == nil, !tapping,
+              !NSRunningApplication.runningApplications(withBundleIdentifier: Self.yogurtBundleID).isEmpty,
+              let binding = YogurtBinding.current() else { return false }
+        if binding == .defaultChord {
+            return CompanionKeyboardShortcut(actionIdentifier: "shortcut.command+shift+space")?.replay() == true
+        }
+        guard let release = CompanionKeyboardShortcut.beginRightShiftHold() else { return false }
+        tapping = true
+        defer {
+            release()
+            tapping = false
+        }
+        try? await Task.sleep(for: .milliseconds(60))
+        return true
     }
 
     func handle(_ action: String, request: String) -> Bool {
@@ -59,7 +113,7 @@ final class CompanionDictationHold {
                 bundleID = "com.superduper.superwhisper"
             default: return false
             }
-            guard hold == nil, let releaseKey = begin(shortcut, bundleID) else { return false }
+            guard hold == nil, !tapping, let releaseKey = begin(shortcut, bundleID) else { return false }
             hold = Hold(request: request, releaseAt: clock.now.advanced(by: minimumHold), releaseKey: releaseKey)
             schedule(after: lease)
             return true

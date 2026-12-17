@@ -24,7 +24,7 @@ inline std::string dictation_request(uint32_t sequence) {
   return "dictation-" + std::to_string(sequence);
 }
 
-inline bool send_dictation_hold(const std::string &action, const std::string &request) {
+inline bool send_dictation_command(const std::string &action, const std::string &request) {
   return companion_connected() && companion_action_sender() &&
       companion_action_sender()(action, request, "new_window", {});
 }
@@ -36,7 +36,7 @@ inline void release_dictation_button(lv_obj_t *button) {
   touch = {};
   if (auto *ref = dictation_card_ref(button)) ref->dictation_touch = 0;
   companion_cancel_action_result(request);
-  send_dictation_hold("dictation.hold.stop", request);
+  send_dictation_command("dictation.hold.stop", request);
   companion_request_card_refresh();
 }
 
@@ -68,7 +68,7 @@ inline void dictation_button_event(lv_event_t *event) {
           companion_dictation_confirmed_hold().store(sequence);
           companion_request_card_refresh();
         }, now + 2000, CompanionActionSuccess::PERFORMED)) return;
-    if (send_dictation_hold(action, request)) {
+    if (send_dictation_command(action, request)) {
       touch = {button, sequence, now};
       ref->dictation_touch = sequence;
     } else {
@@ -77,7 +77,7 @@ inline void dictation_button_event(lv_event_t *event) {
   } else if (ref->dictation_hold && code == LV_EVENT_PRESSING && touch.button == button &&
              now - touch.last_renewal >= 200) {
     touch.last_renewal = now;
-    if (!send_dictation_hold("dictation.hold.renew", dictation_request(touch.sequence)))
+    if (!send_dictation_command("dictation.hold.renew", dictation_request(touch.sequence)))
       release_dictation_button(button);
   } else if (!ref->dictation_hold && code == LV_EVENT_SHORT_CLICKED) {
     const auto request = dictation_request(companion_next_request_number());
@@ -86,7 +86,10 @@ inline void dictation_button_event(lv_event_t *event) {
           companion_dictation_toggles().fetch_xor(bit);
           companion_request_card_refresh();
         }, now + 2000, CompanionActionSuccess::PERFORMED)) return;
-    if (!invoke_companion_action(ref->action_id, request)) companion_cancel_action_result(request);
+    const bool sent = bit == 2
+        ? send_dictation_command("dictation.yogurt.toggle", request)
+        : invoke_companion_action(ref->action_id, request);
+    if (!sent) companion_cancel_action_result(request);
   }
 }
 

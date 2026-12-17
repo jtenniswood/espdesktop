@@ -1167,10 +1167,12 @@ export function registerCompanionCardTypes(
                     });
                 panel.appendChild(mode.field);
                 helpers.markCardPrimaryField(mode.field, "type");
-                if (hold && app?.id === "com.superduper.superwhisper") {
+                if (hold && app) {
                     const note = document.createElement("p");
                     note.className = "sp-setting-note";
-                    note.textContent = "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
+                    note.textContent = app.id === "so.yogurt.app"
+                        ? "In Yogurt Settings → Dictation, set the shortcut to Right Shift. Tap to toggle also works with this binding."
+                        : "In Superwhisper Settings → Shortcuts, set Push to Talk to Control + Option + Shift + Space.";
                     mode.field.appendChild(note);
                 }
                 helpers.renderCardTextField(panel, card, helpers, { label: "Label", field: "label", placeholder: "Dictation" });

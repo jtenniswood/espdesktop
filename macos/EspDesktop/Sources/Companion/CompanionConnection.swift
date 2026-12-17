@@ -960,6 +960,13 @@ final class CompanionConnection: NSObject {
                 let requestingTask = task
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
+                    if actionIdentifier == CompanionDictationHold.yogurtToggle {
+                        let accepted = await self.dictationHold.toggleYogurt()
+                        guard self.task === requestingTask, self.sessionAuthenticated else { return }
+                        self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                       "status": accepted ? "performed" : "not_allowed"])
+                        return
+                    }
                     if actionIdentifier.hasPrefix(AppleShortcut.actionPrefix), !self.appleShortcutsSupported {
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier, "status": "not_allowed"])
                         return

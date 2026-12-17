@@ -225,6 +225,28 @@ struct CompanionKeyboardShortcut {
         return (keyDown, keyUp)
     }
 
+    @MainActor
+    static func beginRightShiftHold() -> (() -> Void)? {
+        guard CompanionAccessibilityAuthorizer.shared.isTrusted(),
+              !CGEventSource.flagsState(.combinedSessionState).contains(.maskShift),
+              let source = CGEventSource(stateID: .hidSystemState),
+              let (down, up) = rightShiftEvents(source: source) else { return nil }
+        down.post(tap: .cghidEventTap)
+        return { up.post(tap: .cghidEventTap) }
+    }
+
+    static func rightShiftEvents(source: CGEventSource) -> (CGEvent, CGEvent)? {
+        let rightShift: CGKeyCode = 60
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: rightShift, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: rightShift, keyDown: false) else { return nil }
+        // Yogurt checks the device-specific bit to distinguish right from left Shift.
+        down.type = .flagsChanged
+        down.flags = [.maskShift, CGEventFlags(rawValue: 0x04)]
+        up.type = .flagsChanged
+        up.flags = []
+        return (down, up)
+    }
+
     private static let keyCodes: [String: CGKeyCode] = [
         "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7,
         "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15,

@@ -1,7 +1,29 @@
+import CoreGraphics
 import XCTest
 @testable import Companion
 
 final class CompanionDictationHoldTests: XCTestCase {
+    func testYogurtBindingRequiresEnabledDictationAndRecognizesSupportedKeys() {
+        func binding(_ json: String) -> CompanionDictationHold.YogurtBinding? {
+            CompanionDictationHold.YogurtBinding(settings: Data(json.utf8))
+        }
+        XCTAssertEqual(binding(#"{"dictation":{"on":true}}"#), .defaultChord)
+        XCTAssertEqual(binding(#"{"dictation":{"on":true,"shortcut":"RightShift"}}"#), .rightShift)
+        XCTAssertNil(binding(#"{"dictation":{"on":false,"shortcut":"RightShift"}}"#))
+        XCTAssertNil(binding(#"{"dictation":{"on":true,"shortcut":"Cmd+K"}}"#))
+    }
+
+    func testYogurtRightShiftEmitsTheDeviceBitOnlyOnPress() throws {
+        let source = try XCTUnwrap(CGEventSource(stateID: .hidSystemState))
+        let (down, up) = try XCTUnwrap(CompanionKeyboardShortcut.rightShiftEvents(source: source))
+        XCTAssertEqual(down.type, .flagsChanged)
+        XCTAssertEqual(up.type, .flagsChanged)
+        XCTAssertEqual(down.getIntegerValueField(.keyboardEventKeycode), 60)
+        XCTAssertEqual(up.getIntegerValueField(.keyboardEventKeycode), 60)
+        XCTAssertEqual(down.flags.rawValue, CGEventFlags.maskShift.rawValue | 4)
+        XCTAssertTrue(up.flags.isEmpty)
+    }
+
     @MainActor
     func testOnlyMatchingHoldCanRenewOrReleaseAndTimeoutReleasesKey() async {
         let expired = expectation(description: "Key was released")
