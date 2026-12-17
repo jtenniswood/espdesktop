@@ -22,15 +22,22 @@ inline bool touch_object_owns_gesture(lv_obj_t *object, lv_dir_t direction) {
 
 // A page change swallows the release that follows its fling so the new screen
 // cannot receive a card tap from the same touch.
-inline uint32_t &touch_action_guard_until() {
-  static uint32_t value = 0;
-  return value;
+struct TouchActionGuard {
+  uint32_t start_ms{0};
+  uint32_t duration_ms{0};
+};
+inline TouchActionGuard &touch_action_guard() {
+  static TouchActionGuard guard;
+  return guard;
 }
 inline void touch_consume_actions(uint32_t duration_ms = 300) {
-  touch_action_guard_until() = esphome::millis() + duration_ms;
+  touch_action_guard() = {esphome::millis(), duration_ms};
 }
 inline bool touch_actions_consumed() {
-  return esphome::millis() < touch_action_guard_until();
+  auto &guard = touch_action_guard();
+  if (esphome::millis() - guard.start_ms < guard.duration_ms) return true;
+  guard.duration_ms = 0;
+  return false;
 }
 
 // Track each pointer's touch-down point so a hold action can tell a stationary

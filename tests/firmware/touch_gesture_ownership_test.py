@@ -11,11 +11,20 @@ touch_header = (ROOT / 'components/espdesktop/button_grid_touch.h').read_text()
 navigation_header = (ROOT / 'components/espdesktop/button_grid_navigation.h').read_text()
 ownership = definition(touch_header, 'touch_object_owns_gesture')[1]
 guard = definition(navigation_header, 'navigation_gesture_started_on_drag')[1]
+guard_state = definition(touch_header, "touch_action_guard")[1]
+consume = definition(touch_header, "touch_consume_actions")[1]
+consumed = definition(touch_header, "touch_actions_consumed")[1]
 press_tracks = definition(touch_header, 'touch_press_tracks')[1]
 record_press = definition(touch_header, 'touch_record_press')[1]
 pointer_moved = definition(touch_header, 'touch_pointer_moved')[1]
 source = r'''
 #include <cassert>
+#include <cstdint>
+namespace esphome {
+  uint32_t now = 0;
+  uint32_t millis() { return now; }
+}
+struct TouchActionGuard { uint32_t start_ms{0}; uint32_t duration_ms{0}; };
 #include <initializer_list>
 #include <vector>
 using lv_dir_t = int;
@@ -44,8 +53,16 @@ lv_obj_t *lv_obj_get_parent(lv_obj_t *o) { return o->parent; }
 lv_obj_t *lv_indev_search_obj(lv_obj_t *screen, const lv_point_t *) { return hit?hit:screen; }
 void lv_indev_get_point(lv_indev_t *device, lv_point_t *point) { *point=device->point; }
 '''
-source += ownership + '\n' + guard + '\n' + press_tracks + '\n' + record_press + '\n' + pointer_moved + r'''
+source += guard_state + '\n' + consume + '\n' + consumed + '\n' + ownership + '\n' + guard + '\n' + press_tracks + '\n' + record_press + '\n' + pointer_moved + r'''
 int main() {
+  esphome::now = UINT32_MAX - 100;
+  assert(!touch_actions_consumed());
+  touch_consume_actions(300);
+  assert(touch_actions_consumed());
+  esphome::now = 100;
+  assert(touch_actions_consumed());
+  esphome::now = 200;
+  assert(!touch_actions_consumed());
   lv_obj_t screen, card, child, vertical, horizontal;
   child.parent=&card; card.parent=&screen;
   vertical.class_p=&lv_slider_class; vertical.width=100; vertical.height=200;
