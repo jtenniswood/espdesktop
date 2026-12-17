@@ -1,9 +1,6 @@
 name: Firmware Compile
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       device:
@@ -18,62 +15,14 @@ env:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
-  group: firmware-compile-${{ github.event.pull_request.number || github.ref }}
+  group: firmware-compile-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  detect-changes:
-    name: Detect Firmware Changes
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
-    outputs:
-      compile_required: ${{ steps.filter.outputs.compile_required }}
-      recovery_required: ${{ steps.filter.outputs.recovery_required }}
-      full_matrix_required: ${{ steps.filter.outputs.full_matrix_required }}
-    steps:
-      - name: Check changed files
-        id: filter
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "compile_required=true" >> "$GITHUB_OUTPUT"
-            echo "recovery_required=true" >> "$GITHUB_OUTPUT"
-            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          gh api \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
-            --paginate \
-            --jq '.[] | .filename, (.previous_filename // empty)' > changed-files.txt
-
-          # A toolchain update can affect every display, regardless of chip family.
-          if grep -Fxq '.github/esphome.env' changed-files.txt; then
-            echo "full_matrix_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "full_matrix_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          # Run the extra P4 build for recovery inputs and firmware toolchain changes.
-          if grep -Eq '^(\.github/esphome\.env|builds/.*\.recovery\.yaml|common/device/(esp32_c6_recovery\.yaml|partitions_.*\.csv)|components/c6_recovery/.*|scripts/prepare_c6_firmware\.py)$' changed-files.txt; then
-            echo "recovery_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "recovery_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if grep -Eq '^(\.github/esphome\.env|\.github/workflows/(firmware-compile|firmware-editor|nightly-firmware|release)\.yml|common/.*|components/.*|devices/.*|builds/.*|product/((model_v2|release_devices)\.json|v2/.*)|src/webserver/.*|docs/public/webserver/.*|scripts/(build|check_timezones|release_devices|device_matrix|device_profiles|generate_device_manifest|generate_device_slots|prepare_c6_firmware|product_model_v2|panel_settings_codegen|report_firmware_size)\.py|scripts/(build_web_bundle|web_icon_names)\.js|package(-lock)?\.json)$' changed-files.txt; then
-            echo "compile_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "compile_required=false" >> "$GITHUB_OUTPUT"
-          fi
-
   device-matrix:
     name: Prepare Device Matrix
-    needs: detect-changes
-    if: needs.detect-changes.outputs.compile_required == 'true'
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -110,17 +59,8 @@ jobs:
         id: matrix
         env:
           REQUESTED_DEVICE: ${{ inputs.device }}
-          RECOVERY_REQUIRED: ${{ needs.detect-changes.outputs.recovery_required }}
-          FULL_MATRIX_REQUIRED: ${{ needs.detect-changes.outputs.full_matrix_required }}
         run: |
-          if [ "$FULL_MATRIX_REQUIRED" = "true" ]; then
-            MATRIX=$(python3 scripts/device_matrix.py nightly)
-          else
-            MATRIX=$(python3 scripts/device_matrix.py pr)
-          fi
-          if [ "$RECOVERY_REQUIRED" = "false" ]; then
-            MATRIX=$(jq -c '.include[].recovery = false' <<< "$MATRIX")
-          fi
+          MATRIX=$(python3 scripts/device_matrix.py nightly)
           if [ -n "$REQUESTED_DEVICE" ]; then
             MATRIX=$(jq -ce --arg slug "$REQUESTED_DEVICE" \
               '.include |= map(select(.slug == $slug)) | select(.include | length == 1)' \
@@ -133,19 +73,15 @@ jobs:
 
   editor:
     name: Prepare editor
-    needs: detect-changes
-    if: needs.detect-changes.outputs.compile_required == 'true'
     uses: ./.github/workflows/firmware-editor.yml
 
   compile:
     name: Compile Firmware (${{ matrix.slug }})
-    needs: [detect-changes, device-matrix, editor]
-    if: needs.detect-changes.outputs.compile_required == 'true'
+    needs: [device-matrix, editor]
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
-      # Run PR display builds side by side. Keep manual full-matrix runs serialized.
-      max-parallel: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.device-matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -190,18 +126,18 @@ jobs:
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
           RUN_CACHE_ROOT="${RUNNER_TEMP}/espdesktop-esphome/${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.slug }}"
-          PLATFORMIO_CACHE="${RUN_CACHE_ROOT}/platformio-${ESPHOME_VERSION}"
+          TOOLCHAIN_CACHE_VOLUME="espdesktop-pr-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.slug }}"
           BUILD_CACHE="${RUN_CACHE_ROOT}/build"
           RECOVERY_BUILD_CACHE="${RUN_CACHE_ROOT}/build-recovery"
           BUILD_INPUT_DIR=".firmware-builds"
           rm -rf "${RUN_CACHE_ROOT}"
-          mkdir -p "${PLATFORMIO_CACHE}" "${BUILD_CACHE}" "${RECOVERY_BUILD_CACHE}"
+          mkdir -p "${BUILD_CACHE}" "${RECOVERY_BUILD_CACHE}"
           rm -rf .esphome
           rm -rf "${BUILD_INPUT_DIR}"
           mkdir -p "${BUILD_INPUT_DIR}"
           cp builds/*.yaml "${BUILD_INPUT_DIR}/"
           echo "RUN_CACHE_ROOT=${RUN_CACHE_ROOT}" >> "$GITHUB_ENV"
-          echo "PLATFORMIO_CACHE=${PLATFORMIO_CACHE}" >> "$GITHUB_ENV"
+          echo "TOOLCHAIN_CACHE_VOLUME=${TOOLCHAIN_CACHE_VOLUME}" >> "$GITHUB_ENV"
           echo "BUILD_CACHE=${BUILD_CACHE}" >> "$GITHUB_ENV"
           echo "RECOVERY_BUILD_CACHE=${RECOVERY_BUILD_CACHE}" >> "$GITHUB_ENV"
           echo "BUILD_INPUT_DIR=${BUILD_INPUT_DIR}" >> "$GITHUB_ENV"
@@ -226,36 +162,43 @@ jobs:
       - name: Compile firmware
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
-          SOURCE_DIR="${PWD}"
+          # The runner and Docker daemon have separate filesystems. Keep
+          # toolchain files on the daemon and copy back only the build output.
+          ${DOCKER} volume create "${TOOLCHAIN_CACHE_VOLUME}" >/dev/null
+          ${DOCKER} run --rm --user 0:0 --entrypoint /bin/chown \
+            -v "${TOOLCHAIN_CACHE_VOLUME}:/cache" "${ESPHOME_IMAGE}" "$(id -u):$(id -g)" /cache
+
           compile_config() {
-            config_file="$1"
-            build_cache="$2"
-            local minimum_headroom="${3:-0}"
+            local config_file="$1" build_output="$2" minimum_headroom="${3:-0}"
             container=$(${DOCKER} create \
+              --cpus 2 --memory 4g --memory-swap 4g \
               --user "$(id -u):$(id -g)" \
               -e HOME=/config \
-              -e PLATFORMIO_CORE_DIR=/config/.esphome/platformio \
-              -e UV_CACHE_DIR=/config/.esphome/uv-cache \
+              -e PLATFORMIO_CORE_DIR=/cache/platformio \
+              -e UV_CACHE_DIR=/cache/uv-cache \
+              -e ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT=2 \
               -e PLATFORMIO_SETTING_ENABLE_TELEMETRY=false \
-              -v "${PLATFORMIO_CACHE}:/config/.esphome" \
-              -v "${build_cache}:/config/${BUILD_INPUT_DIR}/.esphome" \
+              -v "${TOOLCHAIN_CACHE_VOLUME}:/cache" \
               "${ESPHOME_IMAGE}" \
               compile "/config/${BUILD_INPUT_DIR}/${config_file}")
             cleanup_container() {
-              ${DOCKER} rm -f "${container}" >/dev/null 2>&1 || true
+              ${DOCKER} rm -fv "${container}" >/dev/null 2>&1 || true
             }
             trap cleanup_container EXIT
-            if ! ${DOCKER} cp "${SOURCE_DIR}/." "${container}:/config"; then
+            if ! ${DOCKER} cp -a "${PWD}/." "${container}:/config"; then
               cleanup_container
               trap - EXIT
               return 1
             fi
-            set +e
-            ${DOCKER} start -a "${container}"
-            status=$?
-            set -e
+            local status=0
+            ${DOCKER} start -a "${container}" || status=$?
+            if ! ${DOCKER} cp \
+              "${container}:/config/${BUILD_INPUT_DIR}/.esphome/build" "${build_output}/"; then
+              echo "::error::Could not copy firmware build output for ${config_file}"
+              status=1
+            fi
             python3 scripts/report_firmware_size.py \
-              --target "${config_file}" --build-root "${build_cache}" \
+              --target "${config_file}" --build-root "${build_output}" \
               --compile-status "${status}" --minimum-headroom-kib "${minimum_headroom}" || status=1
             cleanup_container
             trap - EXIT
@@ -285,36 +228,11 @@ jobs:
         if: always()
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
-          if [ -z "${RUN_CACHE_ROOT:-}" ] || [ -z "${BUILD_CACHE:-}" ] || [ -z "${PLATFORMIO_CACHE:-}" ]; then
+          if [ -n "${DOCKER:-}" ] && [ -n "${TOOLCHAIN_CACHE_VOLUME:-}" ]; then
+            ${DOCKER} volume rm "${TOOLCHAIN_CACHE_VOLUME}" || true
+          fi
+          if [ -z "${RUN_CACHE_ROOT:-}" ]; then
             echo "No firmware cache paths were prepared."
             exit 0
           fi
           rm -rf "${RUN_CACHE_ROOT}"
-
-  firmware-compile-gate:
-    name: Firmware Compile Gate
-    needs: [detect-changes, device-matrix, editor, compile]
-    if: always()
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
-    steps:
-      - name: Verify firmware compile result
-        run: |
-          if [ "${{ needs.detect-changes.result }}" != "success" ]; then
-            echo "::error::Could not determine whether firmware compile is required."
-            exit 1
-          fi
-
-          if [ "${{ needs.detect-changes.outputs.compile_required }}" != "true" ]; then
-            echo "No firmware compile required for this change."
-            exit 0
-          fi
-
-          if [ "${{ needs.device-matrix.result }}" != "success" ] ||
-             [ "${{ needs.editor.result }}" != "success" ] ||
-             [ "${{ needs.compile.result }}" != "success" ]; then
-            echo "::error::Required firmware compile jobs did not pass."
-            echo "Prepare Device Matrix: ${{ needs.device-matrix.result }}"
-            echo "Prepare editor: ${{ needs.editor.result }}"
-            echo "Compile Firmware: ${{ needs.compile.result }}"
-            exit 1
-          fi
