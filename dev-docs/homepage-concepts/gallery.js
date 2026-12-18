@@ -6,9 +6,15 @@ const phone = $('#phone')
 const reader = $('#reader')
 const overview = $('#overview')
 let current = -1
-const latest = new Set(editions.map(c => c.id))
-concepts.push(...editions)
-let filter = latest.has(location.hash.slice(1).split('/')[0]) ? 'new' : 'all'
+const collections = new Map([['new', editions], ['cartoons', cartoons]])
+concepts.push(...editions, ...cartoons)
+function collectionFor(id) {
+  for (const [key, list] of collections) {
+    if (list.some(c=>c.id === id)) return key
+  }
+  return 'all'
+}
+let filter = collectionFor(location.hash.slice(1).split('/')[0])
 let savedY = 0
 const picks = new Set()
 const storageKey = 'espdesktop-homepage-favourites'
@@ -43,7 +49,7 @@ const cards = concepts.map((c,i)=>{
   return card
 })
 function visible(c) {
-  if (filter === 'new') return latest.has(c.id)
+  if (collections.has(filter)) return collections.get(filter).includes(c)
   if (filter === 'saved') return picks.has(c.id)
   return true
 }
@@ -52,9 +58,14 @@ function updatePicks() {
   pressed($('#saved'), filter === 'saved')
   pressed($('#everything'), filter === 'all')
   pressed($('#latest'), filter === 'new')
+  pressed($('#cartoons'), filter === 'cartoons')
   $('#empty').hidden = filter !== 'saved' || picks.size > 0
-  grid.classList.toggle('latest', filter === 'new')
-  $('.intro h1').textContent = filter === 'new' ? 'Five new homepage concepts' : 'Fifteen homepage concepts'
+  grid.classList.toggle('latest', collections.has(filter))
+  const titles = { cartoons:'Five cartoon concepts', new:'Concepts 11–15', saved:'Favourites' }
+  $('.intro h1').textContent = titles[filter] || 'Twenty homepage concepts'
+  $('.intro p').textContent = filter === 'cartoons'
+    ? 'Open a design and tap an app on the big screen to see how it reacts.'
+    : 'Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.'
   cards.forEach((card,i)=>{
     const chosen = picks.has(concepts[i].id)
     card.hidden = !visible(concepts[i])
@@ -69,6 +80,7 @@ function togglePick(i) {
   updatePicks()
   try { localStorage.setItem(storageKey,JSON.stringify([...picks])) } catch {}
 }
+$('#cartoons').onclick = () => { location.hash = conceptHash('cartoons') }
 $('#latest').onclick = () => { location.hash = conceptHash('new') }
 $('#saved').onclick = () => { location.hash = conceptHash('saved') }
 $('#everything').onclick = $('#empty button').onclick = () => { location.hash = conceptHash('all') }
@@ -137,8 +149,8 @@ function route() {
   const previous = current
   const [id, style] = location.hash.slice(1).split('/')
   current = concepts.findIndex(c=>c.id === id)
-  if (current < 0) filter = ['saved','new'].includes(id) ? id : 'all'
-  else if (!visible(concepts[current])) filter = latest.has(id) ? 'new' : 'all'
+  if (current < 0) filter = id === 'saved' || collections.has(id) ? id : 'all'
+  else if (!visible(concepts[current])) filter = collectionFor(id)
   setStyle(style)
   if (previous < 0) savedY = current < 0 ? 0 : scrollY
   overview.hidden = current >= 0

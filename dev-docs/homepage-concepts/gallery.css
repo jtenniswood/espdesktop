@@ -35,10 +35,12 @@ h1, h2, h3, p, figure { margin: 0 }
 @media (min-width:1100px) {
   #grid.latest { grid-template-columns:repeat(6,minmax(0,1fr)); gap:2.25vw 1.8vw }
   #grid.latest > section { grid-column:span 2 }
-  #grid.latest > section:nth-last-child(n+4) { grid-column:span 3 }
+  #grid.latest > section:nth-child(-n+2 of :not([hidden])) { grid-column:span 3 }
 }
-@media (max-width:420px) {
-  .filter button { padding-inline:12px }
+@media (max-width:480px) {
+  .filter { max-width:100% }
+  .filter button { padding-inline:clamp(6px,2.4vw,11px); font-size:clamp(12px,3.55vw,14px) }
+  .filter span { margin-left:1px }
 }
 #empty { padding: 100px 0; text-align: center }
 #empty button { text-decoration: underline }

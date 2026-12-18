@@ -3,7 +3,7 @@
   --ink:#3c3c43; --paper:#f6f6f7; --accent:#3451b2; --on:white;
   --tint:#e2e6f8; --indigo:#a8b1ff;
 }
-.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster,.night) {
+.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster,.night,.paws) {
   --ink:#dfdfd6; --paper:#1b1b1f; --accent:var(--indigo); --on:#161618;
 }
 .branded article :is(h1,h2,h3) {
@@ -67,4 +67,30 @@
   .branded .club h1 { font-size:17cqw }
   .branded .orbit .hero { background:radial-gradient(ellipse 100% 78% at 50% 114%,#e2e6ff 17%,#a8b1ff 23%,#5672cd 31%,#2e3d79 42%,#202127 64%,#161618 80%) }
   .branded .poster h1 { font-size:19.4cqw }
+}
+
+/* Original website type and colours for the five illustrated layouts. */
+.branded .sheet :is(.dash,.cloud,.pow,.bonus) :is(.cta,.nav-cta) {
+  border-color:var(--ink); box-shadow:0 .22em var(--ink);
+}
+.branded .sheet :is(.dash,.cloud,.pow,.bonus) :is(h1,h2) {
+  color:var(--ink); -webkit-text-stroke:0; text-shadow:none; font-weight:400; letter-spacing:normal;
+}
+.branded .sheet :is(.dash,.cloud,.pow,.bonus) :is(.story,.launcher) { background:var(--tint); color:var(--ink) }
+.branded .sheet :is(.cloud,.pow,.bonus) .launcher { background:var(--paper) }
+.branded .dash .hero { background:radial-gradient(ellipse at 76% 50%,white,var(--tint) 62%) }
+.branded .sheet .cloud .hero { background:linear-gradient(#a8b1ff,#e2e6f8 68%,white 72%) }
+.branded .cloud .questions { background:white }
+.branded .pow .hero { background:var(--tint); color:var(--ink) }
+.branded .pow .hero::before { background:repeating-conic-gradient(at 26% 54%,var(--indigo) 0deg 5deg,transparent 5deg 13deg) }
+.branded .paws .hero { background:radial-gradient(ellipse at 75% 70%,#485380,var(--paper) 70%) }
+.branded .paws .story { background:#202127 }
+.branded .bonus h1 svg { display:none }
+.branded .bonus h1 span { position:static; clip-path:none; width:auto; height:auto; overflow:visible }
+.branded .bonus h1 { font-size:10.4cqw; line-height:.9 }
+.branded .bonus h1 em { display:block }
+.branded .bonus :is(.hero,.bonus-sky) { background:var(--tint) }
+@container (max-width:760px) {
+  .branded .sheet .bonus h1 { justify-content:center }
+  .branded .bonus h1 em { display:inline }
 }
