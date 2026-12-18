@@ -94,20 +94,30 @@ phone.onclick = ()=>{
 // Keep the style in the URL so a shared link opens the same design.
 const styleControls = document.querySelectorAll('.brand-toggle')
 const journalColours = $('#journal-colours')
+const dashColours = $('#dash-colours')
+const swatches = [...dashColours.querySelectorAll('button')]
 const viewerStyle = $('.toolbar .brand-toggle')
 function conceptHash(id) {
   if (document.body.classList.contains('branded')) return '#'+id+'/brand'
-  return '#'+id+(id === 'journal' && stage.dataset.palette ? '/'+stage.dataset.palette : '')
+  const palette = id === concepts[current]?.id && stage.dataset.palette
+  return '#'+id+(palette ? '/'+palette : '')
 }
 function setStyle(style) {
   const branded = style === 'brand'
-  const journal = concepts[current]?.id === 'journal'
+  const id = concepts[current]?.id
+  const journal = id === 'journal'
+  dashColours.hidden = id !== 'dash'
   journalColours.hidden = !journal
   viewerStyle.hidden = journal
   journalColours.value = style || ''
   if (journalColours.selectedIndex < 0) journalColours.value = ''
+  delete stage.dataset.palette
   if (journal && !branded && journalColours.value) stage.dataset.palette = journalColours.value
-  else delete stage.dataset.palette
+  if (id === 'dash') {
+    const selected = swatches.find(b => b.dataset.palette === style) || swatches[0]
+    if (!branded) stage.dataset.palette = selected.dataset.palette
+    for (const swatch of swatches) pressed(swatch, !branded && swatch === selected)
+  }
   document.body.classList.toggle('branded', branded)
   styleControls.forEach(button => pressed(button, branded))
   cards.forEach((card, i) => {
@@ -116,15 +126,14 @@ function setStyle(style) {
     card.querySelector('.caption a').hash = hash
   })
 }
-journalColours.onchange = () => {
-  setStyle(journalColours.value)
-  history.replaceState(null, '', conceptHash('journal'))
+function chooseStyle(style) {
+  setStyle(style)
+  history.replaceState(null, '', conceptHash(concepts[current]?.id || filter))
 }
+journalColours.onchange = () => chooseStyle(journalColours.value)
+for (const swatch of swatches) swatch.onclick = () => chooseStyle(swatch.dataset.palette)
 for (const control of styleControls) {
-  control.onclick = () => {
-    setStyle(document.body.classList.contains('branded') ? '' : 'brand')
-    history.replaceState(null, '', conceptHash(concepts[current]?.id || filter))
-  }
+  control.onclick = () => chooseStyle(document.body.classList.contains('branded') ? '' : 'brand')
 }
 
 function step(by) {

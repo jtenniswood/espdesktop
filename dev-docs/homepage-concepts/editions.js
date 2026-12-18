@@ -232,6 +232,18 @@ const pal = `<svg viewBox="0 0 500 490" fill="none" aria-hidden="true" stroke="c
   <path d="M90 104 56 80m26 43-53-9m54 29-23 9M36 342l-13 4m58-23-26 10m359-104 21-10m-11 36 33-4" stroke-width="6"/>
   <path d="m74 38 8 18 17 6-17 6-8 17-6-17-17-6 17-6Zm363 200 6 18 20 7-20 6-6 20-8-20-18-6 18-7Z" fill="#fff8e9" stroke-width="4"/>
 </svg>`
+function waveToPal(character) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  character.querySelector('.wave').animate(
+    [{rotate:'0deg'},{rotate:'-24deg'},{rotate:'6deg'},{rotate:'-12deg'},{rotate:'0deg'}],
+    {duration:600,easing:'ease-in-out',id:'toon'})
+}
+function connectPal(character) {
+  character.onclick = () => {
+    character.classList.toggle('winking')
+    waveToPal(character)
+  }
+}
 const highFive = {
   id:'pal', name:'Tap Pal', summary:'A cheerful little touchscreen with a high five to give.',
   hero: () => `${nav('Get started','Meet your pal')}
@@ -242,16 +254,7 @@ const highFive = {
       ${getStarted('Set up your screen')}
     </div>
     <div class="chequers"></div>`,
-  connect: page => {
-    const character = page.querySelector('.mascot')
-    character.onclick = () => {
-      character.classList.toggle('winking')
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      character.querySelector('.wave').animate(
-        [{rotate:'0deg'},{rotate:'-24deg'},{rotate:'6deg'},{rotate:'-12deg'},{rotate:'0deg'}],
-        {duration:600,easing:'ease-in-out'})
-    }
-  },
+  connect: page => connectPal(page.querySelector('.mascot')),
   story: () => duo('A helping hand.', 'Give the shortcuts you forget a place you can see. Bring up search in Slack or start a new message with one tap.', 'See how shortcuts work','/mac-controls/shortcuts','slack'),
   close:'Make room for a new friend.'
 }

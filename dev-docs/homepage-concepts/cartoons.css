@@ -40,25 +40,54 @@
 .sheet :is(.dash,.cloud,.pow,.bonus) .brand { font-weight:800 }
 .sheet :is(.dash,.cloud,.pow,.bonus) h2 { font-weight:800; letter-spacing:-.064em }
 
-/* 16 · Tap Dash */
-.sheet .dash { --paper:#ffb9ce; --ink:#31142e; --accent:#ffdc5e; --on:#2c1329; --pad:5.5cqw }
-.dash .hero { background:radial-gradient(ellipse at 66% 50%,#ffe2d4,transparent 57%); padding:0 }
+/* 16 · Tap Dash. The viewer's colour chips share the page palette. */
+.sheet .dash, #dash-colours [data-palette="sky"] {
+  --paper:#86caff; --ink:#121e50; --glow:#d6f5ff; --accent:#ffda42;
+  --shell:#ffce3a; --edge:#fa822e; --shoe:#ff6039;
+}
+[data-palette="sunshine"] .dash, #dash-colours [data-palette="sunshine"] {
+  --paper:#ffda4e; --ink:#301931; --glow:#fff49e; --accent:#ff927d;
+  --shell:#ff8067; --edge:#ec3e43; --shoe:#6f55ed;
+}
+[data-palette="mint"] .dash, #dash-colours [data-palette="mint"] {
+  --paper:#7be1bf; --ink:#0c353e; --glow:#ceffdf; --accent:#ffed88;
+  --shell:#bd9aff; --edge:#8054e3; --shoe:#ff673b;
+}
+[data-palette="pink"] .dash, #dash-colours [data-palette="pink"] {
+  --paper:#ffb9ce; --ink:#31142e; --glow:#ffe2d4; --accent:#ffdc5e;
+  --shell:#ffcf40; --edge:#ec6a24; --shoe:#ff613d;
+}
+[data-palette="coral"] .dash, #dash-colours [data-palette="coral"] {
+  --paper:#ff735b; --ink:#301532; --glow:#ffb480; --accent:#bcefff;
+  --shell:#83dbff; --edge:#327aea; --shoe:#ffce41;
+}
+[data-palette="cobalt"] .dash, #dash-colours [data-palette="cobalt"] {
+  --paper:#263ac6; --ink:#fffbea; --glow:#627dff; --accent:#eeff7b;
+  --shell:#e1f959; --edge:#9eb82a; --shoe:#ff80a2; --outline:#10143c; --lettering:#eeff7b;
+}
+.sheet .dash { --pad:5.5cqw; --on:var(--outline,var(--ink)) }
+.dash .hero { background:radial-gradient(ellipse at 68% 50%,var(--glow),transparent 58%) }
 .dash h1 {
-  position:absolute; left:4.8cqw; top:14.8cqw; rotate:-5deg;
-  font:950 10.8cqw/.92 "Arial Black","Helvetica Neue",Arial,sans-serif;
-  letter-spacing:-.079em; -webkit-text-stroke:.12cqw;
+  position:absolute; left:4.8cqw; top:13.4cqw; rotate:-5deg;
+  font:950 11.1cqw/.92 "Arial Black","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.062em; -webkit-text-stroke:.12cqw;
 }
 .dash h1 em {
-  font-style:normal; color:#fff9e9; paint-order:stroke fill;
-  -webkit-text-stroke:.61cqw var(--ink); text-shadow:.14cqw .74cqw var(--ink);
+  font-style:normal; color:var(--lettering,#fff9e9); paint-order:stroke fill;
+  -webkit-text-stroke:.61cqw var(--on); text-shadow:.14cqw .74cqw var(--on);
 }
-.dash .toon-copy { top:39.2cqw; width:34cqw }
-.dash .toon-scene { --top:46.7%; --tilt:-6deg; --stroke:#2d1431; width:58.7cqw; right:1cqw; top:6cqw }
-.dash-hand { transform-origin:547px 186px }
+.dash .toon-copy { top:37.3cqw; width:25.4cqw }
+.dash .toon-scene {
+  --stroke:var(--outline,var(--ink)); --size:56%; --top:48%; --tilt:-6deg;
+  width:70cqw; height:50cqw; top:7.3cqw; pointer-events:none;
+}
+.dash .toon-device { left:64%; pointer-events:auto }
+.dash .mascot { width:30.5%; left:1.9%; top:54.5%; color:var(--stroke); pointer-events:auto }
+.dash .toon-response { right:68%; top:37%; rotate:-8deg }
 .dash .chequers { height:2.25cqw; background-size:2.25cqw 2.25cqw }
-.dash .story { background:#fff6d8 }
+.dash .story { color:var(--on); background:color-mix(in srgb,var(--paper) 20%,#fffbed) }
 .dash .story img { rotate:3deg; border:.25cqw solid; box-shadow:.55cqw .6cqw }
-.dash .launcher { background:#ffdc64 }
+.dash .launcher { color:var(--on); background:var(--accent) }
 
 /* 17 · Cloud Nine */
 .sheet .cloud { --paper:#fffdf9; --ink:#1d376e; --accent:#ffdf53; --on:#172d60 }
@@ -177,8 +206,11 @@
   .toon-device .panel { border-width:.55cqw }
   .toon-response { font-size:3.5cqw; border-width:.43cqw }
   .dash .chequers { height:5cqw; background-size:5cqw 5cqw }
-  .sheet .dash .toon-scene { width:96cqw }
-  .dash h1 em { -webkit-text-stroke-width:1.2cqw; text-shadow:.14cqw 1cqw var(--ink) }
+  .dash .toon-scene { --size:61%; height:78cqw }
+  .dash .toon-device { left:63.5% }
+  .dash .toon-response { right:70% }
+  .dash .mascot { left:1.8%; top:60%; width:27.5% }
+  .dash h1 em { -webkit-text-stroke-width:1.2cqw; text-shadow:.14cqw 1cqw var(--on) }
   .sheet .cloud h1 { display:block; font-size:15cqw; -webkit-text-stroke-width:1.3cqw; text-shadow:0 1.4cqw #1d376e }
   .cloud h1 em { font-size:1em }
   .cloud .clouds { top:27cqw; height:101cqw; width:109%; left:-4.5% }

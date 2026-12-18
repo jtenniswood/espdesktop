@@ -2,7 +2,8 @@
 
 Open [index.html](index.html) in a current browser from a local checkout. All assets come from this repository. The gallery is separate from the published documentation site.
 
-- [Open the five cartoon concepts](index.html#cartoons) and tap any app on the hero panel. **Tap Dash** waves, **Cloud Nine** flaps its wings, **Kapow** pops, **Paws Off** wakes the cat and **Bonus Level** collects points. Nothing opens on your computer. The full app launcher demo stays below each product story.
+- [Open the five cartoon concepts](index.html#cartoons) and tap any app on the hero panel. **Tap Dash** makes Tap Pal wave, **Cloud Nine** flaps its wings, **Kapow** pops, **Paws Off** wakes the cat and **Bonus Level** collects points. Nothing opens on your computer. The full app launcher demo stays below each product story.
+- In [**16 · Tap Dash**](index.html#dash) use the toolbar dots to compare Sky blue, Sunshine, Mint, Bubblegum, Coral and Cobalt. Tap Pal stands beside the display. Give the character a high five or tap an app to make it wave. Copy the address to share the selected colour, for example [Mint](index.html#dash/mint).
 - [Open concepts 11–15](index.html#new) to compare **Afterglow** (switch skies), **Tap Pal** (high-five the character), **Express Line** (choose a route), **Desk Diary** (flip the photos) and **Hi-Fi** (drag horizontally across the dial or use the arrow keys). The dial adjusts the illustration only.
 - Select a design and scroll through it. Use the left and right arrows to switch designs, or Esc to return to the gallery.
 - Switch on **EspDesktop style** in the gallery or the viewer to try each composition with Instrument Serif and the site’s light or dark palette. Copy the address to share that variation, for example [Pocket Money in EspDesktop style](index.html#poster/brand).

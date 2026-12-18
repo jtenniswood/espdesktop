@@ -1,4 +1,4 @@
-// All five illustrations use the same 600 × 540 stage around an unobstructed launcher.
+// Shared drawing helpers for the illustrated launcher scenes.
 function ink(drawing, layer='') {
   return `<svg class="toon-art ${layer}" aria-hidden="true" viewBox="0 0 600 540" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg>`
 }
@@ -22,6 +22,8 @@ function react(page) {
   const response = scene.querySelector('.toon-response')
   const score = scene.querySelector('.score')
   const hit = scene.querySelector('.sound')
+  const character = scene.querySelector('.mascot')
+  if (character) connectPal(character)
   let taps = 0
   scene.onclick = event => {
     const key = event.target.closest('[data-cheer]')
@@ -42,7 +44,7 @@ function react(page) {
       }
     }
     key.querySelector('img').animate({scale:[1,.78,1.1,1]}, {duration:300,id:'toon'})
-    play('.dash-hand',{rotate:['0deg','-25deg','12deg','-16deg','0deg']},650)
+    if (character) waveToPal(character)
     play('.wing',{rotate:['0deg','-22deg','12deg','-15deg','0deg']})
     play('.sound, .burst',{scale:[1,.85,1.09,1]},350)
     play('.cat-sleep',{opacity:[1,0,0,0,1]},1150)
@@ -52,45 +54,20 @@ function react(page) {
   }
 }
 
-// 16. A walking display. The eyes sit on the rim so every app stays visible.
-const runner = ink(`
-  <ellipse cx="301" cy="516" rx="185" ry="10" fill="currentColor" stroke="none"/>
-  <g stroke-width="22"><path d="M216 410Q208 482 145 478M342 409Q344 483 431 464M142 225Q17 230 56 334M436 275Q540 328 550 177"/></g>
-  <g fill="#fff8e7">
-    <path d="M31 323C7 332 7 377 36 386C49 393 75 389 76 374C97 377 106 349 84 331Q63 305 31 323Z"/>
-    <path d="M45 347Q72 342 76 374M31 370L34 383M50 368L55 387" stroke-width="4"/>
-    <path d="M31 333Q13 317 28 309Q55 310 69 296C86 293 96 317 76 321Q57 336 31 333Z"/>
-    <g class="dash-hand">
-      <path d="M532 185Q497 175 494 139C493 119 509 120 517 137L507 95C505 81 522 77 527 92L537 125L537 81C538 64 557 66 557 80L557 123L570 91C576 77 592 85 587 100L577 138C592 115 606 132 594 149Q580 183 557 186Z"/>
-      <path d="M517 137Q546 128 558 144M542 136Q527 142 532 157" stroke-width="4"/>
-      <path d="M523 178Q537 184 566 176Q579 176 573 192Q546 205 518 192Q511 183 523 178Z"/>
-    </g>
-  </g>
-  <g fill="#ff6639">
-    <g transform="rotate(11 131 478)">
-      <path d="M56 487Q59 460 113 459L119 445Q149 441 169 462L182 493L61 500Z"/>
-      <path d="M56 487Q62 464 98 460Q119 475 114 495ZM54 487L182 488L185 502Q121 514 54 503Z" fill="#fff8e7"/>
-      <path d="m114 456 10 9m5-16 10 10"/>
-    </g>
-    <g transform="rotate(-28 465 465)">
-      <path d="M398 476L411 440Q421 429 439 445L470 440Q525 425 533 469L507 485L411 487Z"/>
-      <path d="M489 438Q528 432 533 469L491 472Q473 455 489 438ZM396 470Q465 479 533 461L538 477Q461 500 396 486Z" fill="#fff8e7"/>
-      <path d="m448 442-5 13m20-14-5 11"/>
-    </g>
-  </g>
-  <g transform="translate(0 -9) rotate(-6 290 64)">
-    <g fill="#fff9ed"><ellipse cx="256" cy="52" rx="38" ry="42"/><ellipse cx="325" cy="49" rx="37" ry="44"/></g>
-    <g fill="currentColor"><ellipse cx="243" cy="54" rx="12" ry="23"/><ellipse cx="315" cy="52" rx="12" ry="23"/></g>
-    <path stroke="white" stroke-width="7" d="M241 39h1m70-2h1"/>
-  </g>
-  <path d="M115 160H57m49 23H23m75 20H69m434-108-14-18m20 4-6-23m-4 347 30 8m-24-32 47-2" stroke-width="6"/>
-  ${twinkle(79,94,1.35)}${twinkle(542,341,1,'#ffef65')}${twinkle(170,47,.8)}
-`)
+// 16. Tap Pal is a separate character, with a shadow and a high five of its own.
+const dashArt = `<svg class="toon-art" aria-hidden="true" viewBox="0 0 700 500" fill="none"
+  stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="445" cy="481" rx="140" ry="8" fill="currentColor" stroke="none" opacity=".22"/>
+  <path d="M260 133h-59m60 23H136m129 23h-66"/>
+  <path d="M647 49l14-18m-1 35 22-11M202 216l-22 6m28 10-17 18"/>
+  ${twinkle(155,66,1.33,'var(--shell)')}${twinkle(209,24,.65)}
+  ${twinkle(674,179,.83)}${twinkle(642,471,1.1,'var(--shell)')}
+</svg>`
 const dash = {
-  id:'dash', name:'Tap Dash', summary:'Tap a tile and the panel waves back.',
+  id:'dash', name:'Tap Dash', summary:'Pick a colour, tap an app and watch Tap Pal wave.',
   hero:()=>`${nav('Set up','Shortcuts')}
     <h1>Tap it.<br><em>Run it.</em></h1>
-    ${toonScene(runner)}
+    ${toonScene(dashArt, `<button class="mascot" aria-label="High five Tap Pal">${pal}</button>`)}
     <div class="toon-copy">
       <p>Your apps, folders and shortcuts on a speedy little touchscreen for Mac and Windows.</p>
       ${getStarted('Get started')}
