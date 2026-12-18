@@ -254,15 +254,20 @@ def check_build(dist):
     profiles = json.loads((dist / 'device-profiles.json').read_text())['devices']
     release_devices = json.loads((ROOT / 'product/release_devices.json').read_text())
     artifact_only = set(release_devices.get('artifactOnlyDevices', []))
+    manual_install_guides = {
+        'guition-esp32-p4-jc1060p470-v3': 'screens/jc1060p470-v3',
+        'guition-esp32-p4-jc8012p4a1-v3': 'screens/jc8012p4a1-v3',
+    }
     for profile in json.loads((ROOT / 'docs/public/device-profiles.json').read_text())['devices']:
-        if profile['slug'] in artifact_only and BASE.rstrip('/') + profile['docsPath'] in urls:
-            errors.append(f"Artifact-only device has a published guide: {profile['slug']}")
+        path = profile['docsPath'].lstrip('/')
+        if (profile['slug'] in artifact_only and BASE + path in urls
+                and manual_install_guides.get(profile['slug']) != path):
+            errors.append(f"Artifact-only device has an unexpected published guide: {profile['slug']}")
     if artifact_only.intersection(profile['slug'] for profile in profiles):
         errors.append('Artifact-only devices appear in the published device profiles')
-    has_v3_profile = any(profile['slug'] == 'guition-esp32-p4-jc1060p470-v3' for profile in profiles)
-    has_v3_guide = BASE + 'screens/jc1060p470-v3' in urls
-    if has_v3_profile != has_v3_guide:
-        errors.append('The site must list the 7-inch V3 profile only when its guide is published')
+    for slug, path in manual_install_guides.items():
+        if BASE + path not in urls:
+            errors.append(f'Missing manual installation guide: {slug}')
     if len(urls) != len(set(urls)):
         errors.append('Duplicate URL in sitemap')
     for url in urls:
@@ -431,7 +436,6 @@ def check_build(dist):
         'getting-started/c6-recovery': 'https://jtenniswood.github.io/espcontrol/getting-started/troubleshooting#a-p4-panel-has-unreliable-wifi',
         'immich/installation': 'https://jtenniswood.github.io/espcontrol/immich/#installation',
         'screens/p4-86': 'https://jtenniswood.github.io/espcontrol/screens/p4-86',
-        'screens/jc8012p4a1-v3': 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v3',
         'screens/jc8012p4a1-v2': 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v2',
         'screens/jc8012p4a1-v1': 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v1',
         'screens/jc8012p4a1': 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1',
@@ -441,7 +445,7 @@ def check_build(dist):
         'screens/jc1060p470': 'https://jtenniswood.github.io/espcontrol/screens/jc1060p470',
         'features/setup': BASE + 'features/home',
         'reference/request-device-support': BASE + 'screens/4848s040',
-        'screens/index': BASE + 'screens/4848s040',
+        'screens/index': BASE + 'getting-started/choose-a-display',
         'card-types/companion': BASE + '#what-you-can-control',
         'card-types/weather-forecast': 'https://jtenniswood.github.io/espcontrol/',
         'card-types/index': 'https://jtenniswood.github.io/espcontrol/',
@@ -460,12 +464,13 @@ def check_build(dist):
     screen_guides = {
         '4848s040': (BASE + 'screens/4848s040', BASE + 'screens/4848s040#install'),
         'jc1060p470': ('https://jtenniswood.github.io/espcontrol/screens/jc1060p470', 'https://jtenniswood.github.io/espcontrol/screens/jc1060p470'),
+        'jc1060p470-v3': (BASE + 'screens/jc1060p470-v3', BASE + 'screens/jc1060p470-v3#install'),
         'jc1060p470-v2': ('https://jtenniswood.github.io/espcontrol/screens/jc1060p470-v2', 'https://jtenniswood.github.io/espcontrol/screens/jc1060p470-v2'),
         'jc4880p443': ('https://jtenniswood.github.io/espcontrol/screens/jc4880p443', 'https://jtenniswood.github.io/espcontrol/screens/jc4880p443'),
         'jc4880p443-v3': ('https://jtenniswood.github.io/espcontrol/screens/jc4880p443-v3', 'https://jtenniswood.github.io/espcontrol/screens/jc4880p443-v3'),
         'jc8012p4a1': ('https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1', 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1'),
         'jc8012p4a1-v2': ('https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v2', 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v2'),
-        'jc8012p4a1-v3': ('https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v3', 'https://jtenniswood.github.io/espcontrol/screens/jc8012p4a1-v3'),
+        'jc8012p4a1-v3': (BASE + 'screens/jc8012p4a1-v3', BASE + 'screens/jc8012p4a1-v3#install'),
         'p4-86': ('https://jtenniswood.github.io/espcontrol/screens/p4-86', 'https://jtenniswood.github.io/espcontrol/screens/p4-86'),
     }
     for model, (grid, install) in screen_guides.items():
