@@ -28,6 +28,7 @@ function icon(name) {
 const apps = ['Finder','Safari','Calendar','Mail','Slack','Notes','Claude','ChatGPT','Athena']
 const appIcon = name => `<img alt="${name}" src="../../docs/public/editor/icons/${name.toLowerCase()}.png">`
 const photos = {
+  pairing: ['device-pairing','The four-letter pairing code on a Guition touchscreen beside a keyboard'],
   desk: ['espdesktop-desk','EspDesktop showing nine app icons beside a keyboard'],
   slack: ['espdesktop-slack-subpage','The display showing Slack shortcuts'],
   obs: ['obs/home','Record, stream and mix controls on the touchscreen'],

@@ -1,0 +1,121 @@
+/* 21 · Desk Control */
+.sheet .desk {
+  --paper:#faf9f6; --ink:#161719; --accent:#174bc7; --on:#fff; --pad:5cqw;
+  --night:#101112; --sky:#9bcaff; --trim:0px;
+}
+.sheet .desk .hero {
+  color:white; background:var(--night);
+  display:grid; grid-template-rows:6.7cqw 1fr calc(10.1cqw - var(--trim) * .14);
+}
+/* Keep the photo selector on the first screen of wide laptops. */
+@container (min-width:761px) {
+  #stage .desk .hero {
+    --trim:clamp(0px, 62cqw + 50px - 100svh, 14cqw);
+    height:calc(62cqw - var(--trim));
+  }
+}
+.desk .top { height:auto; gap:2.7cqw }
+.desk .hero :focus-visible { outline-color:white }
+.desk .brand { letter-spacing:-.05em; font-size:1.82cqw }
+.desk .brand i { background:white }
+.desk .brand b { background:var(--night) }
+.desk .brand b:last-child { background:#468afc }
+.desk .nav-cta {
+  background:#16171999; border:1px solid #ffffff82; color:white; height:3.25cqw;
+}
+.desk :is(.nav-cta,.cta) { font-weight:600; letter-spacing:-.015em }
+.desk-shot {
+  position:absolute; width:calc(68% - var(--trim) * .61);
+  right:calc(-3% + var(--trim) * .21); top:0; bottom:0; z-index:-1;
+  mask-image:linear-gradient(to right,transparent,black 24%);
+}
+.desk-shot .photo { object-position:50% 15% }
+@container (min-width:761px) {
+  .desk-shot[data-view="desk"] .photo {
+    --offset:calc(2.75cqw - var(--trim) * .09);
+    margin-top:var(--offset); height:calc(100% - var(--offset));
+    mask-image:linear-gradient(transparent,black 10%);
+  }
+}
+.desk .hero::before {
+  content:""; pointer-events:none; position:absolute; inset:0; z-index:0;
+  background:linear-gradient(180deg,#101112bb 0%,transparent 18% 61%,var(--night) 88%),
+    linear-gradient(90deg,var(--night) 33%,#101112ad 42%,transparent 56%);
+}
+.desk-pitch { position:relative; align-self:center; margin:0 0 1cqw var(--pad) }
+.desk h1 {
+  font:650 calc(6.62cqw - var(--trim) * .044)/.975 "Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.049em; text-wrap:balance;
+}
+.desk h1 em { white-space:nowrap; font-style:normal; color:var(--sky) }
+.desk h1 em span { letter-spacing:-.014em }
+.desk-pitch p {
+  min-height:3lh; font-size:1.51cqw; line-height:1.43; width:35cqw; margin:calc(2.35cqw - var(--trim) * .08) 0;
+  color:#dfdfdf; text-wrap:pretty;
+}
+.desk .actions { font-size:1.26cqw; gap:2.4cqw }
+.desk .actions .cta { background:var(--sky); color:#071a32; height:4.12cqw; padding:0 1.8cqw }
+.desk-views {
+  display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:2cqw; margin:0 var(--pad); position:relative;
+}
+.desk-views button {
+  display:flex; text-align:left; align-items:center; gap:1.1cqw; padding-bottom:.8cqw;
+  border-top:.16cqw solid #ffffff40;
+}
+.desk-views button>span:first-child { width:5.1cqw; aspect-ratio:1.12; border-radius:.46cqw; overflow:hidden }
+.desk-views strong, .desk-views button span span { display:block }
+.desk-views strong { font-size:1.39cqw; font-weight:600 }
+.desk-views button span span { font-size:1.09cqw; color:#b6b8be; margin-top:.25cqw }
+.desk-views [aria-pressed="true"] { border-color:var(--sky) }
+.desk-views [aria-pressed="true"] strong { color:var(--sky) }
+.desk-views button[aria-pressed="false"]:hover { border-color:white; filter:none }
+.desk h2 { letter-spacing:-.05em }
+.desk .story { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:7cqw }
+.desk .story .photo { border-radius:1cqw; height:auto; aspect-ratio:1 }
+.desk .story h2 { margin-bottom:1.8cqw }
+.desk .story dl { margin:2.2cqw 0 1.3cqw; border-bottom:1px solid var(--line) }
+.desk .story dl div {
+  display:flex; justify-content:space-between; padding:1.28cqw 0;
+  font-size:1.34cqw; border-top:1px solid var(--line);
+}
+.desk .story dd { margin:0; font-weight:650; color:var(--accent) }
+.desk .desk-note { font-size:1.12cqw; color:#595b61; margin-bottom:2.2cqw }
+.desk .launcher { background:#e6eef9 }
+.desk .launcher .panel { box-shadow:0 1.6cqw 2.9cqw -1cqw #1b2b4980 }
+.desk .questions { background:white }
+.desk .steps a, .desk .questions a { color:var(--accent) }
+.desk footer { color:white; background:var(--night) }
+
+.branded .sheet .desk .hero h1 em { color:var(--indigo) }
+.branded .desk .hero { --sky:var(--indigo) }
+.branded .desk h1 { font-size:calc(7cqw - var(--trim) * .06) }
+
+@container (max-width:760px) {
+  .sheet .desk .hero { display:flex; flex-direction:column }
+  .desk .hero::before { display:none }
+  .desk .top { height:16cqw }
+  .desk .brand { font-size:4.7cqw }
+  .desk .nav-cta { height:9.5cqw }
+  .desk-pitch { margin:5cqw var(--pad) 0 }
+  .desk h1, .branded .desk h1 { font-size:10.3cqw; line-height:1.01 }
+  .desk h1 br { display:none }
+  .desk-pitch p { width:90cqw; font-size:4cqw; margin:4cqw 0 5cqw }
+  .desk .actions { font-size:3.8cqw; gap:5cqw }
+  .desk .actions .cta { height:11.5cqw; padding:0 4.6cqw }
+  .desk-shot {
+    position:relative; width:100%; height:84cqw; right:auto; margin:3cqw 0 0;
+    mask-image:linear-gradient(transparent,black 13% 77%,transparent 100%);
+  }
+  .desk-views { gap:2.5cqw; margin:0 var(--pad) 6cqw }
+  .desk-views button { flex-direction:column; gap:1.6cqw; padding:2.8cqw 0 0; border-width:.55cqw }
+  .desk-views button>span:first-child { width:100%; border-radius:1.25cqw; aspect-ratio:1.45 }
+  .desk-views strong { font-size:3.4cqw }
+  .desk-views button span span { display:none }
+  .desk .story { grid-template-columns:1fr }
+  .desk .story .photo { border-radius:2.5cqw; aspect-ratio:1.22 }
+  .desk .story h2 { margin-bottom:4.2cqw }
+  .desk .story dl { margin:7cqw 0 4cqw }
+  .desk .story dl div { padding:3.75cqw 0; font-size:3.7cqw }
+  .desk .desk-note { font-size:3.65cqw; margin-bottom:6.2cqw }
+}

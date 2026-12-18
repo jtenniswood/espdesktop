@@ -7,7 +7,7 @@ const reader = $('#reader')
 const overview = $('#overview')
 let current = -1
 const collections = new Map([['new', editions], ['cartoons', cartoons]])
-concepts.push(...editions, ...cartoons)
+concepts.push(...editions, ...cartoons, deskControl)
 function collectionFor(id) {
   for (const [key, list] of collections) {
     if (list.some(c=>c.id === id)) return key
@@ -62,7 +62,7 @@ function updatePicks() {
   $('#empty').hidden = filter !== 'saved' || picks.size > 0
   grid.classList.toggle('latest', collections.has(filter))
   const titles = { cartoons:'Five cartoon concepts', new:'Concepts 11–15', saved:'Favourites' }
-  $('.intro h1').textContent = titles[filter] || 'Twenty homepage concepts'
+  $('.intro h1').textContent = titles[filter] || 'Twenty-one homepage concepts'
   $('.intro p').textContent = filter === 'cartoons'
     ? 'Open a design and tap an app on the big screen to see how it reacts.'
     : 'Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.'

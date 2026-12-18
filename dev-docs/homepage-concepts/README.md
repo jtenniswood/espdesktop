@@ -2,6 +2,7 @@
 
 Open [index.html](index.html) in a current browser from a local checkout. All assets come from this repository. The gallery is separate from the published documentation site.
 
+- [**21 · Desk Control**](index.html#desk) leads with the screen price and desk photography. Choose Apps, Slack, OBS Studio or Audio to see the real controls. **What you need** shows the hardware cost and free software. **Try the demo** jumps to the app launcher.
 - [Open the five cartoon concepts](index.html#cartoons) and tap any app on the hero panel. **Tap Dash** makes Tap Pal wave, **Cloud Nine** flaps its wings, **Kapow** pops, **Paws Off** wakes the cat and **Bonus Level** collects points. Nothing opens on your computer. The full app launcher demo stays below each product story.
 - In [**16 · Tap Dash**](index.html#dash) use the toolbar dots to compare Sky blue, Sunshine, Mint, Bubblegum, Coral and Cobalt. Tap Pal stands beside the display. Give the character a high five or tap an app to make it wave. Copy the address to share the selected colour, for example [Mint](index.html#dash/mint).
 - [Open concepts 11–15](index.html#new) to compare **Afterglow** (switch skies), **Tap Pal** (high-five the character), **Express Line** (choose a route), **Desk Diary** (flip the photos) and **Hi-Fi** (drag horizontally across the dial or use the arrow keys). The dial adjusts the illustration only.
