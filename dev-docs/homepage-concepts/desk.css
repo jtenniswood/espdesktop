@@ -1,0 +1,148 @@
+/* 21 · Desk Control */
+.sheet .desk {
+  --paper:#faf9f6; --ink:#161719; --accent:#174bc7; --on:#fff; --pad:5cqw;
+  --night:#101112; --sky:#9bcaff; --trim:0px;
+  --body-size:clamp(1.0625rem,1.55cqw,1.45rem);
+  --detail-size:clamp(.9375rem,1.23cqw,1.16rem);
+  font-family:system-ui,sans-serif; letter-spacing:normal; font-size:var(--detail-size);
+}
+.desk :is(h2,h3) { font-family:"Helvetica Neue",Arial,sans-serif }
+.desk :is(.story,.launcher,.steps,.questions) p {
+  font-size:var(--body-size); line-height:1.55; opacity:1;
+}
+.desk .questions summary { font-size:var(--body-size) }
+.desk .steps h3 { letter-spacing:-.03em }
+.desk .steps a { font-size:var(--detail-size) }
+.desk .feedback { font-size:var(--body-size) }
+.desk .cta, .desk .nav-cta {
+  font-size:var(--detail-size); min-height:2.5rem; font-weight:600; letter-spacing:normal;
+}
+.sheet .desk .hero {
+  color:white; background:var(--night);
+  display:grid; grid-template-rows:6.7cqw 1fr calc(10.1cqw - var(--trim) * .14);
+}
+/* Keep the photo selector on the first screen of wide laptops. */
+@container (min-width:761px) {
+  #stage .desk:not(.variation) .hero {
+    --trim:clamp(0px, 62cqw + 50px - 100svh, 11.5cqw);
+    height:auto; min-height:calc(62cqw - var(--trim));
+    grid-template-rows:max(64px,6.7cqw) 1fr max(94px,10.1cqw - var(--trim) * .14);
+  }
+}
+.desk .top { height:auto; gap:2.7cqw; justify-content:flex-end }
+.desk .hero :focus-visible { outline-color:white }
+.desk footer .brand { letter-spacing:-.035em }
+.desk .brand i { background:white }
+.desk .brand b { background:var(--night) }
+.desk .brand b:last-child { background:#468afc }
+.desk .nav-cta {
+  background:#16171999; border:1px solid #ffffff82; color:white; height:3.25cqw;
+}
+.desk-shot {
+  position:absolute; width:calc(68% - var(--trim) * .61);
+  right:calc(-3% + var(--trim) * .21); top:0; bottom:0; z-index:-1;
+  mask-image:linear-gradient(to right,transparent,black 24%);
+}
+.desk-shot .photo { object-position:50% 15% }
+@container (min-width:761px) {
+  .desk:not(.variation) .desk-shot[data-view="desk"] .photo {
+    --offset:calc(2.75cqw - var(--trim) * .09);
+    margin-top:var(--offset); height:calc(100% - var(--offset));
+    mask-image:linear-gradient(transparent,black 10%);
+  }
+}
+.desk .hero::before {
+  content:""; pointer-events:none; position:absolute; inset:0; z-index:0;
+  background:linear-gradient(180deg,#101112bb 0%,transparent 18% 61%,var(--night) 88%),
+    linear-gradient(90deg,var(--night) 33%,#101112ad 42%,transparent 56%);
+}
+.desk-pitch { position:relative; align-self:center; margin:0 0 1cqw var(--pad) }
+.desk h1 {
+  font:650 calc(6.62cqw - var(--trim) * .044)/.975 "Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.049em; text-wrap:balance;
+}
+.desk h1 em { white-space:nowrap; font-style:normal; color:var(--sky) }
+.desk h1 em span { letter-spacing:-.014em }
+/* Stack the descriptions so the longest one reserves space for every example. */
+.desk-descriptions {
+  display:grid; width:38cqw; margin:calc(2.35cqw - var(--trim) * .08) 0;
+}
+.desk-descriptions p {
+  grid-area:1 / 1; color:#f2f3f5; font-size:var(--body-size); line-height:1.55;
+}
+.desk-descriptions [aria-hidden="true"] { visibility:hidden }
+.desk .actions { font-size:var(--detail-size); gap:2.4cqw }
+.desk .actions .cta { background:var(--sky); color:#071a32; height:4.12cqw; padding:0 1.8cqw }
+.desk-controls { margin:0 var(--pad); position:relative }
+.desk-views {
+  height:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2cqw;
+}
+.desk-views button {
+  position:relative; display:flex; text-align:left; align-items:center; gap:1.1cqw;
+  padding-bottom:.8cqw; border-top:max(2px,.16cqw) solid #ffffff40;
+}
+.desk-progress {
+  position:absolute; left:0; bottom:100%; width:100%; height:max(2px,.16cqw);
+  background:var(--sky); transform-origin:left; display:none;
+}
+.desk-views [aria-pressed="true"] .desk-progress { display:block }
+.desk-views button>span:first-child { width:5.1cqw; flex:none; aspect-ratio:1.12; border-radius:.46cqw; overflow:hidden }
+.desk-views strong, .desk-views button span span { display:block }
+.desk-views strong { font-size:clamp(1rem,1.39cqw,1.4rem); font-weight:600 }
+.desk-views button span span { font-size:clamp(.875rem,1.12cqw,1.1rem); line-height:1.35; color:#d1d5db; margin-top:.25cqw }
+.desk-views [aria-pressed="true"] strong { color:var(--sky) }
+.desk-views button[aria-pressed="false"]:hover { border-color:white; filter:none }
+.desk h2 { letter-spacing:-.05em }
+.desk .story { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:7cqw }
+.desk .story .photo { border-radius:1cqw; height:auto; aspect-ratio:1 }
+.desk .story h2 { margin-bottom:1.8cqw }
+.desk .story dl { margin:2.2cqw 0 1.3cqw; border-bottom:1px solid var(--line) }
+.desk .story dl div {
+  display:flex; justify-content:space-between; padding:1.28cqw 0;
+  font-size:var(--detail-size); border-top:1px solid var(--line); gap:1em;
+}
+.desk .story dd { margin:0; text-align:right; font-weight:650; color:var(--accent) }
+.desk .launcher { background:#e6eef9 }
+@container (min-width:761px) {
+  .sheet .desk .launcher { grid-template-columns:1fr 1.1fr; gap:5cqw; padding-block:5cqw }
+}
+.desk .launcher .panel { width:100%; box-shadow:0 1.6cqw 2.9cqw -1cqw #1b2b4980 }
+.desk .questions { background:white }
+.desk .steps a, .desk .questions a { color:var(--accent) }
+.desk footer { color:white; background:var(--night) }
+
+.branded .sheet .desk .hero h1 em { color:var(--indigo) }
+.branded .desk .hero { --sky:var(--indigo) }
+.branded .desk h1 { font-size:calc(7cqw - var(--trim) * .06) }
+
+@container (max-width:760px) {
+  .sheet .desk .hero { display:flex; flex-direction:column }
+  .desk .hero::before { display:none }
+  .sheet .desk {
+    --body-size:clamp(1rem,4.4cqw,1.25rem);
+    --detail-size:clamp(.9375rem,3.9cqw,1.125rem);
+  }
+  .desk .top { height:max(60px,16cqw) }
+  .desk .nav-cta { height:9.5cqw }
+  .desk-pitch { margin:2cqw var(--pad) 0 }
+  .desk h1, .branded .desk h1 { font-size:10.3cqw; line-height:1.01 }
+  .desk h1 br { display:none }
+  .desk-descriptions { width:90cqw; margin:4cqw 0 5cqw }
+  .desk .actions { gap:4cqw }
+  .desk .actions .cta { height:11.5cqw; padding:0 4.6cqw }
+  .desk-shot {
+    position:relative; width:100%; height:84cqw; right:auto; margin:3cqw 0 0;
+    mask-image:linear-gradient(transparent,black 13% 77%,transparent 100%);
+  }
+  .desk-controls { margin-bottom:6cqw }
+  .desk-views { gap:2.5cqw }
+  .desk-views button { flex-direction:column; gap:1.6cqw; padding:2.8cqw 0 0 }
+  .desk-views button>span:first-child { width:100%; border-radius:1.25cqw; aspect-ratio:1.45 }
+  .desk-views strong { font-size:clamp(.8125rem,3.4cqw,1.125rem) }
+  .desk-views button span span { display:none }
+  .desk .story { grid-template-columns:1fr }
+  .desk .story .photo { border-radius:2.5cqw; aspect-ratio:1.22 }
+  .desk .story h2 { margin-bottom:4.2cqw }
+  .desk .story dl { margin:7cqw 0 4cqw }
+  .desk .story dl div { padding:3.75cqw 0 }
+}

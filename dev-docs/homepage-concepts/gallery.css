@@ -1,0 +1,105 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #1d1d20; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background: #efefed }
+button, a { font: inherit; color: inherit; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent }
+button { border: 0; padding: 0; background: none }
+a:focus-visible, button:focus-visible { outline: 3px solid #4285ff; outline-offset: 3px }
+svg { width: 1.2em; height: 1.2em; flex: none; vertical-align: middle }
+h1, h2, h3, p, figure { margin: 0 }
+[hidden] { display: none !important }
+#overview { max-width: 1780px; margin: auto; padding: clamp(24px,4vw,76px) clamp(16px,4.7vw,84px) 80px }
+.intro, .signature, .filter, .caption, .toolbar, .toolbar button, .pick, .caption a { display:flex; align-items:center }
+.intro { align-items: end; justify-content: space-between; gap: 22px; margin-bottom: 2.5vw; flex-wrap: wrap }
+.signature { font-size: 19px; font-weight: 690; letter-spacing: -.04em; gap: 10px; margin-bottom: 24px }
+.signature i { width: 24px; height: 24px; display:grid; place-items:center; background: #212124; border-radius: 6px }
+.signature i::before { content:''; width:14px; height:14px; background:conic-gradient(white 25%,#8797ff 0 50%,white 0); mask:radial-gradient(circle,black 60%,transparent 63%) 0 0/50% 50% }
+.intro h1 { font-size:clamp(34px,4vw,68px); line-height: 1.07; font-weight: 590; letter-spacing: -.059em }
+.intro p { margin-top: 12px; color: #646463; font-size: clamp(15px,1.2vw,19px) }
+.filter { flex-wrap:wrap; background: #e3e3e0; padding: 4px; border-radius: 24px }
+.filter button { padding: 9px 18px; border-radius: 20px; font-size: 14px; font-weight: 550 }
+.filter span { font-variant-numeric: tabular-nums; margin-left: 5px }
+.filter [aria-pressed=true] { background: #fff; box-shadow: 0 1px 3px #0001 }
+#grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3vw 2.4vw }
+.snapshot { overflow:hidden; position:relative; aspect-ratio: 1.62; border-radius: 10px; box-shadow:0 1px 3px #14141a17,0 6px 14px #14141a09; transition: box-shadow .18s }
+.snapshot:hover { box-shadow:0 0 0 3px #272729, 0 8px 18px #0001 }
+.snapshot>a { position:absolute; inset:0; z-index:2 }
+.snapshot .sheet { position:absolute; top:0; left:0; width:1360px; transform-origin: 0 0; pointer-events:none }
+.caption { margin: 14px 0 0; gap: 12px }
+.caption a { gap:12px; font-size:clamp(18px,1.5vw,26px); font-weight:600; letter-spacing:-.04em }
+.caption b, #current b { font: 500 13px Menlo, monospace; letter-spacing:-.04em; color:#757578 }
+.caption a:hover { text-decoration:underline; text-underline-offset:4px }
+.caption svg { width:18px }
+.pick { justify-content:center; margin-left:auto; border-radius:50%; width:38px; height:38px }
+.pick:hover { background:#ddd }
+.caption+p { margin-top:1px; font-size: 15px; color:#59595e }
+.pick[aria-pressed=true] svg, #favourite[aria-pressed=true] svg { fill: #ffbe36; stroke: #ac7400 }
+@media (min-width:1100px) {
+  #grid.latest { grid-template-columns:repeat(6,minmax(0,1fr)); gap:2.25vw 1.8vw }
+  #grid.latest > section { grid-column:span 2 }
+  #grid.latest > section:nth-child(-n+2 of :not([hidden])) { grid-column:span 3 }
+}
+@media (max-width:560px) {
+  .filter { max-width:100% }
+  .filter button { padding-inline:clamp(5px,1.5vw,10px); font-size:clamp(12px,3.35vw,14px) }
+  .filter span { margin-left:1px }
+}
+#empty { padding: 100px 0; text-align: center }
+#empty button { text-decoration: underline }
+#reader { min-height:100vh; background:#272729 }
+.toolbar { position:sticky; top:0; z-index:50; height:50px; padding:0 20px; gap:6px; background:#1e1e20; color:#fcfcfc; font-size:14px }
+.toolbar button { gap:8px; padding:0 10px; height:34px; border-radius:6px; justify-content:center }
+.toolbar button:hover, .toolbar [aria-pressed=true] { background:#414143 }
+#current { flex:1; border-left: 1px solid #515151; margin-left:10px; padding-left:20px; font-weight:550 }
+#current b { color: #c2c2c4; margin-right:10px }
+#journal-colours {
+  color-scheme:dark; font:inherit; color:inherit; background:#343438;
+  border:1px solid #55555b; border-radius:6px; padding:0 6px; height:34px; cursor:pointer;
+}
+#prev { margin-left:12px }
+#stage { margin:auto; max-width:1850px }
+#stage.narrow { max-width:390px }
+.sheet { container-type:inline-size }
+@media(max-width:820px) {
+  #grid { grid-template-columns:1fr; gap:36px }
+  .intro { margin-bottom:24px }
+  .caption { margin-top:8px }
+  #phone { display:none }
+  .toolbar { padding:0 6px; gap:1px; font-size:13px }
+  .toolbar button { padding:0 9px; height:38px }
+  #current { margin:0; padding-left:10px }
+  #current b { margin-right:6px }
+  #prev { margin-left:0 }
+  .toolbar span { display:none }
+}
+
+.options, .brand-toggle { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.brand-toggle { font-weight:550; font-size:14px; gap:8px }
+.brand-toggle i { font:italic 23px/1 Instrument,Georgia,serif; letter-spacing:-.04em }
+.intro .brand-toggle { padding:9px 16px; border:1px solid #cacac9; border-radius:24px }
+.intro .brand-toggle:hover { border-color:#767676 }
+.brand-toggle[aria-pressed=true], .toolbar .brand-toggle[aria-pressed=true] { background:#3451b2; border-color:#3451b2; color:white }
+@media(max-width:420px) {
+  .toolbar button { padding-inline:6px }
+  #journal-colours { max-width:26vw; padding-inline:2px }
+  #current { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+  #current b { display:block; font-size:11px }
+}
+
+/* Tap Dash has one-click colour previews, including in the phone toolbar. */
+#dash-colours { display:flex; margin-inline:auto; gap:2px }
+#dash-colours button { width:32px; padding:0; background:none }
+#dash-colours button::before {
+  content:""; width:21px; height:21px; border-radius:50%; background:var(--paper);
+  border:1px solid #ffffff30; box-sizing:border-box;
+}
+#dash-colours button:hover::before { outline:1px solid #fff9; outline-offset:2px }
+#dash-colours [aria-pressed="true"]::before { outline:2px solid white; outline-offset:2px }
+@media(max-width:920px) {
+  #dash-colours { gap:0 }
+  #dash-colours button { width:28px }
+  #dash-colours button::before { width:18px; height:18px }
+}
+@media(max-width:520px) {
+  #current:has(+ #dash-colours:not([hidden])) { position:absolute; clip-path:inset(50%); width:1px; overflow:hidden }
+  #dash-colours { flex:1; justify-content:space-evenly }
+  #dash-colours button { width:clamp(24px,8vw,38px) }
+}

@@ -1,0 +1,232 @@
+/* Each hero places original artwork behind the same, full-size, nine-tile screen. */
+.toon-scene {
+  --stroke:#231829; --size:65%; --tilt:0deg; --top:50%;
+  width:60cqw; aspect-ratio:600 / 540; position:absolute; right:0; top:7.2cqw;
+  isolation:isolate; color:var(--stroke);
+}
+.toon-art { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none }
+.toon-device {
+  width:var(--size); position:absolute; top:var(--top); left:50%;
+  translate:-50% -50%; rotate:var(--tilt);
+}
+.toon-device .panel {
+  border-radius:7%; background:#12121c; border:.34cqw solid var(--stroke);
+  box-shadow:0 .55cqw #afabb5,0 1cqw #737180,0 1.36cqw var(--stroke),.6cqw 2.35cqw 0 #2413282b;
+}
+.toon-device .glass {
+  inset:0; border-radius:6.1%; padding:5.7%; background:linear-gradient(140deg,#353240 0%,#101019 33%,#171622 65%,#090a11 93%);
+  box-shadow:inset 0 .14cqw .06cqw #ffffff66,inset 0 -.16cqw #000;
+}
+.toon-device .glass::after { background:linear-gradient(132deg,#fffc 0%,#ffffff12 13%,transparent 34%,#ffffff0a 62%,transparent 62.1%); border-radius:6% }
+.toon-device .tiles { background:#11131d; gap:2.1%; padding:1.5%; border-radius:3.5% }
+.toon-device button { background:linear-gradient(145deg,#42475b,#303342); box-shadow:inset 0 .1cqw #fff2; position:relative }
+.toon-device .tiles img { padding:12%; filter:drop-shadow(0 .17cqw .25cqw #0004) }
+.toon-device .tiles button:first-child { background:#ffbd42 }
+.toon-device .tiles button:nth-child(5) { background:#546795 }
+.toon-device .tiles :is(button:focus-visible,button:hover) { filter:brightness(1.25); outline:.18cqw solid white; outline-offset:0 }
+.toon-response {
+  position:absolute; right:5%; top:17%; pointer-events:none; opacity:0;
+  font-weight:800; font-size:1.65cqw; line-height:1.2; letter-spacing:-.04em;
+  background:#fff9e7; color:var(--stroke); padding:.38em .9em; border-radius:2em;
+  border:.21cqw solid; rotate:9deg; box-shadow:0 .19em;
+}
+.toon-copy { position:absolute; left:var(--pad); width:36cqw }
+.toon-copy p { margin-bottom:2.2cqw; font-size:1.57cqw; line-height:1.42 }
+.sheet :is(.dash,.cloud,.pow,.bonus) :is(.cta,.nav-cta) {
+  background:var(--accent); color:var(--on); border:.19cqw solid var(--on);
+  box-shadow:0 .34cqw var(--on); font-weight:750;
+}
+.sheet :is(.dash,.cloud,.pow,.bonus) :is(.cta,.nav-cta):active { box-shadow:0 .08cqw; transform:translateY(.25cqw) }
+.sheet :is(.dash,.cloud,.pow,.bonus) .brand { font-weight:800 }
+.sheet :is(.dash,.cloud,.pow,.bonus) h2 { font-weight:800; letter-spacing:-.064em }
+
+/* 16 · Tap Dash. The viewer's colour chips share the page palette. */
+.sheet .dash, #dash-colours [data-palette="sky"] {
+  --paper:#86caff; --ink:#121e50; --glow:#d6f5ff; --accent:#ffda42;
+  --shell:#ffce3a; --edge:#fa822e; --shoe:#ff6039;
+}
+[data-palette="sunshine"] .dash, #dash-colours [data-palette="sunshine"] {
+  --paper:#ffda4e; --ink:#301931; --glow:#fff49e; --accent:#ff927d;
+  --shell:#ff8067; --edge:#ec3e43; --shoe:#6f55ed;
+}
+[data-palette="mint"] .dash, #dash-colours [data-palette="mint"] {
+  --paper:#7be1bf; --ink:#0c353e; --glow:#ceffdf; --accent:#ffed88;
+  --shell:#bd9aff; --edge:#8054e3; --shoe:#ff673b;
+}
+[data-palette="pink"] .dash, #dash-colours [data-palette="pink"] {
+  --paper:#ffb9ce; --ink:#31142e; --glow:#ffe2d4; --accent:#ffdc5e;
+  --shell:#ffcf40; --edge:#ec6a24; --shoe:#ff613d;
+}
+[data-palette="coral"] .dash, #dash-colours [data-palette="coral"] {
+  --paper:#ff735b; --ink:#301532; --glow:#ffb480; --accent:#bcefff;
+  --shell:#83dbff; --edge:#327aea; --shoe:#ffce41;
+}
+[data-palette="cobalt"] .dash, #dash-colours [data-palette="cobalt"] {
+  --paper:#263ac6; --ink:#fffbea; --glow:#627dff; --accent:#eeff7b;
+  --shell:#e1f959; --edge:#9eb82a; --shoe:#ff80a2; --outline:#10143c; --lettering:#eeff7b;
+}
+.sheet .dash { --pad:5.5cqw; --on:var(--outline,var(--ink)) }
+.dash .hero { background:radial-gradient(ellipse at 68% 50%,var(--glow),transparent 58%) }
+.dash h1 {
+  position:absolute; left:4.8cqw; top:13.4cqw; rotate:-5deg;
+  font:950 11.1cqw/.92 "Arial Black","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.062em; -webkit-text-stroke:.12cqw;
+}
+.dash h1 em {
+  font-style:normal; color:var(--lettering,#fff9e9); paint-order:stroke fill;
+  -webkit-text-stroke:.61cqw var(--on); text-shadow:.14cqw .74cqw var(--on);
+}
+.dash .toon-copy { top:37.3cqw; width:25.4cqw }
+.dash .toon-scene {
+  --stroke:var(--outline,var(--ink)); --size:56%; --top:48%; --tilt:-6deg;
+  width:70cqw; height:50cqw; top:7.3cqw; pointer-events:none;
+}
+.dash .toon-device { left:64%; pointer-events:auto }
+.dash .mascot { width:30.5%; left:1.9%; top:54.5%; color:var(--stroke); pointer-events:auto }
+.dash .toon-response { right:68%; top:37%; rotate:-8deg }
+.dash .chequers { height:2.25cqw; background-size:2.25cqw 2.25cqw }
+.dash .story { color:var(--on); background:color-mix(in srgb,var(--paper) 20%,#fffbed) }
+.dash .story img { rotate:3deg; border:.25cqw solid; box-shadow:.55cqw .6cqw }
+.dash .launcher { color:var(--on); background:var(--accent) }
+
+/* 17 · Cloud Nine */
+.sheet .cloud { --paper:#fffdf9; --ink:#1d376e; --accent:#ffdf53; --on:#172d60 }
+.cloud .hero { background:linear-gradient(#8bcfff,#b3eaff 62%,#f9fafa) }
+.clouds, .bonus-sky { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1 }
+.cloud .toon-scene { --size:66%; --stroke:#203c74; --top:49%; width:55.2cqw; right:22.4cqw; top:5.3cqw }
+.wing { transform-origin:124px 294px }
+.cloud .toon-device .panel { box-shadow:0 .54cqw #c1bfd2,0 .97cqw #8c8caa,0 1.32cqw #203c74,0 2.6cqw 0 #385bb12b }
+.cloud h1 {
+  position:absolute; inset:17cqw 1.86cqw auto 5.5cqw; display:flex; justify-content:space-between;
+  font:900 10.4cqw/1 "Arial Rounded MT Bold","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.078em; color:white; -webkit-text-stroke:.72cqw #1d376e;
+  paint-order:stroke fill; text-shadow:0 .77cqw #1d376e; rotate:-3deg;
+}
+.cloud h1 em { font-size:.77em; font-style:normal; rotate:9deg; translate:0 1.1cqw; color:#fffdf9 }
+.cloud .toon-copy { width:100%; text-align:center; left:0; bottom:3cqw }
+.cloud .toon-copy p { font-size:1.36cqw; margin:0 auto 1.65cqw; max-width:49cqw; text-wrap:balance }
+.cloud .actions { justify-content:center }
+.cloud .story { background:#def2ff }
+.cloud .launcher { background:#f4ecff }
+.cloud .questions { background:#fdedd4 }
+
+/* 18 · Kapow! Keep the lettering compact on systems without Impact. */
+@font-face {
+  font-family:ComicFallback; size-adjust:71%;
+  src:local("Arial Bold"),local("Roboto Bold"),local("Liberation Sans Bold"),local("DejaVu Sans Bold");
+}
+.sheet .pow { --paper:#fff5db; --ink:#151425; --accent:#ffe039; --on:#151425; --pad:4.8cqw }
+.pow .hero { background:#1943ba; color:white; box-shadow:inset 0 0 0 .54cqw var(--ink) }
+.pow .hero::before {
+  content:""; position:absolute; inset:.54cqw; pointer-events:none;
+  background:radial-gradient(#10136a66 .115cqw,transparent .13cqw) 0 0/.65cqw .65cqw,
+    repeating-conic-gradient(from 10deg at 26% 54%,#2683ef 0deg 5deg,#1656d5 5.2deg 13deg);
+  mask-image:linear-gradient(90deg,#000 12%,#000f 34%,#0002 94%);
+}
+.pow .top { background:var(--paper); color:var(--ink); border:.46cqw solid }
+.pow .toon-scene { --size:68%; --tilt:-11deg; width:59cqw; right:auto; left:-1.1cqw; top:7.7cqw }
+.pow .toon-device .panel { box-shadow:0 .64cqw #c0bfd3,0 1.05cqw #8b869b,0 1.4cqw #11111c,.85cqw 2cqw #181123 }
+.pow h1, .sound {
+  position:absolute; top:14.5cqw; left:56cqw; font:italic 400 10.6cqw/.94 Impact,ComicFallback,Arial,sans-serif;
+  text-transform:uppercase; letter-spacing:-.018em; rotate:-6deg; color:#fff9df; white-space:nowrap;
+  paint-order:stroke fill; -webkit-text-stroke:.67cqw #171323; text-shadow:.48cqw .83cqw #171323;
+  transform:scaleX(.92); transform-origin:top left;
+}
+.pow h1 em { color:#ffe343; font-size:.92em }
+.sound { left:3.7%; top:76%; font-size:5.4cqw; rotate:-17deg; color:#fff057; text-shadow:.42cqw .57cqw #171323; transform-origin:center; pointer-events:none }
+.burst { transform-origin:300px 265px }
+.pow .toon-copy { top:37.3cqw; left:58.6cqw; width:34cqw }
+.pow .toon-copy p { background:var(--paper); color:var(--ink); border:.24cqw solid; box-shadow:.36cqw .44cqw var(--ink); padding:1.22cqw 1.56cqw; rotate:-1.4deg; font-weight:580; font-size:1.43cqw; margin-bottom:2.7cqw }
+.pow :is(.cta,.nav-cta) { border-radius:.2cqw }
+.pow .story { background:#ffe13d; border:.42cqw solid }
+.pow .story img { border:.35cqw solid; border-radius:0 }
+.pow .launcher { background:#193ca5; color:white }
+
+/* 19 · Paws Off */
+.sheet .paws { --paper:#1d1544; --ink:#fff1d4; --accent:#ffc474; --on:#221836; --pad:6cqw }
+.paws .hero { background:radial-gradient(ellipse at 75% 70%,#69469b 0%,#312269 48%,#1d1544 90%) }
+.paws .hero::before {
+  content:""; position:absolute; inset:0; opacity:.72;
+  background:radial-gradient(#fff6d2 .09cqw,transparent .12cqw) 0 0/8.7cqw 9.1cqw,
+    radial-gradient(#ffba68 .13cqw,transparent .17cqw) 1cqw 4cqw/14.7cqw 11.6cqw;
+  mask:linear-gradient(115deg,transparent 37%,black 61%);
+}
+.cat-moon { position:absolute; left:var(--pad); top:10.8cqw; height:3.7cqw; width:3.7cqw; border-radius:50%; box-shadow:-.96cqw .81cqw #ffce85 }
+.cat-moon::after { content:"✦"; position:absolute; left:1.3cqw; top:.21cqw; color:#ffce85; font-size:2.35cqw }
+.paws h1 { position:absolute; top:17.7cqw; left:var(--pad); font:400 10.2cqw/.9 var(--book); letter-spacing:-.036em }
+.paws h1 em { color:var(--accent) }
+.paws .toon-copy { top:39.25cqw; width:34cqw }
+.paws .toon-scene { --size:67%; --top:56.4%; --stroke:#19132e; right:1.65cqw; width:58.7cqw; top:7.7cqw }
+.paws .toon-device .panel { box-shadow:0 .65cqw #dfc4b7,0 1.02cqw #978395,0 1.48cqw #161127,0 0 4cqw #cfb4ff42 }
+.paws .toon-response { top:30% }
+.cat-tail { transform-origin:459px 459px }
+.cat-alert { opacity:0 }
+.paws .story { background:#31245b }
+.paws :is(h2,h3) { font-family:var(--book); font-weight:400; letter-spacing:-.024em }
+
+/* 20 · Bonus Level */
+.sheet .bonus { --paper:#fffbed; --ink:#12173b; --accent:#ffda36; --on:#12173b }
+.bonus .hero { background:#83dcfe }
+.bonus .top { background:var(--ink); color:var(--paper); height:6.4cqw }
+.bonus .top .brand i { background:var(--paper); border-radius:0 }
+.bonus .top .brand i b { background:var(--ink); border-radius:0 }
+.bonus .top .brand i b:last-child { background:var(--accent) }
+.bonus :is(.cta,.nav-cta) { border-radius:0; font-family:var(--mono) }
+.bonus h1 { position:absolute; top:13.4cqw; left:56cqw; width:37cqw }
+.bonus h1 span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+.bonus h1 svg { display:block; width:100%; height:auto; color:#fff9ce; filter:drop-shadow(.34cqw .34cqw #19183d) drop-shadow(-.27cqw -.3cqw #19183d) drop-shadow(0 .46cqw #19183d) }
+.bonus h1 svg:last-child { margin-top:1.6cqw; width:59%; color:#ffdb31 }
+.bonus .toon-scene { --size:69%; --top:48%; --stroke:#19183d; left:-.4cqw; top:7cqw; width:58cqw }
+.bonus .toon-device .panel { border-radius:4.5%; box-shadow:0 .64cqw #b6c2ee,0 1.1cqw #797dae,0 1.45cqw #19183d }
+.bonus .toon-device .glass { border-radius:3.7% }
+.bonus .toon-copy { top:35.8cqw; left:56cqw; width:35cqw }
+.bonus .toon-copy p { font-size:1.51cqw; font-weight:580 }
+.bonus .actions .jump { background:var(--paper); color:var(--ink); padding:.93cqw 1.18cqw; border:.19cqw solid; box-shadow:0 .34cqw var(--ink); font-family:var(--mono) }
+.bonus .story { background:#211848; color:white }
+.points { position:absolute; top:1%; left:50%; translate:-50%; color:var(--ink); font:800 1.36cqw var(--mono); letter-spacing:.12em; white-space:nowrap }
+.coin { transform-origin:center; transform-box:fill-box }
+
+/* Keep the device immediately below the title at phone sizes. */
+@container (max-width:760px) {
+  .sheet :is(.dash,.cloud,.pow,.paws,.bonus) .hero {
+    display:flex; flex-direction:column; align-items:center; height:auto; padding:0 0 11cqw;
+  }
+  .sheet :is(.dash,.cloud,.pow,.paws,.bonus) .top { width:100%; height:17cqw }
+  .sheet :is(.dash,.cloud,.pow,.paws,.bonus) h1 {
+    position:relative; inset:auto; line-height:1.08; font-size:14cqw;
+    white-space:nowrap; margin:3.8cqw 0 3cqw; rotate:-3deg;
+  }
+  .sheet :is(.dash,.pow,.paws) h1 br { display:none }
+  .sheet :is(.dash,.paws,.pow) h1 em { margin-left:.2em }
+  .sheet .hero .toon-scene { position:relative; inset:auto; width:100cqw; margin:1.5cqw 0 }
+  .sheet .hero .toon-copy { position:relative; inset:auto; width:87cqw; text-align:center; margin-top:2.5cqw }
+  .sheet .toon-copy p { font-size:4.2cqw; margin-bottom:5.4cqw; max-width:none; text-wrap:balance }
+  .sheet .toon-copy .actions { justify-content:center }
+  .sheet :is(.dash,.cloud,.pow,.bonus) :is(.cta,.nav-cta) { border-width:.5cqw; box-shadow:0 .7cqw var(--on) }
+  .toon-device .panel { border-width:.55cqw }
+  .toon-response { font-size:3.5cqw; border-width:.43cqw }
+  .dash .chequers { height:5cqw; background-size:5cqw 5cqw }
+  .dash .toon-scene { --size:61%; height:78cqw }
+  .dash .toon-device { left:63.5% }
+  .dash .toon-response { right:70% }
+  .dash .mascot { left:1.8%; top:60%; width:27.5% }
+  .dash h1 em { -webkit-text-stroke-width:1.2cqw; text-shadow:.14cqw 1cqw var(--on) }
+  .sheet .cloud h1 { display:block; font-size:15cqw; -webkit-text-stroke-width:1.3cqw; text-shadow:0 1.4cqw #1d376e }
+  .cloud h1 em { font-size:1em }
+  .cloud .clouds { top:27cqw; height:101cqw; width:109%; left:-4.5% }
+  .sheet .cloud .hero { background:linear-gradient(#8bcfff,#b3eaff 65%,#fff 70%) }
+  .sheet .pow h1 { font-size:11.3cqw; transform:none; margin-top:5cqw }
+  .pow .sound { font-size:9.2cqw; -webkit-text-stroke-width:1.1cqw; text-shadow:1cqw 1cqw #171323; left:3% }
+  .pow .toon-copy p { margin-top:2cqw; padding:3cqw; border-width:.55cqw; box-shadow:.8cqw .95cqw var(--ink) }
+  .cat-moon { display:none }
+  .sheet .paws h1 { font-size:13.4cqw; rotate:0deg }
+  .sheet .paws .toon-scene { width:96cqw; margin-top:4cqw }
+  .sheet .bonus h1 { width:83cqw; display:flex; align-items:center; justify-content:space-between; rotate:0deg; margin:6.6cqw 0 4cqw }
+  .bonus h1 svg { width:60% }
+  .bonus h1 svg:last-child { width:35%; margin:0 }
+  .bonus .bonus-sky { top:21cqw; height:116cqw }
+  .sheet .bonus .hero { background:linear-gradient(#83dcfe 0 55%,var(--paper) 55%) }
+  .sheet .bonus .hero .toon-copy { margin-top:12cqw }
+  .bonus .actions .jump { padding:3cqw; border-width:.5cqw; box-shadow:0 .7cqw }
+  .points { font-size:3cqw; top:-.4% }
+}
