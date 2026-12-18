@@ -41,7 +41,7 @@
 .sheet .folio h2 { font-family:var(--book); font-weight:400; letter-spacing:normal }
 .folio h1 em { font-style:italic }
 .folio .desk-views button>span:first-child { border-radius:0 }
-.sheet .folio .story { padding-top:clamp(28px,3.5cqw,5svh); border-top:1px solid var(--line) }
+.sheet .folio .story { padding-block:9cqw; border-top:1px solid var(--line) }
 
 /* Press · type and the diagonal edge of the photo share a poster. */
 .sheet .press { --accent:#193de5 }
@@ -214,6 +214,7 @@
   .variation .actions .cta { padding-inline:4cqw }
   .sheet .folio h1 { font-size:min(12.8cqw,3.5rem) }
   .folio .desk-pitch { margin-top:clamp(20px,6cqw,32px) }
+  .sheet .folio .story { padding-block:max(4rem,15cqw) }
   .folio .desk-descriptions { margin-block:min(3.5cqw,18px) }
   .folio .actions .cta { max-height:3.25rem }
   .folio .desk-shot {
