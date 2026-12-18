@@ -22,8 +22,10 @@ function launcher() {
     <div>
       <small>APP LAUNCHER</small>
       <h2>Try a tap.</h2>
-      <p>Choose an app to see what the touchscreen sends to your computer. This preview runs in your browser.</p>
-      <div class="feedback" role="status">${icon('grid')} Waiting for a tap</div>
+      <div class="launcher-message">
+        <p>Choose an app to see what the touchscreen sends to your computer. This preview runs in your browser.</p>
+        <div class="feedback" role="status"></div>
+      </div>
       ${link('Try the full editor '+more,'/editor-demo/index.html','cta')}
     </div>
     ${display(apps.map(app => tile('launch-'+app,app,appIcon(app))).join(''))}

@@ -34,7 +34,6 @@ const deskControl = {
     </div>
     <figure class="desk-shot" data-view="desk">${photo('desk')}</figure>
     <div class="desk-controls">
-      <button class="desk-playback" aria-label="Pause examples"></button>
       <div class="desk-views" role="group" aria-label="See the screen in use">
         ${deskViews.map(({key,name,task},i)=>`<button aria-pressed="${i===0}" aria-label="${name} — ${task}">
           <span aria-hidden="true">${photo(key)}</span>
@@ -53,7 +52,6 @@ const deskControl = {
         <div><dt>Display firmware</dt><dd>Free</dd></div>
         <div><dt>Mac or Windows app</dt><dd>Free</dd></div>
       </dl>
-      <p class="desk-note">Screen prices vary by seller and shipping. You’ll also need a USB-C data cable and 2.4 GHz Wi-Fi for setup.</p>
       ${link('Where to buy the screen '+more,guide+'#where-to-buy','cta')}
     </div>
     ${photo('pairing')}
@@ -75,7 +73,6 @@ function connectDeskExamples(page) {
   const shot = page.querySelector('.desk-shot')
   const captions = page.querySelectorAll('.desk-pitch p')
   const choices = page.querySelectorAll('.desk-views button')
-  const toggle = page.querySelector('.desk-playback')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let current = 0
   let paused = reduced.matches
@@ -83,6 +80,7 @@ function connectDeskExamples(page) {
   let progress
 
   function syncPlayback() {
+    choices[current].title = paused ? 'Play examples' : 'Pause examples'
     if (paused || !visible || document.hidden) {
       progress?.pause()
       return
@@ -100,6 +98,7 @@ function connectDeskExamples(page) {
   function select(index) {
     progress?.cancel()
     progress = null
+    choices[current].removeAttribute('title')
     current = index
     const {key} = deskViews[index]
     if (shot.dataset.view !== key) {
@@ -111,23 +110,25 @@ function connectDeskExamples(page) {
     syncPlayback()
   }
 
-  function setPaused(value) {
-    paused = value
-    toggle.dataset.paused = String(paused)
-    toggle.title = paused ? 'Play examples' : 'Pause examples'
-    toggle.setAttribute('aria-label',toggle.title)
-    syncPlayback()
-  }
-
-  choices.forEach((button,i) => button.onclick = () => select(i))
-  toggle.onclick = () => setPaused(!paused)
-  setPaused(paused)
+  // The active thumbnail doubles as the playback control.
+  choices.forEach((button,i) => {
+    button.onclick = () => {
+      if (i !== current) return select(i)
+      paused = !paused
+      syncPlayback()
+    }
+  })
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     syncPlayback()
   })
   visibility.observe(page.querySelector('.hero'))
-  const motionChanged = () => { if (reduced.matches) setPaused(true) }
+  const motionChanged = () => {
+    if (reduced.matches) {
+      paused = true
+      syncPlayback()
+    }
+  }
   reduced.addEventListener('change',motionChanged)
   document.addEventListener('visibilitychange',syncPlayback)
   return () => {

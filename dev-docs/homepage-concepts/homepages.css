@@ -53,8 +53,12 @@
 .launcher .panel { width:30cqw; justify-self:center }
 .launcher .tiles button:hover { background:#525971 }
 .launcher .tiles [aria-pressed=true] { background:#53638b; outline:.18cqw solid white }
-.feedback { display:flex; align-items:center; gap:.75em; font-weight:600; margin:2.3cqw 0; font-size:1.5cqw }
-.feedback :is(img,svg) { width:2em; height:2em }
+/* Keep the touchscreen still when the first tap replaces the instructions. */
+.launcher-message { display:grid; margin-bottom:2.3cqw }
+.launcher-message > * { grid-area:1 / 1 }
+.launcher-message:has(.feedback:not(:empty)) p { visibility:hidden }
+.feedback { display:flex; align-items:center; gap:.75em; font-weight:600; font-size:1.5cqw }
+.feedback img { width:2em; height:2em }
 .questions details { border-top:1px solid var(--line) }
 .questions summary { font-size:1.6cqw; font-weight:600; padding:1.6cqw 0; cursor:pointer }
 .questions details p { padding-bottom:1.8cqw }
@@ -411,7 +415,8 @@
   .sheet .launcher, .sheet .questions { grid-template-columns:1fr }
   .launcher h2 { margin:4cqw 0 }
   .launcher .panel { width:76cqw; margin:9cqw 0 1cqw }
-  .feedback { margin:5cqw 0; font-size:4.5cqw }
+  .launcher-message { margin-bottom:5cqw }
+  .feedback { font-size:4.5cqw }
   .questions summary { font-size:4.5cqw; padding:4cqw 0 }
   .questions details p, .questions a { padding-bottom:4cqw }
   .questions a { margin-top:4cqw }

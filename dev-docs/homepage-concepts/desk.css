@@ -74,17 +74,6 @@
 .desk .actions { font-size:var(--detail-size); gap:2.4cqw }
 .desk .actions .cta { background:var(--sky); color:#071a32; height:4.12cqw; padding:0 1.8cqw }
 .desk-controls { margin:0 var(--pad); position:relative }
-.desk .desk-playback {
-  position:absolute; bottom:calc(100% + 1.25cqw); right:0; display:grid; place-items:center;
-  width:max(42px,3.1cqw); aspect-ratio:1; border-radius:50%;
-  border:1px solid #ffffff85; background:#101112b3; color:white;
-}
-.desk-playback::before {
-  content:""; width:5px; height:14px; border-inline:4px solid;
-}
-.desk-playback[data-paused="true"]::before {
-  width:0; height:0; border:8px solid transparent; border-right:0; border-left:12px solid; margin-left:3px;
-}
 .desk-views {
   height:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2cqw;
 }
@@ -113,7 +102,6 @@
   font-size:var(--detail-size); border-top:1px solid var(--line); gap:1em;
 }
 .desk .story dd { margin:0; text-align:right; font-weight:650; color:var(--accent) }
-.desk .story .desk-note { font-size:var(--detail-size); color:#444950; margin-bottom:2.2cqw }
 .desk .launcher { background:#e6eef9 }
 @container (min-width:761px) {
   .sheet .desk .launcher { grid-template-columns:1fr 1.1fr; gap:5cqw; padding-block:5cqw }
@@ -148,7 +136,6 @@
   }
   .desk-controls { margin-bottom:6cqw }
   .desk-views { gap:2.5cqw }
-  .desk .desk-playback { bottom:calc(100% + 3.5cqw) }
   .desk-views button { flex-direction:column; gap:1.6cqw; padding:2.8cqw 0 0 }
   .desk-views button>span:first-child { width:100%; border-radius:1.25cqw; aspect-ratio:1.45 }
   .desk-views strong { font-size:clamp(.8125rem,3.4cqw,1.125rem) }
@@ -158,5 +145,4 @@
   .desk .story h2 { margin-bottom:4.2cqw }
   .desk .story dl { margin:7cqw 0 4cqw }
   .desk .story dl div { padding:3.75cqw 0 }
-  .desk .story .desk-note { margin-bottom:6.2cqw }
 }
