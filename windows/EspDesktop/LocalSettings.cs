@@ -54,6 +54,9 @@ internal sealed class LocalStore
     private readonly string root;
     public LocalSettings Settings { get; }
     public bool PairingUnavailable { get; private set; }
+    // A failed read means the saved approvals could not be trusted, so a later
+    // save must not replace the intact file with fail-closed defaults.
+    public bool SettingsUnavailable { get; private set; }
 
     public LocalStore() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EspDesktop")) { }
 
@@ -134,12 +137,19 @@ internal sealed class LocalStore
         catch (DirectoryNotFoundException) { }
         PairingUnavailable = false;
     }
-    public void Save() => Write("settings.json", JsonSerializer.SerializeToUtf8Bytes(Settings));
+
+    public void Save()
+    {
+        if (SettingsUnavailable)
+            throw new IOException("The saved Windows settings are unavailable.");
+        Write("settings.json", JsonSerializer.SerializeToUtf8Bytes(Settings));
+    }
     private LocalSettings LoadSettings()
     {
+        var path = Path.Combine(root, "settings.json");
         try
         {
-            var settings = JsonSerializer.Deserialize<LocalSettings>(File.ReadAllBytes(Path.Combine(root, "settings.json")));
+            var settings = JsonSerializer.Deserialize<LocalSettings>(File.ReadAllBytes(path));
             if (settings?.AllowedApps is null || settings.Folders is null ||
                 settings.Folders.Any(folder => folder is null || string.IsNullOrWhiteSpace(folder.Id) ||
                     string.IsNullOrWhiteSpace(folder.Path))) throw new JsonException("Invalid saved settings.");
@@ -147,9 +157,19 @@ internal sealed class LocalStore
         }
         catch (FileNotFoundException) { return new(); }
         catch (DirectoryNotFoundException) { return new(); }
-        // Fail closed rather than restoring all app approvals after damaged settings.
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
-        { return new() { AllApps = false, CheckForUpdates = false }; }
+        // Damaged JSON is kept for recovery; only then may a fail-closed set of
+        // defaults replace it. A temporary lock must not destroy the file.
+        catch (JsonException)
+        {
+            try { File.Move(path, path + ".bad", overwrite: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SettingsUnavailable = true; }
+            return new() { AllApps = false, CheckForUpdates = false };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            SettingsUnavailable = true;
+            return new() { AllApps = false, CheckForUpdates = false };
+        }
     }
 
     private void Write(string name, byte[] bytes)
