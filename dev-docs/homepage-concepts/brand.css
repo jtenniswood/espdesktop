@@ -3,7 +3,7 @@
   --ink:#3c3c43; --paper:#f6f6f7; --accent:#3451b2; --on:white;
   --tint:#e2e6f8; --indigo:#a8b1ff;
 }
-.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster,.night,.paws) {
+.branded .sheet :is(.soft,.studio,.plan,.orbit,.poster,.night,.paws,.folio) {
   --ink:#dfdfd6; --paper:#1b1b1f; --accent:var(--indigo); --on:#161618;
 }
 .branded article :is(h1,h2,h3) {
@@ -93,4 +93,40 @@
 @container (max-width:760px) {
   .branded .sheet .bonus h1 { justify-content:center }
   .branded .bonus h1 em { display:inline }
+}
+
+/* Folio uses the screen guide’s dark palette and typography throughout the page. */
+@font-face {
+  font-family:Inter; font-weight:100 900; font-display:swap;
+  src:url("fonts/inter-roman-latin.woff2") format("woff2");
+}
+.branded .sheet .folio {
+  --muted:#98989f; --line:#2e2e32; --night:#161618; --soft:#202127;
+  --body-size:clamp(1rem,1.5cqw,1.125rem); --detail-size:.875rem;
+  color-scheme:dark; font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.branded .sheet .folio .hero { --rule:var(--line) }
+.branded .sheet .folio h1 {
+  font-size:clamp(3rem,6.5cqw,5.5rem); letter-spacing:normal;
+}
+.branded .folio h1 em span { letter-spacing:normal }
+.branded .sheet .folio h2 { font-size:clamp(2.25rem,3.45cqw,2.8rem); line-height:1 }
+.branded .folio .steps h3 { font-size:clamp(1.75rem,2.45cqw,2.125rem); letter-spacing:normal }
+.branded .folio .desk-descriptions { max-width:46ch }
+.branded .sheet .folio p { color:var(--muted); line-height:1.5 }
+.branded .sheet .folio :is(.cta,.nav-cta) {
+  background:#3e63dd; color:white; height:2.75rem; padding-inline:1.25rem; gap:.65rem;
+}
+.branded .sheet .folio :is(.cta,.nav-cta):hover { background:#5c73e7; filter:none }
+.branded .folio .jump, .branded .folio small { color:var(--accent) }
+.branded .folio small, .branded .folio .desk-views strong { font-size:var(--detail-size) }
+.branded .folio .launcher { background:var(--soft) }
+.branded .folio .launcher .panel { box-shadow:0 1.6cqw 2.9cqw -1cqw #0008 }
+.branded .folio .questions { background:var(--paper) }
+.branded .folio footer { color:var(--ink) }
+@container (max-width:760px) {
+  .branded .sheet .folio h1 { font-size:min(12.3cqw,3rem) }
+  .branded .folio .desk-descriptions { margin-inline:auto }
+  .branded .folio .desk-views strong { font-size:clamp(.8125rem,3.6cqw,.875rem); white-space:nowrap }
 }

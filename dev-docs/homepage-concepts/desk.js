@@ -63,7 +63,7 @@ const deskControl = {
 
 // Keep the same content, tour and launcher while comparing five hero compositions.
 const deskLayouts = [
-  {id:'folio', name:'Folio', summary:'Instrument Serif · A full-height photograph and an italic price on warm paper.'},
+  {id:'folio', name:'Folio', summary:'Instrument Serif · A full-height photograph and an italic price.'},
   {id:'press', name:'Press', summary:'Anton · A condensed poster in cobalt and yellow.'},
   {id:'switchboard', name:'Switchboard', summary:'Space Grotesk · A wide headline with a playlist of shortcuts beside the screen.'},
   {id:'bench', name:'Bench', summary:'IBM Plex Mono · A hardware catalogue with numbered controls.'},
