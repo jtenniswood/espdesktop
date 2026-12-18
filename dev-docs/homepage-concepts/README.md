@@ -2,6 +2,7 @@
 
 Open [index.html](index.html) in a current browser from a local checkout. All assets come from this repository. The gallery is separate from the published documentation site.
 
+- [Compare five desk layouts](index.html#layouts) with the same photography, price, timed examples and launcher. Try [22 · Folio](index.html#folio) in Instrument Serif, [23 · Press](index.html#press) in Anton, [24 · Switchboard](index.html#switchboard) in Space Grotesk, [25 · Bench](index.html#bench) in IBM Plex Mono and [26 · Vista](index.html#vista) in Fraunces. Turn off **EspDesktop style** to see each layout’s own typeface.
 - [**21 · Desk Control**](index.html#desk) leads with the screen price and desk photography. The desk photos cycle every seven seconds. Pause or play the examples, or choose Apps, Slack, OBS Studio or Audio directly. Reduced motion starts the tour paused. **What you need** shows the hardware cost and free software. **Try the demo** jumps to the app launcher.
 - [Open the five cartoon concepts](index.html#cartoons) and tap any app on the hero panel. **Tap Dash** makes Tap Pal wave, **Cloud Nine** flaps its wings, **Kapow** pops, **Paws Off** wakes the cat and **Bonus Level** collects points. Nothing opens on your computer. The full app launcher demo stays below each product story.
 - In [**16 · Tap Dash**](index.html#dash) use the toolbar dots to compare Sky blue, Sunshine, Mint, Bubblegum, Coral and Cobalt. Tap Pal stands beside the display. Give the character a high five or tap an app to make it wave. Copy the address to share the selected colour, for example [Mint](index.html#dash/mint).
@@ -15,3 +16,5 @@ Open [index.html](index.html) in a current browser from a local checkout. All as
 - Setup guides, downloads and the full editor open on espdesktop.com and require an internet connection.
 
 Product copy and indicative display prices come from [the homepage](../../docs/index.md). The illustrations are conceptual.
+
+The gallery uses the website’s Instrument Serif and four Latin WOFF2 files from Fontsource. The files in [fonts](fonts/) include the SIL Open Font License for each face. Anton and Space Grotesk use Fontsource 5.3.1. Fraunces and IBM Plex Mono use 5.3.2.

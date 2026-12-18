@@ -23,7 +23,7 @@
 }
 /* Keep the photo selector on the first screen of wide laptops. */
 @container (min-width:761px) {
-  #stage .desk .hero {
+  #stage .desk:not(.variation) .hero {
     --trim:clamp(0px, 62cqw + 50px - 100svh, 11.5cqw);
     height:auto; min-height:calc(62cqw - var(--trim));
     grid-template-rows:max(64px,6.7cqw) 1fr max(94px,10.1cqw - var(--trim) * .14);
@@ -45,7 +45,7 @@
 }
 .desk-shot .photo { object-position:50% 15% }
 @container (min-width:761px) {
-  .desk-shot[data-view="desk"] .photo {
+  .desk:not(.variation) .desk-shot[data-view="desk"] .photo {
     --offset:calc(2.75cqw - var(--trim) * .09);
     margin-top:var(--offset); height:calc(100% - var(--offset));
     mask-image:linear-gradient(transparent,black 10%);

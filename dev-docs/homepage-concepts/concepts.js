@@ -283,7 +283,7 @@ const concepts = [
 ]
 
 function render(concept, preview) {
-  return `<article class="${concept.id}">
+  return `<article class="${concept.id}${concept.classes ? ' '+concept.classes : ''}">
     <section class="hero">${concept.hero()}</section>
     ${preview ? '' : concept.story() + launcher() + setup(concept.close)}
   </article>`

@@ -26,7 +26,7 @@ const deskControl = {
       ${link('Get the free app '+more,'/download','nav-cta')}
     </header>
     <div class="desk-pitch">
-      <h1>Put your <br>shortcuts on <br><em>a <span>£20</span> screen.</em></h1>
+      <h1><span>Put your <br>shortcuts on </span><br><em>a <span>£20</span> screen.</em></h1>
       <div class="desk-descriptions">
         ${deskViews.map(({copy},i)=>`<p aria-hidden="${i!==0}">${copy}</p>`).join('')}
       </div>
@@ -60,6 +60,15 @@ const deskControl = {
   </section>`,
   close:'From box to desk'
 }
+
+// Keep the same content, tour and launcher while comparing five hero compositions.
+const deskLayouts = [
+  {id:'folio', name:'Folio', summary:'Instrument Serif · A full-height photograph and an italic price on warm paper.'},
+  {id:'press', name:'Press', summary:'Anton · A condensed poster in cobalt and yellow.'},
+  {id:'switchboard', name:'Switchboard', summary:'Space Grotesk · A wide headline with a playlist of shortcuts beside the screen.'},
+  {id:'bench', name:'Bench', summary:'IBM Plex Mono · A hardware catalogue with numbered controls.'},
+  {id:'vista', name:'Vista', summary:'Fraunces · A centre-stage screen framed by soft italic type.'}
+].map(layout => ({ ...deskControl, ...layout, classes:'desk variation' }))
 
 // One animation drives both the time indicator and the next photograph.
 function connectDeskExamples(page) {

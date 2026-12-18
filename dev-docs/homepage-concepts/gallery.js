@@ -6,8 +6,8 @@ const phone = $('#phone')
 const reader = $('#reader')
 const overview = $('#overview')
 let current = -1
-const collections = new Map([['new', editions], ['cartoons', cartoons]])
-concepts.push(...editions, ...cartoons, deskControl)
+const collections = new Map([['new', editions], ['cartoons', cartoons], ['layouts', deskLayouts]])
+concepts.push(...editions, ...cartoons, deskControl, ...deskLayouts)
 function collectionFor(id) {
   for (const [key, list] of collections) {
     if (list.some(c=>c.id === id)) return key
@@ -58,14 +58,17 @@ function updatePicks() {
   pressed($('#saved'), filter === 'saved')
   pressed($('#everything'), filter === 'all')
   pressed($('#latest'), filter === 'new')
+  pressed($('#layouts'), filter === 'layouts')
   pressed($('#cartoons'), filter === 'cartoons')
   $('#empty').hidden = filter !== 'saved' || picks.size > 0
   grid.classList.toggle('latest', collections.has(filter))
-  const titles = { cartoons:'Five cartoon concepts', new:'Concepts 11–15', saved:'Favourites' }
-  $('.intro h1').textContent = titles[filter] || 'Twenty-one homepage concepts'
-  $('.intro p').textContent = filter === 'cartoons'
-    ? 'Open a design and tap an app on the big screen to see how it reacts.'
-    : 'Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.'
+  const titles = { layouts:'Five desk layouts', cartoons:'Five cartoon concepts', new:'Concepts 11–15', saved:'Favourites' }
+  $('.intro h1').textContent = titles[filter] || 'Twenty-six homepage concepts'
+  const hints = {
+    layouts:'Open a layout and use the arrows to compare all five headline fonts.',
+    cartoons:'Open a design and tap an app on the big screen to see how it reacts.'
+  }
+  $('.intro p').textContent = hints[filter] || 'Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.'
   cards.forEach((card,i)=>{
     const chosen = picks.has(concepts[i].id)
     card.hidden = !visible(concepts[i])
@@ -80,6 +83,7 @@ function togglePick(i) {
   updatePicks()
   try { localStorage.setItem(storageKey,JSON.stringify([...picks])) } catch {}
 }
+$('#layouts').onclick = () => { location.hash = conceptHash('layouts') }
 $('#cartoons').onclick = () => { location.hash = conceptHash('cartoons') }
 $('#latest').onclick = () => { location.hash = conceptHash('new') }
 $('#saved').onclick = () => { location.hash = conceptHash('saved') }
