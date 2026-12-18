@@ -47,6 +47,7 @@ for (const version of [1, 2]) {
       codec: { parseButtonConfig: model.parseRawButtonConfig, parseSubpageConfig: parse },
       backupContract: wrapper,
       backupExport: exporter,
+      cardImages: { backupAssetProvider: {} },
     });
     const draftBackup = JSON.parse(application.serializeUnsavedLayout(Buffer.from(bytes).toString("base64")));
     const draft = wrapper.planBackupImport(draftBackup, { device: document.deviceProfile, slots: 9 });

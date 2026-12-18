@@ -27,6 +27,12 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+## Edit card images over USB
+
+Connect the display with a USB data cable. For a display set up with a USB connection in EspDesktop, open **Display** and choose **Device**. The USB editor opens with the same layout and Image Library controls. From the notification area, you can also choose your display, then **Customize Display**.
+
+[Add a photo to an app or shortcut card](/features/home#use-a-photo-as-a-card-background) or [export and restore a ZIP backup](/settings/backup).
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.

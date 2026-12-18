@@ -15,6 +15,42 @@
     "purpose": "Keeps Xtensa literal pools close enough for the large generated S3 firmware translation unit to link.",
     "remove_when": "The S3 firmware is split into smaller translation units or the toolchain makes the flag unnecessary."
   },
+  "ESPDESKTOP_CARD_BACKGROUND_MAX_ACTIVE=15": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_MAX_ACTIVE=20": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_MAX_ACTIVE=6": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_MAX_ACTIVE=9": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_RESIDENT_FRAMES=15": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_RESIDENT_FRAMES=20": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_RESIDENT_FRAMES=6": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_BACKGROUND_RESIDENT_FRAMES=9": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
+  "ESPDESKTOP_CARD_IMAGE_PARTITION_BYTES=2097152": {
+    "purpose": "Bounds uploaded card image storage or decoded background resources for the selected display profile.",
+    "remove_when": "The card image service receives this device capability directly instead of through generated build flags."
+  },
   "ESPDESKTOP_DEVICE_SLUG=\"${device_slug}\"": {
     "purpose": "Injects the selected device profile slug into the compiled firmware for diagnostics and runtime identification.",
     "remove_when": "The device slug is supplied through generated component configuration instead of a preprocessor definition."
@@ -108,7 +144,7 @@
     "remove_when": "The comparison profiles no longer need to select deferred copying separately."
   },
   "ESPDESKTOP_S3_DISPLAY_RESET_TEST": {
-    "purpose": "Enables the S3 development build’s display capture, resync, and LCD reset diagnostics.",
+    "purpose": "Enables the S3 development build\u2019s display capture, resync, and LCD reset diagnostics.",
     "remove_when": "The shifted-image investigation is complete and the diagnostic page is removed."
   },
   "ESPDESKTOP_S3_PRIORITIZE_TOUCH=${s3_prioritize_touch}": {

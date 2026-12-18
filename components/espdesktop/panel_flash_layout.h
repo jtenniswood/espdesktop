@@ -23,6 +23,10 @@ constexpr size_t PANEL_CONFIG_EXPANDED_FLASH_START =
     2 * panel_config_flash_slot_stride(PANEL_CONFIG_EXPANDED_FLASH_SLOT_BYTES);
 static_assert(PANEL_CONFIG_LEGACY_FLASH_END < PANEL_CONFIG_EXPANDED_FLASH_START);
 
+// Image records and journals live between the two layout storage regions.
+constexpr size_t CARD_IMAGE_STORAGE_START = PANEL_CONFIG_LEGACY_FLASH_END;
+constexpr size_t CARD_IMAGE_STORAGE_END = PANEL_CONFIG_EXPANDED_FLASH_START;
+
 constexpr size_t panel_config_partition_bytes(size_t size) {
   return size == PANEL_DATA_PARTITION_BYTES ? size - PANEL_IDENTITY_STORAGE_BYTES : 0;
 }
