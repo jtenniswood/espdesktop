@@ -2,7 +2,7 @@
 
 Open [index.html](index.html) in a current browser from a local checkout. All assets come from this repository. The gallery is separate from the published documentation site.
 
-- [Open Folio in the dark docs style](index.html#folio/brand). It uses the screen guide’s Instrument Serif headings, Inter text and blue buttons throughout. Turn off **EspDesktop style** to compare the original warm palette. Opening Folio fetches the current star count from GitHub. The Star link still works without the count if the request fails.
+- [Open Folio with the dark docs palette](index.html#folio/brand). The shorter hero opens directly with the desk photograph and headline. Turn off **EspDesktop style** to compare the warm colours with the same typography, buttons and spacing.
 - [Compare five desk layouts](index.html#layouts) with the same photography, price, timed examples and launcher. Try [22 · Folio](index.html#folio) in Instrument Serif, [23 · Press](index.html#press) in Anton, [24 · Switchboard](index.html#switchboard) in Space Grotesk, [25 · Bench](index.html#bench) in IBM Plex Mono and [26 · Vista](index.html#vista) in Fraunces. Turn off **EspDesktop style** to see each layout’s own typeface.
 - [**21 · Desk Control**](index.html#desk) leads with the screen price and desk photography. The desk photos cycle every seven seconds. Pause or play the examples, or choose Apps, Slack, OBS Studio or Audio directly. Reduced motion starts the tour paused. **What you need** shows the hardware cost and free software. **Try the demo** jumps to the app launcher.
 - [Open the five cartoon concepts](index.html#cartoons) and tap any app on the hero panel. **Tap Dash** makes Tap Pal wave, **Cloud Nine** flaps its wings, **Kapow** pops, **Paws Off** wakes the cat and **Bonus Level** collects points. Nothing opens on your computer. The full app launcher demo stays below each product story.
@@ -18,4 +18,4 @@ Open [index.html](index.html) in a current browser from a local checkout. All as
 
 Product copy and indicative display prices come from [the homepage](../../docs/index.md). The illustrations are conceptual.
 
-The gallery uses the website’s Instrument Serif, Inter (the Latin variable font from VitePress 1.6.4) and four Latin WOFF2 files from Fontsource. The files in [fonts](fonts/) include the SIL Open Font License for each face. Anton and Space Grotesk use Fontsource 5.3.1. Fraunces and IBM Plex Mono use 5.3.2.
+The gallery uses the website’s Instrument Serif and four Latin WOFF2 files from Fontsource. The files in [fonts](fonts/) include the SIL Open Font License for each face. Anton and Space Grotesk use Fontsource 5.3.1. Fraunces and IBM Plex Mono use 5.3.2.
