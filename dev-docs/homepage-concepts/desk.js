@@ -18,11 +18,47 @@ const deskViews = [
   }
 ]
 
+// Match the docs' GitHubStars badge. Only request the count when Folio is opened.
+const githubRepo = 'jtenniswood/espdesktop'
+const githubStars = `<a class="github-stars" href="https://github.com/${githubRepo}" target="_blank"
+    rel="noopener noreferrer" aria-label="Star EspDesktop on GitHub" title="Star EspDesktop on GitHub">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+    <path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z"/>
+  </svg>
+  <span>Star</span><span class="star-count" hidden></span>
+</a>`
+
+let starRequest
+async function fetchStars() {
+  const response = await fetch(`https://api.github.com/repos/${githubRepo}`, {
+    headers: { Accept:'application/vnd.github+json' }
+  })
+  if (!response.ok) return
+  const {stargazers_count} = await response.json()
+  if (Number.isSafeInteger(stargazers_count) && stargazers_count >= 0) return stargazers_count
+}
+
+async function showStars(badge) {
+  starRequest ??= fetchStars().catch(() => undefined)
+  const count = await starRequest
+  if (count == null) {
+    // Keep a working link when offline or rate-limited. Retry on the next visit.
+    starRequest = undefined
+    return
+  }
+  const label = badge.querySelector('.star-count')
+  label.textContent = count.toLocaleString('en', {notation:'compact'})
+  label.hidden = false
+  badge.title = `Star EspDesktop on GitHub · ${count.toLocaleString('en')} ${count === 1 ? 'star' : 'stars'}`
+  badge.setAttribute('aria-label', badge.title)
+}
+
 const deskControl = {
   id:'desk', name:'Desk Control',
   summary:'A £20 touchscreen in use. Choose an activity to see the controls on the desk.',
-  hero:()=>`<header class="top">
+  hero:(extraNav = '')=>`<header class="top">
       <nav>${link('Which screen?',guide)}${btn('Setup','setup')}${btn('FAQ','questions')}</nav>
+      ${extraNav}
       ${link('Get the free app '+more,'/download','nav-cta')}
     </header>
     <div class="desk-pitch">
@@ -63,7 +99,7 @@ const deskControl = {
 
 // Keep the same content, tour and launcher while comparing five hero compositions.
 const deskLayouts = [
-  {id:'folio', name:'Folio', summary:'Instrument Serif · A full-height photograph and an italic price.'},
+  {id:'folio', name:'Folio', hero:()=>deskControl.hero(githubStars), summary:'Instrument Serif · A full-height photograph and an italic price.'},
   {id:'press', name:'Press', summary:'Anton · A condensed poster in cobalt and yellow.'},
   {id:'switchboard', name:'Switchboard', summary:'Space Grotesk · A wide headline with a playlist of shortcuts beside the screen.'},
   {id:'bench', name:'Bench', summary:'IBM Plex Mono · A hardware catalogue with numbered controls.'},
@@ -72,6 +108,9 @@ const deskLayouts = [
 
 // One animation drives both the time indicator and the next photograph.
 function connectDeskExamples(page) {
+  const badge = page.querySelector('.github-stars')
+  if (badge) showStars(badge)
+
   const shot = page.querySelector('.desk-shot')
   const captions = page.querySelectorAll('.desk-pitch p')
   const choices = page.querySelectorAll('.desk-views button')

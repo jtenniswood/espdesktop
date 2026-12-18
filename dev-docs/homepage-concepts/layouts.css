@@ -41,6 +41,35 @@
 .folio h1 { font:400 8.2cqw/.93 var(--book); letter-spacing:-.026em }
 .folio h1 em { font-style:italic }
 .folio .desk-views button>span:first-child { border-radius:0 }
+.folio .top { --detail-size:.875rem; gap:12px; justify-content:space-between; font-size:var(--detail-size) }
+.sheet .folio .top nav { gap:clamp(12px,1.5cqw,26px) }
+.folio .github-stars {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none;
+  margin-left:auto; padding:0 10px; min-width:104px; min-height:32px; border:1px solid var(--rule);
+  border-radius:7px; font-size:13px; font-weight:600; line-height:1;
+}
+.folio .github-stars svg { color:#d19a00; width:14px; height:14px }
+.folio .star-count {
+  min-width:28px; padding-left:6px; border-left:1px solid var(--rule);
+  color:var(--muted,inherit); font-variant-numeric:tabular-nums; text-align:center;
+}
+.folio .github-stars:hover { border-color:var(--accent); color:var(--accent); background:var(--soft,transparent); filter:none }
+.folio .github-stars:hover .star-count { color:inherit }
+@container (max-width:760px) {
+  .folio .github-stars { margin-left:0; min-height:40px }
+}
+@container (761px <= width < 1300px) {
+  .folio .top { gap:8px }
+  .sheet .folio .top nav { gap:10px; font-size:13px }
+}
+@container (761px <= width < 1130px) {
+  .folio .nav-cta svg { display:none }
+}
+@container (width <= 380px) or (761px <= width < 1300px) {
+  .folio .github-stars { min-width:62px; padding-inline:6px }
+  .folio .github-stars:has(.star-count:not([hidden])) span:first-of-type { display:none }
+  .folio .star-count { min-width:0; border:0; padding:0 }
+}
 
 /* Press · type and the diagonal edge of the photo share a poster. */
 .sheet .press { --accent:#193de5 }
@@ -102,7 +131,7 @@
   .sheet .folio .hero {
     grid-template:max(64px,7cqw) 1fr auto / 51fr 41fr; padding-right:4cqw; column-gap:4cqw;
   }
-  .folio .top { justify-content:space-between; border-bottom:1px solid var(--rule) }
+  .folio .top { border-bottom:1px solid var(--rule) }
   .folio .desk-shot { grid-area:1 / 1 / 4; min-height:100% }
   .folio .desk-playback { right:51cqw }
   .folio .desk-pitch { padding-block:2cqw }
