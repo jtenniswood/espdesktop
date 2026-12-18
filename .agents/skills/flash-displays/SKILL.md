@@ -1,6 +1,6 @@
 ---
 name: flash-displays
-description: Flash and test the EspDesktop S3 by default or the 7-inch P4 V3 when named, using the active worktree and pinned ESPHome. Use for /flash-displays or display firmware upload requests.
+description: Flash and test the EspDesktop S3 by default or a named 7-inch or 10-inch P4 V3, using the active worktree and pinned ESPHome. Use for /flash-displays or display firmware upload requests.
 ---
 
 # Flash Displays
@@ -13,9 +13,10 @@ Use the requested development display in the active repository worktree.
 | --- | --- | --- |
 | 4-inch S3 (4848S040) | `192.168.6.100` | `devices/guition-esp32-s3-4848s040` |
 | 7-inch P4 V3 (JC1060P470) | `192.168.6.107` | `devices/guition-esp32-p4-jc1060p470-v3` |
+| 10.1-inch P4 V3 (JC8012P4A1) | `192.168.6.108` | `devices/guition-esp32-p4-jc8012p4a1-v3` |
 
 - `/flash-displays` with no target, `all`, or `all displays` means the S3 only. State that scope before starting.
-- Explicit requests for the 7-inch, 7inch, or 7-inch V3 select the 7-inch P4 V3. Flash both when the user explicitly names both. If the user specifies another model or revision, explain which displays this skill supports.
+- Explicit requests for the 7-inch, 7inch, or 7-inch V3 select the 7-inch P4 V3. Explicit requests for the 10-inch, 10inch, 10.1-inch, or 10-inch V3 select the 10.1-inch P4 V3. Flash each display the user explicitly names. If the user specifies another model or revision, explain which displays this skill supports.
 - Pass the selected display's bare IP to ESPHome, even if the user supplies it as an HTTP URL. Ask if the user supplies a different address for a named display.
 - Use USB only when explicitly requested and the connected device is identified as the S3. Do not guess the connected hardware from the port name alone.
 - Editing this skill does not authorize a flash or device test.
@@ -63,7 +64,7 @@ Never display the secrets file, include its contents in command output, or add i
 1. Resolve the active repository root with `git rev-parse --show-toplevel` and check `git status --short --branch`. Flash the selected worktree and branch; do not switch branches or pull as part of flashing. Preserve unrelated local changes and disclose when the flash uses a dirty checkout.
 2. Confirm the selected display or displays and resolve each YAML as described above.
 3. Prepare and verify each selected display's secrets link.
-4. For OTA, check each selected address with `ping -c 2 -W 1000 <address>`. Before flashing the 7-inch, read `http://192.168.6.107/espdesktop/version.json` and require `device_slug` to be `guition-esp32-p4-jc1060p470-v3`. If it is unavailable or identifies a different profile, pause the 7-inch flash and report the result.
+4. For OTA, check each selected address with `ping -c 2 -W 1000 <address>`. Before flashing either P4, read `http://<address>/espdesktop/version.json` at the address in the table. Require `project_name` to equal `jtenniswood.espdesktop` and `device_slug` to match the selected configuration directory name. If the endpoint is unavailable or the identity differs, pause that display’s flash and report the result.
 5. For explicitly requested USB, list `/dev/cu.*` ports. Prefer `/dev/cu.usbmodem201301`, or the sole obvious USB modem port, after confirming the connected display is the S3. Ask if its identity or port is unclear.
 6. Run the project wrapper below. It requires the ESPHome version pinned by `.github/esphome.env` and builds from the active local repository checkout.
 7. After each successful OTA upload, ping that display again and verify its profile at `/espdesktop/version.json`. If the display is still rebooting, retry once after a short delay. Report each display's outcome independently.
@@ -79,6 +80,9 @@ python3 scripts/local_esphome.py devices/guition-esp32-s3-4848s040/dev.yaml run 
 
 # 7-inch P4 V3 over OTA
 python3 scripts/local_esphome.py devices/guition-esp32-p4-jc1060p470-v3/dev.yaml run --device 192.168.6.107 --no-logs
+
+# 10.1-inch P4 V3 over OTA
+python3 scripts/local_esphome.py devices/guition-esp32-p4-jc8012p4a1-v3/dev.yaml run --device 192.168.6.108 --no-logs
 
 # S3 over USB, only when explicitly requested and identified as S3
 python3 scripts/local_esphome.py devices/guition-esp32-s3-4848s040/dev.yaml run --device /dev/cu.usbmodem201301 --no-logs
