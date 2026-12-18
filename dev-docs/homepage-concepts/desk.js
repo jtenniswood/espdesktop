@@ -22,35 +22,28 @@ const deskControl = {
   id:'desk', name:'Desk Control',
   summary:'A £20 touchscreen in use. Choose an activity to see the controls on the desk.',
   hero:()=>`<header class="top">
-      ${mark}
       <nav>${link('Which screen?',guide)}${btn('Setup','setup')}${btn('FAQ','questions')}</nav>
       ${link('Get the free app '+more,'/download','nav-cta')}
     </header>
     <div class="desk-pitch">
       <h1>Put your <br>shortcuts on <br><em>a <span>£20</span> screen.</em></h1>
-      <p aria-live="polite">${deskViews[0].copy}</p>
+      <div class="desk-descriptions">
+        ${deskViews.map(({copy},i)=>`<p aria-hidden="${i!==0}">${copy}</p>`).join('')}
+      </div>
       ${actions(btn('What you need','story','cta'))}
     </div>
     <figure class="desk-shot" data-view="desk">${photo('desk')}</figure>
-    <div class="desk-views" role="group" aria-label="See the screen in use">
-      ${deskViews.map(({key,name,task},i)=>`<button aria-pressed="${i===0}" aria-label="${name} — ${task}">
-        <span aria-hidden="true">${photo(key)}</span>
-        <span><strong>${name}</strong><span>${task}</span></span>
-      </button>`).join('')}
+    <div class="desk-controls">
+      <button class="desk-playback" aria-label="Pause examples"></button>
+      <div class="desk-views" role="group" aria-label="See the screen in use">
+        ${deskViews.map(({key,name,task},i)=>`<button aria-pressed="${i===0}" aria-label="${name} — ${task}">
+          <span aria-hidden="true">${photo(key)}</span>
+          <span><strong>${name}</strong><span>${task}</span></span>
+          <i class="desk-progress" aria-hidden="true"></i>
+        </button>`).join('')}
+      </div>
     </div>`,
-  connect:page=>{
-    const shot = page.querySelector('.desk-shot')
-    const description = page.querySelector('.desk-pitch p')
-    const choices = page.querySelectorAll('.desk-views button')
-    choices.forEach((button,i) => button.onclick = () => {
-      const {key,copy} = deskViews[i]
-      if (shot.dataset.view === key) return
-      shot.dataset.view = key
-      shot.innerHTML = photo(key)
-      description.textContent = copy
-      choices.forEach(choice=>pressed(choice,choice===button))
-    })
-  },
+  connect:connectDeskExamples,
   story:()=>`<section class="story" tabindex="-1">
     <div>
       <h2>What you need</h2>
@@ -66,4 +59,72 @@ const deskControl = {
     ${photo('pairing')}
   </section>`,
   close:'From box to desk'
+}
+
+// One animation drives both the time indicator and the next photograph.
+function connectDeskExamples(page) {
+  const shot = page.querySelector('.desk-shot')
+  const captions = page.querySelectorAll('.desk-pitch p')
+  const choices = page.querySelectorAll('.desk-views button')
+  const toggle = page.querySelector('.desk-playback')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let current = 0
+  let paused = reduced.matches
+  let visible = false
+  let progress
+
+  function syncPlayback() {
+    if (paused || !visible || document.hidden) {
+      progress?.pause()
+      return
+    }
+    if (progress) {
+      progress.play()
+      return
+    }
+    progress = choices[current].querySelector('.desk-progress').animate(
+      {transform:['scaleX(0)','scaleX(1)']}, {duration:7000}
+    )
+    progress.onfinish = () => select((current + 1) % choices.length)
+  }
+
+  function select(index) {
+    progress?.cancel()
+    progress = null
+    current = index
+    const {key} = deskViews[index]
+    if (shot.dataset.view !== key) {
+      shot.dataset.view = key
+      shot.innerHTML = photo(key)
+      choices.forEach((button,i) => pressed(button,i === index))
+      captions.forEach((caption,i) => caption.setAttribute('aria-hidden',i !== index))
+    }
+    syncPlayback()
+  }
+
+  function setPaused(value) {
+    paused = value
+    toggle.dataset.paused = String(paused)
+    toggle.title = paused ? 'Play examples' : 'Pause examples'
+    toggle.setAttribute('aria-label',toggle.title)
+    syncPlayback()
+  }
+
+  choices.forEach((button,i) => button.onclick = () => select(i))
+  toggle.onclick = () => setPaused(!paused)
+  setPaused(paused)
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    syncPlayback()
+  })
+  visibility.observe(page.querySelector('.hero'))
+  const motionChanged = () => { if (reduced.matches) setPaused(true) }
+  reduced.addEventListener('change',motionChanged)
+  document.addEventListener('visibilitychange',syncPlayback)
+  return () => {
+    visibility.disconnect()
+    reduced.removeEventListener('change',motionChanged)
+    document.removeEventListener('visibilitychange',syncPlayback)
+    progress?.cancel()
+  }
 }

@@ -154,7 +154,10 @@ window.addEventListener('keydown',event=>{
   if (event.key === 'ArrowLeft') step(-1)
 })
 
+let disconnectConcept
 function route() {
+  disconnectConcept?.()
+  disconnectConcept = undefined
   const previous = current
   const [id, style] = location.hash.slice(1).split('/')
   current = concepts.findIndex(c=>c.id === id)
@@ -177,7 +180,7 @@ function route() {
   $('#current').innerHTML = `<b>${num(current+1)} / ${concepts.length}</b>${c.name}`
   stage.innerHTML = render(c,false)
   wirePage(c.id)
-  c.connect?.(stage.querySelector('article'))
+  disconnectConcept = c.connect?.(stage.querySelector('article'))
   if (previous < 0) $('#back').focus({preventScroll:true})
   window.scrollTo(0,0)
 }
