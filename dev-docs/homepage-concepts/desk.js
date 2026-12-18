@@ -2,7 +2,7 @@
 const deskViews = [
   {
     key:'desk', name:'Apps', task:'Launch your favourites',
-    copy:'Open apps, search Slack or record in OBS with a tap on a 4-inch touchscreen. EspDesktop is free for Mac and Windows.'
+    copy:'Open apps, search Slack or record in OBS with a tap on a 4‑inch touchscreen. EspDesktop is free for Mac and Windows.'
   },
   {
     key:'slack', name:'Slack', task:'Jump to unread messages',

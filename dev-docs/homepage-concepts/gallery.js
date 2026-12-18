@@ -58,7 +58,7 @@ function updatePicks() {
   pressed($('#saved'), filter === 'saved')
   pressed($('#everything'), filter === 'all')
   pressed($('#latest'), filter === 'new')
-  pressed($('#layouts'), filter === 'layouts')
+  pressed($('#layout-filter'), filter === 'layouts')
   pressed($('#cartoons'), filter === 'cartoons')
   $('#empty').hidden = filter !== 'saved' || picks.size > 0
   grid.classList.toggle('latest', collections.has(filter))
@@ -83,7 +83,7 @@ function togglePick(i) {
   updatePicks()
   try { localStorage.setItem(storageKey,JSON.stringify([...picks])) } catch {}
 }
-$('#layouts').onclick = () => { location.hash = conceptHash('layouts') }
+$('#layout-filter').onclick = () => { location.hash = conceptHash('layouts') }
 $('#cartoons').onclick = () => { location.hash = conceptHash('cartoons') }
 $('#latest').onclick = () => { location.hash = conceptHash('new') }
 $('#saved').onclick = () => { location.hash = conceptHash('saved') }

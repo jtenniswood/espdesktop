@@ -27,7 +27,7 @@
   position:relative; inset:auto; z-index:0; width:auto; mask-image:none; overflow:hidden;
 }
 .variation .desk-shot .photo { position:absolute; inset:0; object-position:52% 20% }
-.variation .desk-descriptions p { color:inherit; text-wrap:balance; hyphens:none }
+.variation .desk-descriptions p { color:inherit; text-wrap:balance }
 .variation .actions .cta { background:var(--accent); color:var(--on) }
 .variation .desk-views button { border-color:var(--rule) }
 .variation .desk-views button[aria-pressed="false"]:hover { border-color:currentColor }
