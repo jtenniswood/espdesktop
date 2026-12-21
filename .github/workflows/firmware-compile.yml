@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          path: espdesktop-pr-device-matrix
           sparse-checkout: |
             builds/*.yaml
             common/assets/*.yaml
@@ -57,6 +58,7 @@ jobs:
 
       - name: Generate device matrix
         id: matrix
+        working-directory: espdesktop-pr-device-matrix
         env:
           REQUESTED_DEVICE: ${{ inputs.device }}
         run: |
