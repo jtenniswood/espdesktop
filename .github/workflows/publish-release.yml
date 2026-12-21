@@ -86,6 +86,15 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ inputs.candidate_run }}
 
+      - name: Download the tested experimental Linux installer
+        uses: actions/download-artifact@v8
+        with:
+          name: EspDesktop-Companion-Ubuntu
+          path: dist/linux
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.candidate_run }}
+
       - name: Download the tested candidate manifest
         uses: actions/download-artifact@v8
         with:
@@ -103,6 +112,7 @@ jobs:
         run: |
           python3 scripts/companion_release.py verify \
             --firmware-dir dist/firmware --companion-dir dist/companion --windows-dir dist/windows \
+            --linux-package dist/linux/espdesktop-companion-linux.deb \
             --source-revision "${SOURCE_SHA}" \
             --version "${RELEASE_TAG}" --out dist/companion/companion-compatibility.json \
             --tested-fingerprint "${CONFIRMED_FINGERPRINT}"
@@ -142,6 +152,7 @@ jobs:
             "${COMPANION_FEED}"
             dist/companion/companion-compatibility.json
             dist/windows/*.exe
+            dist/linux/espdesktop-companion-linux.deb
           )
           if [[ "${RELEASE_TAG}" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             RELEASE_VERSION="${BASH_REMATCH[1]}"

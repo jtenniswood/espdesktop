@@ -180,7 +180,7 @@ jobs:
       - name: Stage the hosted editor loader
         run: node scripts/build_web_bundle.js --bridge-only > docs/public/webserver/www.js
 
-      - name: Find the latest stable Mac installer
+      - name: Find the published Mac and experimental Linux installers
         id: mac-download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -207,12 +207,21 @@ jobs:
                 "guition-esp32-s3-4848s040.ota.bin"] - $assets == []) |
               .tag_name] | first // empty' "${RELEASES}")
           echo "matched_tag=${MATCHED_TAG}" >> "${GITHUB_OUTPUT}"
+          LINUX_TAG=$(jq -rs '[.[][] |
+            select((.draft or .prerelease) | not) |
+            .tag_name as $tag |
+            select($tag | test("^v?[0-9]+\\.[0-9]+\\.[0-9]+$")) |
+            select(any(.assets[]; .state == "uploaded" and .name == "espdesktop-companion-linux.deb")) |
+            {tag: $tag, version: ($tag | ltrimstr("v") | split(".") | map(tonumber))}
+          ] | max_by([.version, .tag]) | .tag // empty' "${RELEASES}")
+          echo "linux_tag=${LINUX_TAG}" >> "${GITHUB_OUTPUT}"
 
       - name: Build docs
         env:
           ESPDESKTOP_MAC_RELEASE_DATE: ${{ steps.mac-download.outputs.release_date }}
           ESPDESKTOP_MAC_RELEASE_TAG: ${{ steps.mac-download.outputs.tag }}
           ESPDESKTOP_MATCHED_RELEASE_TAG: ${{ steps.mac-download.outputs.matched_tag }}
+          ESPDESKTOP_LINUX_RELEASE_TAG: ${{ steps.mac-download.outputs.linux_tag }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
         run: npm run docs:build
 
