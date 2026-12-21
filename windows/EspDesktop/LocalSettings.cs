@@ -31,6 +31,7 @@ internal sealed class LocalSettings
 {
     public bool AllApps { get; set; } = true;
     public bool Shortcuts { get; set; }
+    public bool ReuseOpenApps { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
     public bool InstallUpdates { get; set; }
     public Version? LastNotifiedUpdate { get; set; }
