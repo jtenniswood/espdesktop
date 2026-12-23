@@ -157,7 +157,7 @@ Tap **Slack** for its shortcuts or **Finder** for example folders. Tap the app i
 
 <div class="homepage-steps">
 
-1. **Get the display** Look for the 4-inch Guition ESP32-S3 4848S040. [Where to buy](/screens/4848s040#where-to-buy)
+1. **Get the display** Look for the 4-inch Guition ESP32-S3 4848S040. [Where to buy](/screens/4848s040#where-to-buy) · [Compare displays](/getting-started/choose-a-display)
 2. **Install the firmware** Connect the display over USB and run the installer in Chrome or Edge. Then join your 2.4 GHz Wi-Fi network. [Install guide](/screens/4848s040#install)
 3. **Pair the free app** Install EspDesktop, select your display and enter the code on its screen. [macOS setup](/macos) · [Windows setup](/windows)
 
