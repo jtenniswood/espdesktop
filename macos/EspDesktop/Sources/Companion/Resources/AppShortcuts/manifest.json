@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 31,
+  "catalogueVersion": 32,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -54,6 +54,9 @@
     {
       "path": "audacity.json",
       "offline": true
+    },
+    {
+      "path": "autodesk-fusion.json"
     },
     {
       "path": "bambu-studio.json",

@@ -35,6 +35,7 @@ inline const char *app_label(const std::string &app) {
   if (app == "company.thebrowser.Browser") return "Arc";
   if (app == "io.github.jtenniswood.athena") return "Athena";
   if (app == "org.audacityteam.audacity") return "Audacity";
+  if (app == "com.autodesk.fusion360") return "Autodesk Fusion";
   if (app == "com.bambulab.bambu-studio") return "BambuStudio";
   if (app == "net.shinyfrog.bear") return "Bear";
   if (app == "com.apple.iBooksX") return "Books";
@@ -129,6 +130,7 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "company.thebrowser.Browser") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
   if (app == "io.github.jtenniswood.athena") return id == "100" || id == "101" || id == "102" || id == "103" || id == "104" || id == "105" || id == "106" || id == "107" || id == "108" || id == "109" || id == "110" || id == "111" || id == "112" || id == "113" || id == "114" || id == "115" || id == "116" || id == "117" || id == "118" || id == "119" || id == "120" || id == "121" || id == "122" || id == "123" || id == "124" || id == "125";
   if (app == "org.audacityteam.audacity") return id == "0" || id == "1";
+  if (app == "com.autodesk.fusion360") return id == "26" || id == "27" || id == "28" || id == "29" || id == "38" || id == "39" || id == "40" || id == "41";
   if (app == "com.bambulab.bambu-studio") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
   if (app == "net.shinyfrog.bear") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
   if (app == "com.apple.iBooksX") return id == "29" || id == "30" || id == "31" || id == "32" || id == "2" || id == "3" || id == "4" || id == "1" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11" || id == "12" || id == "13" || id == "14" || id == "15" || id == "16" || id == "17" || id == "18" || id == "19" || id == "20" || id == "21" || id == "22" || id == "23" || id == "0" || id == "24" || id == "25" || id == "26" || id == "27" || id == "28";

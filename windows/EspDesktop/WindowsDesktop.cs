@@ -633,6 +633,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private static bool Matches(StartApp app, (string? Aumid, string? Executable) identity) =>
         (!string.IsNullOrEmpty(identity.Aumid) && app.Target.Equals(identity.Aumid, StringComparison.OrdinalIgnoreCase)) ||
         (app.Executable is not null && identity.Executable is not null && app.Executable.Equals(identity.Executable, StringComparison.OrdinalIgnoreCase)) ||
+        WindowsPresets.IsFusionWindow(app.Executable, identity.Executable) ||
         (app.IRacingInstall is { } install && WindowsPresets.IsIRacingSimulator(install, identity.Executable));
 
     private static (string? Aumid, string? Executable) ReadWindow(nint window)
