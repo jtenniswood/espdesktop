@@ -49,6 +49,7 @@ ParsedCfg grid_layout_card_config(int, const std::string &type) {
 int cough_presses = 0;
 void cough_button_press(lv_obj_t *) { ++cough_presses; }
 bool navigation = false;
+bool companion_dictation_card(const ParsedCfg &card) { return card.entity == "dictation"; }
 bool navigation_handle_button_press(const ParsedCfg &, int, lv_obj_t *) { return navigation; }
 int calls = 0;
 void handle_button_click(const std::string &config, int, lv_obj_t *button, bool touch_followup = false) {

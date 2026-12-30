@@ -51,6 +51,16 @@ internal static class WindowsPresets
         return ByExecutable.GetValueOrDefault(name);
     }
 
+    // Fusion's Start menu shortcut can point to a launcher beside the CAD executable.
+    public static bool IsFusionWindow(string? launcher, string? executable)
+    {
+        if (launcher is null || executable is null ||
+            !Path.GetFileName(launcher).Equals("FusionLauncher.exe", StringComparison.OrdinalIgnoreCase) ||
+            !Path.IsPathFullyQualified(launcher)) return false;
+        var expected = Path.Combine(Path.GetDirectoryName(launcher)!, "Fusion360.exe");
+        return expected.Equals(executable, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string? IRacingInstallDirectory(string? launcher)
     {
         if (launcher is null) return null;
