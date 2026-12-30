@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 32,
+  "catalogueVersion": 33,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -211,6 +211,9 @@
     {
       "path": "microsoft-word.json",
       "offline": true
+    },
+    {
+      "path": "muse.json"
     },
     {
       "path": "music.json",

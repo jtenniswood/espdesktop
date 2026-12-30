@@ -75,6 +75,7 @@ inline const char *app_label(const std::string &app) {
   if (app == "com.microsoft.Powerpoint") return "Microsoft PowerPoint";
   if (app == "com.microsoft.teams2") return "Microsoft Teams";
   if (app == "com.microsoft.Word") return "Microsoft Word";
+  if (app == "com.meta.endo") return "Muse";
   if (app == "com.apple.Music") return "Music";
   if (app == "com.apple.Notes") return "Notes";
   if (app == "notion.id") return "Notion";
@@ -170,6 +171,7 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   if (app == "com.microsoft.Powerpoint") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8";
   if (app == "com.microsoft.teams2") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8";
   if (app == "com.microsoft.Word") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4";
+  if (app == "com.meta.endo") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9" || id == "10" || id == "11" || id == "17" || id == "18" || id == "19";
   if (app == "com.apple.Music") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5";
   if (app == "com.apple.Notes") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4";
   if (app == "notion.id") return id == "0" || id == "1" || id == "2" || id == "3" || id == "4" || id == "5" || id == "6" || id == "7" || id == "8" || id == "9";
@@ -212,6 +214,6 @@ inline bool has_shortcut(const std::string &app, const std::string &id) {
   return false;
 }
 inline bool has_global_shortcuts(const std::string &app) {
-  return app == "com.barut.OmniWM" || app == "com.superduper.superwhisper" || app == "so.yogurt.app";
+  return app == "com.meta.endo" || app == "com.barut.OmniWM" || app == "com.superduper.superwhisper" || app == "so.yogurt.app";
 }
 }  // namespace companion_shortcut_catalog
