@@ -6,7 +6,7 @@ let package = Package(
     name: "EspDesktop",
     platforms: [.macOS(.v13)],
     products: [.executable(name: "EspDesktop", targets: ["Companion"])],
-    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0")],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],
     targets: [
         .executableTarget(
             name: "Companion",
