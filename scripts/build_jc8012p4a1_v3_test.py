@@ -45,7 +45,7 @@ def main() -> None:
         return content
 
     toolchain = run(["-c", "import json; from esphome.components.esp32 import ESP_IDF_FRAMEWORK_VERSION_LOOKUP as v; "
-                     "r=v['recommended']; assert (r.major,r.minor)==(5,5) and r.patch>=5, r; "
+                     "r=v['recommended']; assert (r.major,r.minor,r.patch)>=(6,1,1), r; "
                      "print(json.dumps({'esp_idf':str(r)}))"], "toolchain.json", python=True)
     options = ["-s", "firmware_version", version]
     print(f"Building {version}; logs: {output}", flush=True)
