@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>EspDesktop · Twenty-six homepage concepts</title>
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="homepages.css">
+  <link rel="stylesheet" href="editions.css">
+  <link rel="stylesheet" href="cartoons.css">
+  <link rel="stylesheet" href="desk.css">
+  <link rel="stylesheet" href="layouts.css">
+  <link rel="stylesheet" href="brand.css">
+</head>
+<body>
+  <noscript>Enable JavaScript to see the twenty-six homepage concepts.</noscript>
+  <main id="overview">
+    <header class="intro">
+      <div>
+        <div class="signature"><i></i> EspDesktop</div>
+        <h1>Twenty-six homepage concepts</h1>
+        <p>Open a design to try it. Compare the layouts with EspDesktop’s original type and colours.</p>
+      </div>
+      <div class="options">
+        <button class="brand-toggle" aria-pressed="false"><i aria-hidden="true">Aa</i> EspDesktop style</button>
+        <div class="filter">
+          <button id="layout-filter" aria-pressed="false">Layouts</button>
+          <button id="cartoons" aria-pressed="false">Cartoons</button>
+          <button id="latest" aria-pressed="false">11–15</button>
+          <button id="everything" aria-pressed="true">All 26</button>
+          <button id="saved" aria-pressed="false">Favourites <span>0</span></button>
+        </div>
+      </div>
+    </header>
+    <div id="grid"></div>
+    <p id="empty" hidden>Star a design to add it here. <button>Show all designs</button></p>
+  </main>
+  <main id="reader" hidden>
+    <nav aria-label="Concept viewer" class="toolbar">
+      <button id="back" aria-label="Back to gallery"></button>
+      <div id="current" aria-live="polite"></div>
+      <div id="dash-colours" role="group" aria-label="Tap Dash colours" hidden>
+        <button data-palette="sky" aria-label="Sky blue" title="Sky blue"></button>
+        <button data-palette="sunshine" aria-label="Sunshine" title="Sunshine"></button>
+        <button data-palette="mint" aria-label="Mint" title="Mint"></button>
+        <button data-palette="pink" aria-label="Bubblegum" title="Bubblegum"></button>
+        <button data-palette="coral" aria-label="Coral" title="Coral"></button>
+        <button data-palette="cobalt" aria-label="Cobalt" title="Cobalt"></button>
+      </div>
+      <button id="favourite" aria-pressed="false" aria-label="Favourite"></button>
+      <button class="brand-toggle" aria-pressed="false" aria-label="EspDesktop style" title="EspDesktop style"><i aria-hidden="true">Aa</i><span>EspDesktop style</span></button>
+      <select id="journal-colours" aria-label="Desk Journal colours" hidden>
+        <option value="">Original</option>
+        <option value="blue">Mist blue</option>
+        <option value="cobalt">Cobalt</option>
+        <option value="navy">Navy</option>
+        <option value="brand">EspDesktop</option>
+      </select>
+      <button id="phone" aria-pressed="false" aria-label="Toggle phone preview"></button>
+      <button id="prev" aria-label="Previous concept" title="Previous (←)"></button>
+      <button id="next" aria-label="Next concept" title="Next (→)"></button>
+    </nav>
+    <div id="stage" class="sheet"></div>
+  </main>
+  <script src="art.js"></script>
+  <script src="concepts.js"></script>
+  <script src="editions.js"></script>
+  <script src="cartoons.js"></script>
+  <script src="desk.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>

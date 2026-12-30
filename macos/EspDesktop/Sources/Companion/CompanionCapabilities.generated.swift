@@ -64,6 +64,7 @@ enum CompanionCapabilities {
     static let cardModes: [String: String] = [
         "app": "Applications",
         "shortcut": "Keyboard Shortcut",
+        "dictation": "Dictation",
         "url": "Open URL",
         "folder": "Open folder",
         "obs": "OBS Scene",
