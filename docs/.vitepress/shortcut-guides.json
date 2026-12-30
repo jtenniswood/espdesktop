@@ -519,6 +519,16 @@
     ],
     "tip": "Use Find first to check the text you want to change. Select the paragraph you want to format before trying Hanging Indent."
   },
+  "muse": {
+    "appId": "com.meta.endo",
+    "workflow": "switching between conversations and looking up earlier messages",
+    "shortcuts": [
+      "Chat with Muse",
+      "Search Muse",
+      "New Side Chat"
+    ],
+    "tip": "Open Muse search or start a side chat from your display. On macOS, Quick Access and Start a Call use the default shortcuts shown in Muse."
+  },
   "music": {
     "appId": "com.apple.Music",
     "workflow": "finding music and creating playlists in Apple Music",
