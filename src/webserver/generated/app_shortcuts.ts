@@ -18,6 +18,7 @@ export interface AppShortcutApplication {
     readonly claudeShortcuts?: readonly AppShortcutDefinition[];
     readonly safariShortcuts?: readonly AppShortcutDefinition[];
     readonly moreShortcuts?: readonly AppShortcutDefinition[];
+    readonly panelShortcuts?: readonly AppShortcutDefinition[];
 }
 export const SHORTCUT_CATALOGUE_STARTER_ONLY = false;
 export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
@@ -4098,6 +4099,115 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.meta.endo",
+    "label": "Muse",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Chat with Muse",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "1",
+        "label": "Search Muse",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "2",
+        "label": "New Side Chat",
+        "shortcut": "command+t",
+        "icon": "Chat Plus"
+      },
+      {
+        "id": "3",
+        "label": "Find in Muse",
+        "shortcut": "command+f",
+        "icon": "Search"
+      },
+      {
+        "id": "4",
+        "label": "Search Chat",
+        "shortcut": "command+shift+k",
+        "icon": "Search"
+      },
+      {
+        "id": "5",
+        "label": "Open Settings",
+        "shortcut": "command+keycomma",
+        "icon": "Settings"
+      },
+      {
+        "id": "6",
+        "label": "Keyboard Shortcuts",
+        "shortcut": "command+keyslash",
+        "icon": "Keyboard"
+      },
+      {
+        "id": "7",
+        "label": "Open or Close All Panels",
+        "shortcut": "command+keyperiod",
+        "icon": "Application"
+      },
+      {
+        "id": "8",
+        "label": "Cycle Side Panels",
+        "shortcut": "command+b",
+        "icon": "Dock Left"
+      },
+      {
+        "id": "9",
+        "label": "Toggle Dictation",
+        "shortcut": "command+shift+d",
+        "icon": "Microphone"
+      },
+      {
+        "id": "10",
+        "label": "Comment on Media",
+        "shortcut": "command+shift+y",
+        "icon": "Comment Plus"
+      },
+      {
+        "id": "11",
+        "label": "Trim Video",
+        "shortcut": "command+shift+u",
+        "icon": "Video"
+      },
+      {
+        "id": "17",
+        "label": "Close Window",
+        "shortcut": "command+w",
+        "icon": "Close"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "18",
+        "label": "Quick Access",
+        "shortcut": "global.option+space",
+        "icon": "Lightning Bolt"
+      },
+      {
+        "id": "19",
+        "label": "Start a Call",
+        "shortcut": "global.option+command+space",
+        "icon": "Video"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "com.apple.Music",
     "label": "Music",
     "catalog": false,
@@ -4464,6 +4574,84 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Reopen Tab",
         "shortcut": "command+shift+t",
         "icon": "Tab Restore"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "com.barut.OmniWM",
+    "label": "OmniWM",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Focus Next Monitor",
+        "shortcut": "global.control+command+tab",
+        "icon": "Monitor"
+      },
+      {
+        "id": "1",
+        "label": "Switch to Workspace 1",
+        "shortcut": "global.option+1",
+        "icon": "View Grid"
+      },
+      {
+        "id": "2",
+        "label": "Switch to Workspace 2",
+        "shortcut": "global.option+2",
+        "icon": "View Grid"
+      },
+      {
+        "id": "3",
+        "label": "Switch to Workspace 3",
+        "shortcut": "global.option+3",
+        "icon": "View Grid"
+      },
+      {
+        "id": "4",
+        "label": "Switch to Workspace 4",
+        "shortcut": "global.option+4",
+        "icon": "View Grid"
+      },
+      {
+        "id": "5",
+        "label": "Switch to Workspace 5",
+        "shortcut": "global.option+5",
+        "icon": "View Grid"
+      },
+      {
+        "id": "6",
+        "label": "Switch to Workspace 6",
+        "shortcut": "global.option+6",
+        "icon": "View Grid"
+      },
+      {
+        "id": "7",
+        "label": "Switch to Workspace 7",
+        "shortcut": "global.option+7",
+        "icon": "View Grid"
+      },
+      {
+        "id": "8",
+        "label": "Switch to Workspace 8",
+        "shortcut": "global.option+8",
+        "icon": "View Grid"
+      },
+      {
+        "id": "9",
+        "label": "Switch to Workspace 9",
+        "shortcut": "global.option+9",
+        "icon": "View Grid"
       }
     ]
   },
@@ -5609,6 +5797,23 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.superduper.superwhisper",
+    "label": "Superwhisper",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Toggle Dictation",
+        "shortcut": "global.option+space",
+        "icon": "Microphone"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "ru.keepcoder.Telegram",
     "label": "Telegram",
     "catalog": false,
@@ -6175,6 +6380,100 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "so.yogurt.app",
+    "label": "Yogurt",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Search and Commands",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "1",
+        "label": "Toggle Ask Sidebar",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "2",
+        "label": "Meetings",
+        "shortcut": "command+1",
+        "icon": "Home"
+      },
+      {
+        "id": "3",
+        "label": "Toggle Sidebar",
+        "shortcut": "control+command+s",
+        "icon": "Dock Left"
+      },
+      {
+        "id": "4",
+        "label": "Open Ask",
+        "shortcut": "command+2",
+        "icon": "Chat"
+      },
+      {
+        "id": "5",
+        "label": "Settings",
+        "shortcut": "command+keycomma",
+        "icon": "Settings"
+      },
+      {
+        "id": "6",
+        "label": "Toggle Agenda",
+        "shortcut": "control+command+a",
+        "icon": "Calendar"
+      },
+      {
+        "id": "7",
+        "label": "New Note in Folder",
+        "shortcut": "command+n",
+        "icon": "Note Plus"
+      },
+      {
+        "id": "8",
+        "label": "Back",
+        "shortcut": "command+keybracketleft",
+        "icon": "Arrow Left"
+      },
+      {
+        "id": "9",
+        "label": "Forward",
+        "shortcut": "command+keybracketright",
+        "icon": "Arrow Right"
+      },
+      {
+        "id": "10",
+        "label": "Keyboard Shortcuts",
+        "shortcut": "command+keyslash",
+        "icon": "Keyboard"
+      },
+      {
+        "id": "11",
+        "label": "Open Trash",
+        "shortcut": "command+3",
+        "icon": "Delete"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "12",
+        "label": "Toggle Dictation",
+        "shortcut": "global.command+shift+space",
+        "icon": "Microphone"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "us.zoom.xos",
     "label": "Zoom",
     "catalog": false,
@@ -6293,6 +6592,7 @@ export const EXPANDED_SHORTCUTS: Readonly<Record<string, string>> = {
   "com.microsoft.Powerpoint": "a1_4115Create new presentation\n11_4116Open presentation\n11z4117Print presentation\n11B411mRedo last action\n10y411lCut selected content\n11s411jPaste content\n11O410aSelect all\n105411aQuit PowerPoint\n10m4914Add comment\n11y410DInsert hyperlink\n1094018Next slide while editing\n1084019Previous slide while editing\n10_4a1gSwitch Outline and Thumbnail panes\n11_4g13Return to first slide in slideshow\n11_400iSpecific slide in slideshow\n11I440iStart Presenter View\n11_401eAdvance animation or slide\n11_401cAdvance animation or slide Right\n11_400fAdvance animation or slide Down\n11_4018Advance animation or slide\n11_4015Advance animation or slide\n1084013Go back animation or slide\n108401iGo back animation or slide\n1084019Go back animation or slide\n1084017Go back animation or slide\n108400eGo back animation or slide\n11_400jEnd slideshow\n11_400KEnd slideshow\n11_410-End slideshow\n10M400bToggle black screen\n10M480bToggle black screen\n10M400-Toggle black screen\n10M401kToggle white screen\n10M481kToggle white screen\n10M400IToggle white screen\n10M410BHide pointer\n11T411hShow pointer when moving mouse\n10d410bApply bold formatting\n115410BApply italic formatting\n12i411hApply underline formatting\n10T411fOpen Font dialog\n11p490cCopy formatting\n11p491jPaste formatting\n11s431jOpen Paste Special\n10X410GPromote bullet or paragraph level\n10X410HDemote bullet or paragraph level\n10x4914Crop selected picture\n12l4d0kBring object forward one position\n11-4d0bSend object backward one position\n12l490kBring object to front\n12l490bSend object to back\n10I420dDuplicate selected objects\n10w4d0cCopy animation\n11s4d1jPaste animation\n11_4902Format slide background",
   "com.microsoft.teams2": "a17410-Show keyboard shortcuts\n11N490kOpen filter\n11I4115Start new chat\n11Q410IOpen Settings\n12z410JZoom\n12A410KZoom out\n11T4d1bReport problem\n104450iMove focus to pane divider\n104490iReturn pane to default width\n11u491fPin window on top\n11i4116Open existing conversation in new window\n11m4101Open 1st app on app bar\n11m4102Open 2nd app on app bar\n11m4103Open 3rd app on app bar\n11m4104Open 4th app on app bar\n11m4105Open 5th app on app bar\n11m4106Open 6th app on app bar\n11m4107Open 7th app on app bar\n11m4108Open 8th app on app bar\n11m4109Open 9th app on app bar\n11E4512Add Loop paragraph\n10m4112Move focus to Chat and Channel list\n10m4212Move focus to Chat options\n10m4117Move focus to message pane\n11T491fMove focus on top toast\n11m411mOpen history menu\n108490tPrevious section\n109410tNext section\n108410GGo back\n109410HGo forward\n11T4912Collapse all conversational folders\n11U480jMark all as read\n10m410CJump to last read or newest message\n11T450CMark all messages as read\n11N410kSearch current chat or channel messages\n12c4201Open 1st tab on chat header\n12c4202Open 2nd tab on chat header\n12c4203Open 3rd tab on chat header\n12c4204Open 4th tab on chat header\n12c4205Open 5th tab on chat header\n12c4206Open 6th tab on chat header\n12c4207Open 7th tab on chat header\n12c4208Open 8th tab on chat header\n12c4209Open 9th tab on chat header\n104410dToggle details pane\n11F491bReply to last message\n10m4c0gEdit last sent/selected message\n10m451bReact to last message\n11b451hSee all unread items\n11T4514See all items you are mentioned\n10m450cSee all chat conversations\n11T450aSee all channel conversations\n11T450bSee all meeting chats\n10A451nClear all filters\n11T491lExpand compose box\n11P410iSend (expanded compose box)\n10T4517Paragraph style\n10v480iStart new line\n10T4501Apply heading 1 style\n10T4502Apply heading 2 style\n10T4503Apply heading 3 style\n10d410bApply bold style\n115410BApply italic style\n12i411hApply underline style\n127431lApply strikethrough style\n10m490BMark message as important\n11T430aRewrite with Copilot\n12m450gOpen video recorder\n119410DInsert link\n10v490cInsert inline code\n10v490bInsert code block\n10v4504Insert code\n12m491jAccept video call\n10b490aAccept audio call\n11T490dDecline call\n10b451dStart audio call\n12m491dStart video call\n10b490zEnd audio call\n12m490zEnd video call\n11f4914Toggle mute\n21T4912Announce raised hands (screen reader)\n11T490DRaise or lower your hand\n12m4916Toggle video\n129490aToggle live captions\n11R490gToggle share content tray\n10F491eSharing toolbar\n11R490dDecline screen share\n10o491jAccept screen share\n11T491mAdmit people from lobby notification\n11T4315Schedule meeting\n11J411dSave or send meeting request\n114430DJoin from meeting details\n11T451dSuggested time\n11I430cOpen meeting chat\n10P450JZoom into shared content\n12A450KZoom out from shared content\n10P4500Reset zoom for shared content\n10a451iPan shared content up\n107450fPan shared content down\n1084513Pan shared content left\n109451cPan shared content right\n10l4102Open calendar view\n10l4115Create new appointment or calendar item\n11m4116Open item\n10A400eDelete item\n104411fSwitch view to include today\n1084513In Day view, move to previous day\n109451cIn Day view, move to next day\n10l4a0GNavigate to previous pane in calendar view\n10l4a0HNavigate to next pane in calendar view\n109401gNext event or area in current view\n10l481gPrevious event or area in current view\n109451cNext time period\n1084513Previous time period\n11T411fToday\n10l4301Day view\n10l4303Full Week view\n10l4304Month view\n10l4302Work week view\n10l4305Three-day view\n1044300List View\n11T4900Invite Attendees\n11T450CMark all activities as read\n11b451hSee all unread activities\n11N450zFilter activities to missed calls\n11N450bFilter activities to @mentions\n10G4d01Download diagnostic logs\n11T441bCompose box\n11P410iSend message\n10X4117Start new paragraph\n10v4105Insert code\n11b461hSee all unread chats\n11b441hSee all unread activity\n11b4414See unread activity mentions\n11N410kFind in current chat or channel\n11T4c0aSet Status to Available\n11T4c1kSet Status to Away\n10m410CAbility to jump(toggle) to latest or last-read\n11N450gSearch bar",
   "com.microsoft.Word": "62j411nUndo previous action\n12j400lUndo previous action\n11B411mRedo previous action\n10y411lCut selected content to Clipboard\n10y400pCut selected content to Clipboard\n10w410cCopy selected content to Clipboard\n10w400qCopy selected content to Clipboard\n11s411jPaste contents of Clipboard\n11s400rPaste contents of Clipboard\n11s491jPaste text only\n12z490JZoom\n12A410KZoom out\n10P4100Return back to 100% zoom\n11T480mDisplay shortcut menu for item\n11T450yDisplay Go To dialog box\n11T400sDisplay Go To dialog box\n11T4512Display Spelling and Grammar dialog box\n11T400uDisplay Spelling and Grammar dialog box\n10W400vEnable extended selection mode\n109410ENext window\n108490EPrevious window\n11L491dDisplay Save As dialog box\n11N410kFind text (move focus to Search in Document\n10O420zDisplay Find and Replace pane\n11z4117Display Print dialog box\n11m410rClose document\n11N440uFind next spelling or grammatical error\n11m4c0uOpen Dictionary\n1084413Move cursor one word to left\n109441cMove cursor one word to right\n10a411iMove cursor up by one paragraph\n107410fMove cursor down by one paragraph\n10v4113Move cursor to beginning of line\n10v400AMove cursor to beginning of line\n10v411cMove cursor to end of line\n10v400hMove cursor to end of line\n11o4119Move cursor to top of previous page\n11n4118Move cursor to top of next page\n11m410AMove cursor to beginning of document\n11m410hMove cursor to end of document\n12l480sMove cursor to previous insertion point\n10a4019Move cursor\n1074018Move cursor\n10W4813Select text Left\n10W481cSelect text Right\n10W481iSelect text Up\n10W480fSelect text Down\n10W4c13Select word to left\n10W4c1cSelect word to right\n10W4913Select\n10W480ASelect\n10W491cSelect\n10W480hSelect\n10W491iSelect\n10W490fSelect\n10W4819Select\n10W4818Select\n10W490ASelect\n10W490hSelect\n10W4d18Select\n11O410aSelect all document content\n10W500v013Select nearest character to left\n10W500v01cSelect nearest character to right\n10W400vExpand selection\n10W480vReduce selection\n10W590v013Select vertical block of text Left\n10W590v01cSelect vertical block of text Right\n10W590v01iSelect vertical block of text Up\n10W590v00fSelect vertical block of text Down\n10W400jStop extending selection\n11s431jDisplay Paste Special dialog box\n10y410qCut selected content to Spike\n11s490qPaste contents of Spike\n10w450cCopy text formatting\n11s451jPaste text formatting\n11y440qCreate AutoText entry\n10X410gCenter paragraph\n116410CJustify paragraph\n1024112Align paragraph to left\n103411bAlign paragraph to right\n1134a14Indent paragraph\n1134914Remove paragraph indent\n113411fCreate hanging indent\n113491fRemove hanging indent\n10X4101Apply single-spacing to paragraph\n10X4102Apply double-spacing to paragraph\n10X4105Apply 1.5-line spacing to paragraph\n11T450DEnable AutoFormat\n10T4915Apply Normal style\n10T4501Apply Heading 1 style\n10T4502Apply Heading 2 style\n10T4503Apply Heading 3 style\n10T4912Apply List style\n11y441eInsert nonbreaking space\n12z490-Increase font size\n12A490IDecrease font size\n12z410HIncrease font size by 1 point\n12A410GDecrease font size by 1 point\n10T410dDisplay Font dialog box\n10X480qSwitch text between upper case, lower case,\n10X490aChange text to all upper case\n10d410bApply bold formatting\n10j4912Add bulleted list\n12i411hApply underline formatting\n12i491kApply underline formatting to words, but not\n12i490dApply double-underline formatting\n115410BApply italics formatting\n10o490DApply small caps formatting\n10o491lApply strike-through formatting\n128490KApply subscript formatting\n11y410wInsert empty field\n10v480iInsert line break\n10e410iInsert page break\n12o490iInsert column break\n11y450KInsert optional hyphen\n11y4c0KInsert nonbreaking hyphen\n10v680900c800Insert copyright symbol (©)\n10v441bInsert registered trademark symbol (®)\n10v4402Insert trademark symbol (™)\n10W401gNext cell and select its content\n10W481gPrevious cell and select its content\n109400fNext row\n108401iPrevious row\n12o420AFirst cell in row\n12o420hLast cell in row\n12o4219First cell in column\n12o4218Last cell in column\n12o401gAdd new row to bottom of table\n12o430BInsert row\n11T431nToggle drawing mode\n10l4a0dInsert DATE field\n11y4d12Insert LISTNUM field\n10e4a17Insert PAGE field\n11y4a1fInsert TIME field\n11T400wUpdate selected fields\n10v480wSwitch between field code and its result\n11T440wSwitch between all field codes and their\n11I4c0wRun GOTOBUTTON or MACROBUTTON\n11T410nLock field\n11T490nUnlock field\n10X4a13Promote paragraph\n10X4a1cDemote paragraph\n10X4915Demote paragraph to body text\n10a4a1iMove selected paragraphs up\n1074a0fMove selected paragraphs down\n10X4a0JExpand text under heading\n10X4a0KCollapse text under heading\n10X4a0aExpand all body text and headings, or collapse\n10X4a12Switch between showing first line\n10X4a01Show all headings\n10X4a02Show all headings\n10X4a03Show all headings\n10X4a04Show all headings\n10X4a05Show all headings\n10X4a06Show all headings\n10X4a07Show all headings\n10X4a08Show all headings\n10X4a09Show all headings\n10m450aInsert comment\n11T490gTurn change tracking on or off\n10m400ABeginning of comment\n10m400hEnd of comment\n11T410ABeginning of list of comments\n11T410hEnd of list of comments\n11y450kInsert footnote\n11y450gInsert endnote\n1084313Switch writing direction to right-to-left\n109431cSwitch writing direction to left-to-right\n10P4100Return to 100% zoom\n11T400lF1\n11T400pF2\n11T480pF2\n11T400rF4\n11T480rF4\n11T490rF4\n11T400sF5\n11T480sF5\n11T490sF5\n11T480mF10\n11J411dSave document\n11z4117Print document\n11m411kClose document\n11N410kFind text\n10X401cTo accept text prediction\n11s411jPaste content from clipboard\n10d410bApply bold formatting to text\n115410BApply Italic formatting to text\n12i411hUnderline text\n12i491kUnderline selected words, but not spaces\n10T4515Change text to use Normal style\n10X410DChange text into hyperlink\n10X490DChange text to small caps\n10X490aChange text to all caps\n1134914Remove indent from paragraph\n113411fApply hanging indent to paragraph\n10X491jApply formatting\n12l450aAdd comment to text or shape\n10O420zFind and replace text\n11m490gToggle revision marks",
+  "com.meta.endo": "d0s400jDismiss\n1174011Slash Commands\n10m480jFocus Composer\n1084013Previous Media\n109401cNext Media",
   "com.apple.Music": "71t401eStart playing or pause selected song\n11w400iPlay selected song from beginning\n109451cMove forward or backward within song\n1094513Move forward or backward within song\n11w401cWhen song is playing, play next song in list\n11w4013When song is playing, play previous song\n11T4112Show currently playing song in list\n11T451hShow queue\n11w441cPlay next album in list\n11w4413Play previous album in list\n12t411iIncrease volume\n12q410fDecrease volume\n11m450gOpen equalizer\n109491cNext or last chapter\n1094913Next or last chapter\n10b411hStream audio file at specific URL to Music\n11Y441eStart Genius Shuffle\n11C411bRefresh Genius Playlist\n10A400eDelete selected song\n10A410eDelete selected song\n10A440eDelete selected song\n1104116Add file (import) to your library\n11m491bShow where song file is located\n12j411nUndo your last typing change while editing\n10y411lCut selected song's information or artwork\n10w410cCopy selected song's information or artwork\n11s411jPaste selected song's information or artwork\n11O410aSelect all songs in list\n12o410bToggle column browser\n10B490aDeselect all songs in list\n11m4514Toggle MiniPlayer\n11m4914Toggle MiniPlayer\n10V490kToggle Full Screen Player\n10M4111Toggle status bar\n104410BOpen Info window for selected song\n109410GShortcut\n109410HShortcut\n11Q410COpen View Options window\n11T411fTurn visualizer on or off\n11C411bRefresh Apple Music or iTunes Store\n1044100Open Music window\n104411kClose Music window\n1044114Put Music window in Dock\n10M450zHide all other apps\n11n410HNext page in iTunes Store\n11o410GPrevious page in iTunes Store\n10e411bReload page\n11Q410IOpen Music settings\n11T410gEject CD\n10Y4911Open Music Help menu",
   "com.apple.Notes": "61j4g1aCreate Quick Note\n10I410dDuplicate note\n10E431dToggle Sidebar\n11j4100Show main Notes window\n11j4101Show notes in list\n11j4102Show notes in gallery view\n11T4103Show attachments\n10E401gMove between sidebar, notes list, and search\n11j400iBegin typing\n11z4117Print note\n11j430BToggle highlights in shared note\n11j430DToggle activity list in shared note\n109450HGo forward to linked note\n11j450GReturn back to note containing linked note\n11r490aAttach file\n119410DAdd link\n10v4112Insert divider line\n12o451fInsert table\n10T491fApply Title format\n10T490zApply Heading format\n10T490CApply Subheading format\n10T490bApply Body format\n10T4914Apply Monostyled format\n10j4907Apply Bulleted List format\n10T4908Apply Dashed List format\n11k4909Apply Numbered List format\n10T410_Apply Block Quote format\n12z490JIncrease font size\n12A410KDecrease font size\n11T410HIncrease list level\n11X401gIncrease list level\n11T410GDecrease list level\n11X481gDecrease list level\n10v480iAdd line break (soft return) to list item\n12c441gInsert tab character in list item\n11T491hMark or unmark checklist item\n10a431iMove list or checklist item up in list\n107430fMove list or checklist item down in list\n12z490-Zoom in on note's contents\n12A490IZoom out on note's contents\n11j4900Change size of note's contents to default\n107400iMove down one row or add new row\n10a480iMove up one row, or above table when you're\n12o451iAdd new row above row\n12o450fAdd new row below row\n12o451cAdd new column to right of column\n12o4513Add new column to left of column\n109401gNext cell to right\n109481gNext cell to left\n12c441gAdd tab character in cell\n10W4813Select range of cells in row Left\n10W481cSelect range of cells in row Right\n10W481iSelect range of cells in column Up\n10W480fSelect range of cells in column Down\n10W410aSelect content of cell\n10W410aSelect entire table",
   "notion.id": "b1N410DOpen search / jump to page\n10e4a0DPrevious database page in peek\n10e4a0CNext database page in peek\n10m4914Add comment\n10d410bBold\n115410BItalic\n12i411hUnderline\n127491dStrikethrough\n11s411jPaste URL over text\n10v410gInline code\n113401gIndent block\n10z481gOutdent block\n10X4500Turn block into text\n10X4501Turn block into heading 1\n10X4502Turn block into heading 2\n10X4503Turn block into heading 3\n11y4504Create to-do checkbox\n10j4505Create bulleted list\n11k4506Create numbered list\n11y4507Create toggle list\n10v4508Create code block\n10e4509Create new page\n12z490JZoom\n12A410KZoom out\n10a491hMove up one hierarchy\n11q411bFill selected cells right\n11q410dFill selected cells down\n10W400jSelect or clear current block\n10W410aSelect current block\n10U401eToggle image full screen\n10W4013Select another block Left\n10W401cSelect another block Right\n10W401iSelect another block Up\n10W400fSelect another block Down\n10W481iExpand block selection Up\n10W480fExpand block selection Down\n10A400eRemove selected blocks\n10I410dDuplicate selected blocks\n11V400iEdit selected block\n11m4111Open block actions\n10a491iMove selected block Up\n107490fMove selected block Down\n11m451fToggle all toggles\n11q490zApply last text or highlight color\n11V410iModify current block",

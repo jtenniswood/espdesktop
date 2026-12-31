@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "appId": "com.meta.endo",
+  "label": "Muse",
+  "catalog": false,
+  "defaultShortcutIds": ["0", "1", "2", "3", "4", "5", "6"],
+  "shortcuts": [
+    {"id": "0", "label": "Chat with Muse", "shortcut": "command+j", "icon": "Chat"},
+    {"id": "1", "label": "Search Muse", "shortcut": "command+k", "icon": "Search"},
+    {"id": "2", "label": "New Side Chat", "shortcut": "command+t", "icon": "Chat Plus"},
+    {"id": "3", "label": "Find in Muse", "shortcut": "command+f", "icon": "Search"},
+    {"id": "4", "label": "Search Chat", "shortcut": "command+shift+k", "icon": "Search"},
+    {"id": "5", "label": "Open Settings", "shortcut": "command+keycomma", "icon": "Settings"},
+    {"id": "6", "label": "Keyboard Shortcuts", "shortcut": "command+keyslash", "icon": "Keyboard"},
+    {"id": "7", "label": "Open or Close All Panels", "shortcut": "command+keyperiod", "icon": "Application"},
+    {"id": "8", "label": "Cycle Side Panels", "shortcut": "command+b", "icon": "Dock Left"},
+    {"id": "9", "label": "Toggle Dictation", "shortcut": "command+shift+d", "icon": "Microphone"},
+    {"id": "10", "label": "Comment on Media", "shortcut": "command+shift+y", "icon": "Comment Plus"},
+    {"id": "11", "label": "Trim Video", "shortcut": "command+shift+u", "icon": "Video"},
+    {"id": "17", "label": "Close Window", "shortcut": "command+w", "icon": "Close"}
+  ],
+  "moreShortcuts": [
+    {"id": "12", "label": "Dismiss", "shortcut": "scoped.escape", "icon": "Close"},
+    {"id": "13", "label": "Slash Commands", "shortcut": "scoped.keyslash", "icon": "Keyboard"},
+    {"id": "14", "label": "Focus Composer", "shortcut": "scoped.shift+escape", "icon": "Chat"},
+    {"id": "15", "label": "Previous Media", "shortcut": "scoped.left", "icon": "Arrow Left"},
+    {"id": "16", "label": "Next Media", "shortcut": "scoped.right", "icon": "Arrow Right"}
+  ],
+  "panelShortcuts": [
+    {"id": "18", "label": "Quick Access", "shortcut": "global.option+space", "icon": "Lightning Bolt"},
+    {"id": "19", "label": "Start a Call", "shortcut": "global.option+command+space", "icon": "Video"}
+  ]
+}
