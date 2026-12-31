@@ -40,6 +40,14 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private bool? displayAwake;
     public IReadOnlyList<StartApp> Apps => apps;
     public int CatalogueRevision { get; private set; }
+    public bool CompanionUpdateAvailable { get; private set; }
+
+    public void SetCompanionUpdateAvailable(bool available)
+    {
+        if (CompanionUpdateAvailable == available) return;
+        CompanionUpdateAvailable = available;
+        Changed();
+    }
     public int ObsCatalogueRevision { get; private set; }
     public bool ShortcutsEnabled => settings.Shortcuts;
     public bool SupportsObs => obs != null;
@@ -625,6 +633,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private static bool Matches(StartApp app, (string? Aumid, string? Executable) identity) =>
         (!string.IsNullOrEmpty(identity.Aumid) && app.Target.Equals(identity.Aumid, StringComparison.OrdinalIgnoreCase)) ||
         (app.Executable is not null && identity.Executable is not null && app.Executable.Equals(identity.Executable, StringComparison.OrdinalIgnoreCase)) ||
+        WindowsPresets.IsFusionWindow(app.Executable, identity.Executable) ||
         (app.IRacingInstall is { } install && WindowsPresets.IsIRacingSimulator(install, identity.Executable));
 
     private static (string? Aumid, string? Executable) ReadWindow(nint window)
