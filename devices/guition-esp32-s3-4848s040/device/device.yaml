@@ -22,8 +22,6 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
-    # Retain the ESPHome 2026.11 framework until Companion supports ESP-IDF 6's crypto API.
-    version: 5.5.6
     advanced:
       # The clock/cover-art display controller uses a deep ESPHome action chain.
       # Keep enough headroom for rapid presence-driven sleep/wake transitions;

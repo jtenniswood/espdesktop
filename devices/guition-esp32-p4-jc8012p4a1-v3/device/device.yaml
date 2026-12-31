@@ -21,8 +21,6 @@ esp32:
   engineering_sample: false
   framework:
     type: esp-idf
-    # Retain the ESPHome 2026.11 framework until Companion supports ESP-IDF 6's crypto API.
-    version: 5.5.6
     advanced:
       # Live layout saves rebuild cards and subpages on ESPHome's application loop.
       loop_task_stack_size: 16384
