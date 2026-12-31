@@ -750,3 +750,5 @@ add_test(NAME application_shutdown_test COMMAND ${Python3_EXECUTABLE}
 
 add_test(NAME companion_mute_cleanup_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/companion_mute_cleanup_test.py ${CMAKE_CXX_COMPILER})
+add_test(NAME dictation_touch_test COMMAND ${Python3_EXECUTABLE}
+  ${CMAKE_CURRENT_SOURCE_DIR}/dictation_touch_test.py ${CMAKE_CXX_COMPILER})

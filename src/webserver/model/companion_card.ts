@@ -9,7 +9,7 @@ export type CompanionCardModeId = typeof COMPANION_CARD_MODES[number]["id"];
 // concern, so losing a connection never changes the saved card identity.
 export type CompanionCardModel =
   | { readonly mode: "app"; readonly applicationId: string }
-  | { readonly mode: "shortcut"; readonly shortcutId: string }
+  | { readonly mode: "shortcut" | "dictation"; readonly shortcutId: string }
   | { readonly mode: "url"; readonly applicationId: string; readonly encodedUrl: string }
   | { readonly mode: "folder"; readonly folderId: string }
   | { readonly mode: "obs" | "obs_mic" | "obs_studio" | "obs_take" | "obs_transition" | "obs_status" | "obs_replay" | "obs_replay_buffer" | "obs_output" | "obs_brb"; readonly actionId: string }

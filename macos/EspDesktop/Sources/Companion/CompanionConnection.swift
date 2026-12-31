@@ -318,6 +318,7 @@ final class CompanionConnection: NSObject {
     }
 
     private func tearDownConnection() {
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         if !shouldReconnect { discovery.stop() }
@@ -730,6 +731,7 @@ final class CompanionConnection: NSObject {
 
     private func handleConnectionFailure(for failedTask: URLSessionWebSocketTask, reason: String = "Connection closed") {
         guard task === failedTask else { return }
+        resources.releaseDictationHold(from: ObjectIdentifier(self))
         releaseCoughButton()
         finishPairingResetRequest()
         print("[EspDesktop] Companion connection lost: \(reason)")
@@ -939,6 +941,16 @@ final class CompanionConnection: NSObject {
             let requestIdentifier = payload.requestId
             let kind = payload.kind
             if kind == "action", let actionIdentifier = payload.actionId {
+                if actionIdentifier.hasPrefix(CompanionDictationHold.prefix) {
+                    let accepted = resources.handleDictationHold(
+                        actionIdentifier, request: requestIdentifier, from: ObjectIdentifier(self)
+                    )
+                    if actionIdentifier.hasSuffix(".start") {
+                        sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                  "status": accepted ? "performed" : "not_allowed"])
+                    }
+                    return true
+                }
                 if (actionIdentifier.hasPrefix("obs.") && !supportsOBSCards) ||
                     (actionIdentifier.hasPrefix("obs.output.") && !supportsOBSOutputs) ||
                     (actionIdentifier.hasPrefix("obs.brb.") && !supportsOBSBreak) ||
@@ -949,6 +961,16 @@ final class CompanionConnection: NSObject {
                 let requestingTask = task
                 Task { [weak self, weak requestingTask] in
                     guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
+                    let yogurtToggle = CompanionDictationHold.yogurtToggle
+                    if actionIdentifier == yogurtToggle || actionIdentifier.hasPrefix(yogurtToggle + ".") {
+                        let keys = actionIdentifier == yogurtToggle ? nil
+                            : String(actionIdentifier.dropFirst(yogurtToggle.count + 1))
+                        let accepted = await self.resources.toggleYogurtDictation(keys: keys)
+                        guard self.task === requestingTask, self.sessionAuthenticated else { return }
+                        self.sendJSON(["type": "action.result", "requestId": requestIdentifier,
+                                       "status": accepted ? "performed" : "not_allowed"])
+                        return
+                    }
                     if actionIdentifier.hasPrefix(AppleShortcut.actionPrefix), !self.appleShortcutsSupported {
                         self.sendJSON(["type": "action.result", "requestId": requestIdentifier, "status": "not_allowed"])
                         return
@@ -1225,13 +1247,20 @@ final class CompanionConnection: NSObject {
         send(value)
     }
 
-    func publishCatalogue(obsActions: [OBSConnection.CatalogueEntry]? = nil, includeDefinitions: Bool = true) {
-        // An initial empty scan is provisional; publishing it would prune the
-        // panel's persistent icons before discovery supplies the real app list.
-        guard resources.applicationCatalogueReady else { return }
-        guard sessionAuthenticated || task != nil else { return }
-        if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
-        if obsActions == nil { applicationFocusPublisher.reset() }
+    private var companionUpdateAvailable = false
+
+    func publishUpdateAvailability(_ available: Bool) {
+        guard companionUpdateAvailable != available else { return }
+        companionUpdateAvailable = available
+        if resources.applicationCatalogueReady {
+            publishCatalogue(includeDefinitions: false)
+        } else {
+            publishCapabilities()
+        }
+    }
+
+    private func publishCapabilities() {
+        guard sessionAuthenticated else { return }
         var capabilities = Self.supportedWindowActionIDs(for: ProcessInfo.processInfo.operatingSystemVersion)
         capabilities.append("keyboard_shortcuts")
         capabilities.append(CompanionCapabilities.appIconsCapability)
@@ -1242,7 +1271,18 @@ final class CompanionConnection: NSObject {
         if supportsOBSCards { capabilities.append("obs_scene_cards") }
         if supportsOBSOutputs { capabilities.append("obs_output_controls") }
         if supportsOBSBreak { capabilities.append("obs_brb") }
-        if obsActions == nil { sendJSON(["type": "capabilities", "values": capabilities]) }
+        if companionUpdateAvailable { capabilities.append("companion_update_available") }
+        sendJSON(["type": "capabilities", "values": capabilities])
+    }
+
+    func publishCatalogue(obsActions: [OBSConnection.CatalogueEntry]? = nil, includeDefinitions: Bool = true) {
+        // An initial empty scan is provisional; publishing it would prune the
+        // panel's persistent icons before discovery supplies the real app list.
+        guard resources.applicationCatalogueReady else { return }
+        guard sessionAuthenticated || task != nil else { return }
+        if obsActions != nil && (!sessionAuthenticated || !supportsOBSCards) { return }
+        if obsActions == nil { applicationFocusPublisher.reset() }
+        if obsActions == nil { publishCapabilities() }
         let obsOnly = obsActions != nil && peerCapabilityVersion >= 22
         let supportedOBSActions = supportsOBSCards ? obsActions ?? resources.obsControlActions() : []
         let obsEntries: [[String: Any]] = supportedOBSActions.filter { entry in
