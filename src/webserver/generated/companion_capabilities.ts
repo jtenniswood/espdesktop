@@ -27,6 +27,12 @@ export const COMPANION_CARD_MODES = [
     defaultIcon: "Keyboard"
   },
   {
+    id: "dictation",
+    label: "Dictation",
+    capability: "keyboard_shortcuts",
+    defaultIcon: "Microphone"
+  },
+  {
     id: "url",
     label: "Open URL",
     capability: "applications",
