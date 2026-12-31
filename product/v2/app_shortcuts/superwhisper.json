@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "appId": "com.superduper.superwhisper",
+  "label": "Superwhisper",
+  "catalog": false,
+  "defaultShortcutIds": [
+    "0"
+  ],
+  "shortcuts": [
+    {
+      "id": "0",
+      "label": "Toggle Dictation",
+      "shortcut": "global.option+space",
+      "icon": "Microphone"
+    }
+  ]
+}
