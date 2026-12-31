@@ -236,6 +236,7 @@ struct CompanionCardRef {
   lv_obj_t *button;
   std::string action_id, url_config, metric_key;
   bool show_focus = true;
+  bool dictation = false;
   lv_obj_t *text_label = nullptr, *obs_detail = nullptr, *obs_state_icon = nullptr;
   std::string obs_label_alias{};
   CompanionAction rendered_obs_action{};

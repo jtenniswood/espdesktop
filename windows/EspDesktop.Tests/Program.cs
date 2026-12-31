@@ -155,6 +155,8 @@ Check(SafeActions.Shortcut("shortcut.command+calc.exe") is null, "no command pat
 
 foreach (var (executable, target, firstKey) in new (string?, string, string)[]
 {
+    (@"C:\Apps\Fusion360.exe", "Autodesk Fusion", "e"),
+    (@"C:\Apps\FusionLauncher.exe", "Autodesk Fusion Launcher", "e"),
     (@"C:\Apps\SLACK.EXE", "Slack", "control+n"),
     (@"C:\Apps\Discord.exe", "Discord", "control+k"),
     (@"C:\Apps\Spotify.exe", "Spotify", "control+k"),
@@ -171,6 +173,12 @@ foreach (var (executable, target, firstKey) in new (string?, string, string)[]
     Check(presets.All(preset => SafeActions.ShortcutStrokes("shortcut." + preset.DisplayShortcut) is not null),
         $"Windows can replay each shortcut for {target}");
 }
+var fusionLauncher = Path.GetFullPath("Apps/FusionLauncher.exe");
+var fusionExecutable = Path.GetFullPath("Apps/Fusion360.exe");
+Check(WindowsPresets.IsFusionWindow(fusionLauncher, fusionExecutable) &&
+      !WindowsPresets.IsFusionWindow(fusionLauncher, Path.GetFullPath("Other/Fusion360.exe")) &&
+      !WindowsPresets.IsFusionWindow(Path.GetFullPath("Apps/Other.exe"), fusionExecutable),
+    "match the Fusion launcher only to Fusion in its own directory");
 Check(WindowsPresets.For(null, "MSEdge._pin_example") is null,
     "a pinned website does not inherit Edge browser presets");
 foreach (var (browser, id) in new[] { ("msedge", "17"), ("chrome", "19"), ("firefox", "20"), ("brave", "20") })
