@@ -19,6 +19,7 @@ internal interface IDesktop
 {
     int CatalogueRevision { get; }
     int ObsCatalogueRevision => 0;
+    bool CompanionUpdateAvailable => false;
     bool ShortcutsEnabled { get; }
     IReadOnlyList<CatalogueItem> Catalogue();
     IEnumerable<CatalogueItem> ObsCatalogue(uint capability) => [];
@@ -319,6 +320,7 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
             if (capabilityVersion >= 13 && desktop.SupportsObs) capabilities.Add("obs_scene_cards");
             if (capabilityVersion >= 17 && desktop.SupportsObs) capabilities.Add("obs_output_controls");
             if (capabilityVersion >= 18 && desktop.SupportsObs) capabilities.Add("obs_brb");
+            if (desktop.CompanionUpdateAvailable) capabilities.Add("companion_update_available");
             if (!obsOnly) await Send("capabilities", ("values", capabilities));
             var obsCatalogue = desktop.ObsCatalogue(capabilityVersion);
             var entries = (obsOnly ? obsCatalogue : desktop.Catalogue().Concat(obsCatalogue)).Where(item => SupportsAudioValue(item.Id)).Select(item =>

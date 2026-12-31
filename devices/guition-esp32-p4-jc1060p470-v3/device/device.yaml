@@ -24,8 +24,6 @@ esp32:
   engineering_sample: false
   framework:
     type: esp-idf
-    # Retain the ESPHome 2026.11 framework until Companion supports ESP-IDF 6's crypto API.
-    version: 5.5.6
     advanced:
       enable_idf_experimental_features: true
       execute_from_psram: true
