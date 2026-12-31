@@ -5236,6 +5236,74 @@ async function assertWindowsShortcutSettings(browser, testCase) {
   }
 }
 
+async function assertDictationCard(browser, testCase) {
+  if (testCase.slug !== "guition-esp32-s3-4848s040") return;
+  const nativeState = nativeConfigState(testCase.slug);
+  nativeState.document.buttons = { 2: COPY_SHORTCUT };
+  nativeState.document.settings.button_order = "2";
+  nativeState.document.subpages = {};
+  const context = await browser.newContext({ viewport: testCase.viewport });
+  await installRoutes(context, testCase.slug, { nativeState });
+  const page = await context.newPage();
+  await installFakeEventSource(page);
+  const provider = page.getByLabel("Dictation app", { exact: true });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  try {
+    await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
+    await page.waitForFunction(() => window.__eventSources?.length > 0);
+    await page.getByRole("tab", { name: "Layout", exact: true }).click();
+    await seedNativeDocument(page, nativeState);
+    await page.locator(".sp-main .sp-empty-cell").first().click();
+    await chooseCardType(page, "Dictate");
+    assert.deepEqual(await provider.locator("option").allTextContents(), ["Choose an app", "Superwhisper", "Yogurt"]);
+    await provider.selectOption("so.yogurt.app");
+    await save.click();
+    const savedDictation = () => Object.entries(nativeState.document.buttons)
+      .find(([, card]) => card.includes("dictation_card"));
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.command\+shift\+space;Dictate;Microphone;/.test(
+      savedDictation()?.[1] || ""), "Yogurt Dictation saves as a system-wide shortcut");
+    const [slot] = savedDictation();
+    const tile = page.locator(`.sp-main [data-slot="${slot}"]`);
+    await tile.locator(".sp-btn-label").filter({ hasText: /^Dictate$/ }).waitFor();
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Off$/ }).waitFor();
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await provider.inputValue(), "so.yogurt.app");
+    const behaviour = page.getByLabel("Button behaviour", { exact: true });
+    assert.equal(await behaviour.inputValue(), "toggle");
+    const key = page.getByLabel("Key", { exact: true });
+    const control = page.getByRole("button", { name: "⌃ Control", exact: true });
+    assert.equal(await key.inputValue(), "automatic");
+    await control.click();
+    await key.selectOption("d");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.control+d;"),
+      "Yogurt Dictation saves the custom shortcut");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "d");
+    assert.equal(await control.getAttribute("aria-pressed"), "true");
+    await behaviour.selectOption("hold");
+    await key.selectOption("fn");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.fn;") &&
+      savedDictation()[1].includes("dictation_hold"), "Yogurt Hold to talk saves Fn");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "fn");
+    await behaviour.selectOption("hold");
+    await provider.selectOption("com.superduper.superwhisper");
+    assert.equal(await behaviour.inputValue(), "hold");
+    await save.click();
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictate;Microphone;/.test(
+      savedDictation()?.[1] || "") && savedDictation()?.[0] === slot && savedDictation()[1].includes("dictation_hold"),
+    "Editing the Dictation card keeps its type and saves Hold to talk with Superwhisper");
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Push$/ }).waitFor();
+  } finally {
+    await context.close();
+  }
+}
+
 async function assertShortcutIconSettings(browser, testCase) {
   if (testCase.slug !== "guition-esp32-s3-4848s040") return;
   const nativeState = nativeConfigState(testCase.slug);
@@ -10092,6 +10160,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertCompanionURLOpenBehavior(browser, testCase);
       await assertCompanionShortcutSettings(browser, testCase);
       await assertAppSubpageCapacity(browser, testCase);
+      await assertDictationCard(browser, testCase);
       await assertShortcutIconSettings(browser, testCase);
       await assertShortcutCatalogSettings(browser, testCase);
       await assertWindowsShortcutSettings(browser, testCase);
@@ -10219,6 +10288,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertCompanionURLOpenBehavior(browser, testCase);
       await assertCompanionShortcutSettings(browser, testCase);
       await assertAppSubpageCapacity(browser, testCase);
+      await assertDictationCard(browser, testCase);
       await assertShortcutIconSettings(browser, testCase);
       await assertShortcutCatalogSettings(browser, testCase);
       await assertWindowsShortcutSettings(browser, testCase);

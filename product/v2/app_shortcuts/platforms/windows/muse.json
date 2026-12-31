@@ -1,0 +1,27 @@
+{
+  "label": "Muse",
+  "executables": ["muse.root.exe"],
+  "targets": ["facebook.muse_8xx8rvfyw5nnt!app"],
+  "sources": ["https://apps.microsoft.com/detail/9PPFK9B2FP5M", "https://github.com/lawrencewzen/muse-docs/blob/main/client-surfaces.md"],
+  "note": "These presets use Ctrl for shared Muse commands. Check Keyboard Shortcuts in your installed version. Slash commands use the composer, and media commands apply in the media viewer.",
+  "defaultShortcutIds": ["0", "1", "2", "3", "4", "5", "6"],
+  "shortcuts": [
+    {"id": "0", "label": "Chat with Muse", "shortcut": "control+j", "icon": "Chat"},
+    {"id": "1", "label": "Search Muse", "shortcut": "control+k", "icon": "Search"},
+    {"id": "2", "label": "New Side Chat", "shortcut": "control+t", "icon": "Chat Plus"},
+    {"id": "3", "label": "Find in Muse", "shortcut": "control+f", "icon": "Search"},
+    {"id": "4", "label": "Search Chat", "shortcut": "control+shift+k", "icon": "Search"},
+    {"id": "5", "label": "Open Settings", "shortcut": "control+keycomma", "icon": "Settings"},
+    {"id": "6", "label": "Keyboard Shortcuts", "shortcut": "control+keyslash", "icon": "Keyboard"},
+    {"id": "7", "label": "Open or Close All Panels", "shortcut": "control+keyperiod", "icon": "Application"},
+    {"id": "8", "label": "Cycle Side Panels", "shortcut": "control+b", "icon": "Dock Left"},
+    {"id": "9", "label": "Toggle Dictation", "shortcut": "control+shift+d", "icon": "Microphone"},
+    {"id": "10", "label": "Comment on Media", "shortcut": "control+shift+y", "icon": "Comment Plus"},
+    {"id": "11", "label": "Trim Video", "shortcut": "control+shift+u", "icon": "Video"},
+    {"id": "12", "label": "Dismiss", "shortcut": "escape", "icon": "Close"},
+    {"id": "13", "label": "Slash Commands", "shortcut": "keyslash", "icon": "Keyboard"},
+    {"id": "14", "label": "Focus Composer", "shortcut": "shift+escape", "icon": "Chat"},
+    {"id": "15", "label": "Previous Media", "shortcut": "left", "icon": "Arrow Left"},
+    {"id": "16", "label": "Next Media", "shortcut": "right", "icon": "Arrow Right"}
+  ]
+}

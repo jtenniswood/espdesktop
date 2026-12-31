@@ -102,6 +102,7 @@ final class CompanionStore: NSObject, ObservableObject {
     let updater = CompanionUpdater()
     let obs: OBSConnection
     private var obsCatalogueObservation: AnyCancellable?
+    private var companionUpdateObservation: AnyCancellable?
     private var obsAudioObservation: AnyCancellable?
     @Published var settingsRequestID: UUID?
     var requestedSettingsDestination: CompanionSettingsDestination = .displays
@@ -166,6 +167,7 @@ final class CompanionStore: NSObject, ObservableObject {
     private let remoteCatalogueStore = RemoteCompanionCatalogueStore()
     private var latestSystemMetricsSnapshot: CompanionSystemMetricsSnapshot?
     private let sessionLock = MacSessionLockMonitor()
+    private let dictationHold = CompanionDictationHold()
     private var mediaControlTimer: Timer?
     private var appVolumeController: (any AppVolumeControlling)?
     private var appVolumeRefresh: Task<Void, Never>?
@@ -217,6 +219,9 @@ final class CompanionStore: NSObject, ObservableObject {
         super.init()
         if #available(macOS 14.2, *) { appVolumeController = AppVolumeController() }
         displays = records.map(makeDisplay)
+        companionUpdateObservation = updater.$updateAvailable.removeDuplicates().sink { [weak self] available in
+            self?.publishToConnectedDisplays { $0.publishUpdateAvailability(available) }
+        }
         obsCatalogueObservation = OBSConnection.displayCatalogues(from: obs.$state)
             .sink { [weak self] actions in
                 self?.publishToConnectedDisplays { $0.publishCatalogue(obsActions: actions) }
@@ -225,7 +230,10 @@ final class CompanionStore: NSObject, ObservableObject {
             self?.publishToConnectedDisplays { $0.publishOBSAudioValues(values) }
         }
         sessionLock.onChange = { [weak self] locked, displayAwake in
-            if locked || displayAwake == false { self?.releaseCoughButtons() }
+            if locked || displayAwake == false {
+                self?.releaseCoughButtons()
+                self?.dictationHold.release()
+            }
             self?.publishToConnectedDisplays { $0.publishSessionLock(locked, displayAwake: displayAwake) }
         }
         sessionLock.start()
@@ -288,6 +296,21 @@ final class CompanionStore: NSObject, ObservableObject {
 
     private func publishToConnectedDisplays(_ publish: (CompanionConnection) -> Void) {
         for display in connectedDisplays { publish(display.connection) }
+    }
+
+    func handleDictationHold(_ action: String, request: String, from session: ObjectIdentifier) -> Bool {
+        let stopping = action == CompanionDictationHold.prefix + "stop"
+        guard stopping || (!sessionLock.refresh() && sessionLock.displayAwake != false) else { return false }
+        return dictationHold.handle(action, request: request, from: session)
+    }
+
+    func releaseDictationHold(from session: ObjectIdentifier) {
+        dictationHold.release(from: session)
+    }
+
+    func toggleYogurtDictation(keys: String?) async -> Bool {
+        guard !sessionLock.refresh(), sessionLock.displayAwake != false else { return false }
+        return await dictationHold.toggleYogurt(keys: keys)
     }
 
     var supportsLaunchAtLogin: Bool {
@@ -1005,6 +1028,7 @@ final class CompanionStore: NSObject, ObservableObject {
         case let .status(message):
             updateStatus(message)
         case let .capabilities(systemMetrics):
+            display.connection.publishUpdateAvailability(updater.updateAvailable)
             display.supportsSystemMetrics = systemMetrics
             updateSystemMetricsProvider()
         case .publishCurrentState:
