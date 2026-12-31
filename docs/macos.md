@@ -23,3 +23,5 @@ Open the DMG, drag **EspDesktop** to **Applications**, then open it. Allow **Loc
 4. Choose **Configure Screen** to [set up your first layout](/features/first-run).
 
 [Get pairing help](/getting-started/troubleshooting#the-display-will-not-pair).
+
+Use an **Input State** card to mute and unmute the Teams desktop app from your display. [Set up Microsoft Teams controls](/card-types/sound#microsoft-teams).

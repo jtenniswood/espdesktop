@@ -27,6 +27,8 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+Use an **Input State** card to mute and unmute the Teams desktop app from your display. [Set up Microsoft Teams controls](/card-types/sound#microsoft-teams).
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.

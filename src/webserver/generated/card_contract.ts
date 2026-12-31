@@ -2869,6 +2869,19 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "omitDefault": true,
         "hidden": true,
         "docsHidden": true
+      },
+      {
+        "name": "hold_action",
+        "label": "Hold action",
+        "kind": "choice",
+        "values": [
+          "",
+          "end_call"
+        ],
+        "defaultValue": "",
+        "omitDefault": true,
+        "hidden": true,
+        "docsHidden": true
       }
     ],
     "normalization": {
@@ -2913,7 +2926,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
       },
       "unknownOptions": "drop",
       "canonicalOptionOrder": [
-        "computer"
+        "computer",
+        "hold_action"
       ]
     },
     "default": {
@@ -4495,6 +4509,7 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "garage_mode": "garage_mode",
   "gate_mode": "gate_mode",
   "generated_card_exclusions": "generated_card_exclusions",
+  "hold_action": "hold_action",
   "icon_display": "icon_display",
   "image_icon": "image_icon",
   "image_label": "image_label",

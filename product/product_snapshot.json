@@ -5100,6 +5100,19 @@
             "omitDefault": true,
             "hidden": true,
             "docsHidden": true
+          },
+          {
+            "name": "hold_action",
+            "label": "Hold action",
+            "kind": "choice",
+            "values": [
+              "",
+              "end_call"
+            ],
+            "defaultValue": "",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
           }
         ],
         "normalization": {
@@ -5144,7 +5157,8 @@
           },
           "unknownOptions": "drop",
           "canonicalOptionOrder": [
-            "computer"
+            "computer",
+            "hold_action"
           ]
         },
         "default": {
