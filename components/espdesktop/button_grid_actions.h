@@ -35,6 +35,7 @@ inline void handle_button_press(const std::string &cfg, int slot_num,
     cough_button_press(btn_obj);
     return;
   }
+  if (companion_dictation_card(p)) return;
   if (navigation_handle_button_press(p, slot_num, btn_obj)) return;
   // These OBS actions stay on the page and use the native pressed colour until release.
   if (!obs_action_keeps_touch(p)) consume_button_touch_press(btn_obj);
@@ -59,7 +60,7 @@ inline void handle_button_click(const std::string &cfg, int slot_num,
   if (screen_lock_enabled()) return;
   (void) btn_obj;
   const ParsedCfg p = grid_layout_card_config(slot_num, cfg);
-  if (touch_followup && obs_action_keeps_touch(p)) return;
+  if (companion_dictation_card(p) || (touch_followup && obs_action_keeps_touch(p))) return;
   if (card_runtime_type_retired(p.type) || retired_home_assistant_card(p)) return;
   const auto context = card_runtime_context(p);
   ESP_LOGI("button", "Main button %d clicked: type=%s entity=%s mode=%s label=%s",
