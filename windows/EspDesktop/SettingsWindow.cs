@@ -744,6 +744,7 @@ internal sealed class SettingsWindow : Window
             if (quitting) return;
             if (latest?.Installer != release?.Installer) updatePath = null;
             release = latest;
+            desktop.SetCompanionUpdateAvailable(latest != null);
             updateStatus = release is { } available ? $"EspDesktop {available.Version} is available." :
                 "No newer Windows release was found.";
             if (!manual && release is { } update && UpdateAvailable is { } notify &&
