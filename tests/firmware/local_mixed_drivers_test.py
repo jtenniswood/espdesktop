@@ -25,6 +25,7 @@ namespace card_runtime { enum class CardDriverId { ACTION, INTERNAL, COMPANION, 
 struct Context { struct { card_runtime::CardDriverId driver; card_runtime::CardTypeId type = card_runtime::CardTypeId::SENSOR; } runtime; };
 struct ParsedCfg { std::string type, entity, sensor, icon, icon_on, label; };
 std::string companion_card_computer(const ParsedCfg &) { return {}; }
+bool companion_computer_locked(const std::string &) { return false; }
 struct lv_obj_t { void *data = nullptr; std::string text; };
 struct lv_event_t { void *data; };
 struct SliderCtx { lv_obj_t *fill = nullptr; };

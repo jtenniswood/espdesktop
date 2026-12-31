@@ -140,6 +140,7 @@ void lv_obj_set_user_data(lv_obj_t *, void *) {}
 void lv_obj_set_style_pad_all(lv_obj_t *, int, int) {}
 void lv_obj_set_style_radius(lv_obj_t *, int, int) {}
 void lv_obj_del(lv_obj_t *) {}
+void companion_card_lock_badge_forget(lv_obj_t *) {}
 void lv_obj_set_style_opa(lv_obj_t *, int, int) {}
 void lv_obj_set_style_text_opa(lv_obj_t *, int, int) {}
 int lv_obj_get_height(lv_obj_t *obj) { return obj->area.y2 - obj->area.y1 + 1; }

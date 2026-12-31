@@ -163,7 +163,8 @@ inline bool numeric_selectable_driver_bind_subpage(
   auto *target = grid_delete_with_owner(slot.btn, new MuteTarget{config.entity, companion_card_computer(config)});
   bind_immediate_button_action(slot.btn, [](lv_event_t *event) {
     auto *value = static_cast<MuteTarget *>(lv_event_get_user_data(event));
-    if (value) companion_toggle_mute(value->control, value->computer);
+    if (value && !companion_computer_locked(value->computer))
+      companion_toggle_mute(value->control, value->computer);
   }, target);
   return true;
 }

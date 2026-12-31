@@ -50,7 +50,7 @@ inline void cough_button_press(lv_obj_t *button) {
   lv_obj_t *text_label = nullptr;
   std::string computer_id;
   auto control = companion_tracked_mute_control(button, &text_label, &computer_id);
-  if (screen_lock_enabled()) return;
+  if (companion_computer_locked(computer_id)) return;
   if ((control != COMPANION_COUGH_ID && !companion_obs_cough_control(control)) ||
       !companion_value_for(computer_id, control, value)) return;
   const int previous_mute =
@@ -85,7 +85,7 @@ inline void cough_button_event(lv_event_t *event) {
     case LV_EVENT_PRESSING: {
       auto &touch = cough_touch();
       if (touch.button != button) break;
-      const bool locked = screen_lock_enabled();
+      const bool locked = companion_computer_locked(touch.computer);
       if (locked || lv_obj_get_screen(button) != lv_scr_act() ||
           lv_obj_has_flag(button, LV_OBJ_FLAG_HIDDEN) ||
           lv_obj_has_state(button, LV_STATE_DISABLED) || !cough_pointer_within(button)) {

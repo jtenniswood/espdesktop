@@ -1,4 +1,5 @@
 #pragma once
+#include "card_lock_badge.h"
 
 #include "grid_native_page_cards.h"
 #include "finder_folder_sync.h"
@@ -378,6 +379,7 @@ inline bool card_slot_static_child(const BtnSlot &s, lv_obj_t *child) {
 }
 
 inline void reset_card_slot_dynamic_children(BtnSlot &s) {
+  companion_card_lock_badge_forget(s.btn);
   if (!s.btn) return;
   // Persistent slot labels must lose the previous card owner before contrast sync.
   if (s.icon_lbl) lv_obj_clear_flag(s.icon_lbl, LV_OBJ_FLAG_USER_2);
@@ -433,6 +435,9 @@ inline void setup_card_visual(BtnSlot &s, const ParsedCfg &p,
   espdesktop::cards::numeric_selectable_driver_cleanup(s, p, context);
   espdesktop::cards::navigation_driver_cleanup(s, p, context);
   reset_card_slot_dynamic_children(s);
+  if (companion_card_type_name(p.type))
+    companion_card_lock_badge_attach(s.btn, companion_card_computer(p),
+        cfg.subpage_chevron_font ? cfg.subpage_chevron_font : display.fonts.icon);
 #ifdef USE_COMPANION
   companion_reset_card_app_icon_palette(s);
 #endif
