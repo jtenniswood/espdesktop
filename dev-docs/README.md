@@ -18,6 +18,8 @@ usage documentation lives in the root `README.md` and under `docs/`.
   crawler hosting, Search Console ownership, and measurement.
 - [Docs mobile performance baseline](hosting/mobile-baseline-2026-11-12.md) -
   measured page weight and performance budgets for the setup journey.
+- [Homepage concepts](homepage-concepts/README.md) - compare twenty-six interactive
+  design studies locally, separate from the published site.
 
 - [Task Router](task-router.md) - choose the correct workflow for a change.
 - [Task Playbooks](playbooks/README.md) - exact edit, generation, stop, and
