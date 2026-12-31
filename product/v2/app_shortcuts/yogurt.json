@@ -82,5 +82,13 @@
       "shortcut": "command+3",
       "icon": "Delete"
     }
+  ],
+  "panelShortcuts": [
+    {
+      "id": "12",
+      "label": "Toggle Dictation",
+      "shortcut": "global.command+shift+space",
+      "icon": "Microphone"
+    }
   ]
 }

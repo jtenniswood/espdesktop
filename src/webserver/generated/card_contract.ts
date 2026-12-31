@@ -3105,6 +3105,22 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "docsHidden": true
       },
       {
+        "name": "dictation_card",
+        "label": "Dictation Card",
+        "kind": "flag",
+        "omitDefault": true,
+        "hidden": true,
+        "docsHidden": true
+      },
+      {
+        "name": "dictation_hold",
+        "label": "Hold to talk",
+        "kind": "flag",
+        "omitDefault": true,
+        "hidden": true,
+        "docsHidden": true
+      },
+      {
         "name": "apple_shortcuts_hidden",
         "label": "Hidden Apple Shortcuts",
         "kind": "text",
@@ -3192,6 +3208,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "finder_open_override",
         "app_shortcuts_tabs",
         "app_shortcut_preset",
+        "dictation_card",
+        "dictation_hold",
         "apple_shortcuts_hidden",
         "large_numbers",
         "stat_labels_off",
@@ -4370,6 +4388,8 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "cover_position": "cover_position",
   "cover_tabs": "cover_tabs",
   "custom_icon": "custom_icon",
+  "dictation_card": "dictation_card",
+  "dictation_hold": "dictation_hold",
   "fan_light_entity": "fan_light_entity",
   "fan_tabs": "fan_tabs",
   "finder_open_behavior": "finder_open_behavior",
