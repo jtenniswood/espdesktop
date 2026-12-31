@@ -128,6 +128,16 @@
     ],
     "tip": "Try Add Label with the playhead at a point you want to revisit. Previous Label is useful once the project has labels to navigate."
   },
+  "autodesk-fusion": {
+    "appId": "com.autodesk.fusion360",
+    "workflow": "modelling parts, editing meshes and dimensioning drawings",
+    "shortcuts": [
+      "Solid · Extrude",
+      "Solid · Hole",
+      "Measure"
+    ],
+    "tip": "Choose the matching workspace in Fusion first and click outside any text field. For example, T trims a sketch but adds text in a drawing. For Chamfer, Insert Mesh, Convert Mesh or a surface tool, open the command’s three-dot menu in Fusion. If Change Keyboard Shortcut is available, assign a free key combination and use the same combination on a Custom shortcut card in EspDesktop."
+  },
   "bambu-studio": {
     "appId": "com.bambulab.bambu-studio",
     "workflow": "preparing a print plate from a 3D model",
@@ -508,6 +518,16 @@
       "Hanging Indent"
     ],
     "tip": "Use Find first to check the text you want to change. Select the paragraph you want to format before trying Hanging Indent."
+  },
+  "muse": {
+    "appId": "com.meta.endo",
+    "workflow": "switching between conversations and looking up earlier messages",
+    "shortcuts": [
+      "Chat with Muse",
+      "Search Muse",
+      "New Side Chat"
+    ],
+    "tip": "Open Muse search or start a side chat from your display. On macOS, Quick Access and Start a Call use the default shortcuts shown in Muse."
   },
   "music": {
     "appId": "com.apple.Music",

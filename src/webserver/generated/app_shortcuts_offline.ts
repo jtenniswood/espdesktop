@@ -3235,6 +3235,79 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.meta.endo",
+    "label": "Muse",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Chat with Muse",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "1",
+        "label": "Search Muse",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "2",
+        "label": "New Side Chat",
+        "shortcut": "command+t",
+        "icon": "Chat Plus"
+      },
+      {
+        "id": "3",
+        "label": "Find in Muse",
+        "shortcut": "command+f",
+        "icon": "Search"
+      },
+      {
+        "id": "4",
+        "label": "Search Chat",
+        "shortcut": "command+shift+k",
+        "icon": "Search"
+      },
+      {
+        "id": "5",
+        "label": "Open Settings",
+        "shortcut": "command+keycomma",
+        "icon": "Settings"
+      },
+      {
+        "id": "6",
+        "label": "Keyboard Shortcuts",
+        "shortcut": "command+keyslash",
+        "icon": "Keyboard"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "18",
+        "label": "Quick Access",
+        "shortcut": "global.option+space",
+        "icon": "Lightning Bolt"
+      },
+      {
+        "id": "19",
+        "label": "Start a Call",
+        "shortcut": "global.option+command+space",
+        "icon": "Video"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "com.apple.Music",
     "label": "Music",
     "catalog": false,
