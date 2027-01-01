@@ -20,7 +20,7 @@ from esphome.core import CORE, CoroPriority, coroutine_with_priority
 import os
 
 CODEOWNERS = ["@jtenniswood"]
-AUTO_LOAD = ["mdns", "json", "socket"]
+AUTO_LOAD = ["card_image_store", "mdns", "json", "socket"]
 ESPHOME_VERSION = cv.Version.parse(__version__)
 
 CONF_PANEL_CONFIG = "panel_config"

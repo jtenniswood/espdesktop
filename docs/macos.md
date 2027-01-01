@@ -23,3 +23,9 @@ Open the DMG, drag **EspDesktop** to **Applications**, then open it. Allow **Loc
 4. Choose **Configure Screen** to [set up your first layout](/features/first-run).
 
 [Get pairing help](/getting-started/troubleshooting#the-display-will-not-pair).
+
+## Edit card images over USB
+
+Connect the display with a USB data cable. For a display set up with a USB connection in EspDesktop, open **Display**, right-click **Device**, and choose **Open USB Editor**.
+
+[Add a photo to an app or shortcut card](/features/home#use-a-photo-as-a-card-background) or [export and restore a ZIP backup](/settings/backup).

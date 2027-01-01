@@ -91,6 +91,26 @@ internal static class UsbEditorChecks
             !UsbDisplayEditor.IsAllowed("GET", "//192.168.1.2", []) &&
             !UsbDisplayEditor.IsAllowed("GET", "/events", []), "block unsafe or unbounded USB editor routes");
 
+        const string images = "/api/card-images";
+        const string restore = images + "/restore";
+        const string token = "0123456789abcdef";
+        var jpeg = new byte[] { 0xff, 0xd8, 0xff, 0xd9 };
+        Require(UsbDisplayEditor.IsAllowed("GET", "/card-images/asset-123", []) &&
+            UsbDisplayEditor.IsAllowed("POST", images, jpeg) &&
+            UsbDisplayEditor.IsAllowed("POST", images + "?restore=" + token, jpeg) &&
+            UsbDisplayEditor.IsAllowed("POST", images + "/asset-123/rename", "name=Photo"u8.ToArray()) &&
+            UsbDisplayEditor.IsAllowed("DELETE", images + "/asset-123", []) &&
+            UsbDisplayEditor.IsAllowed("POST", restore + "/begin", []) &&
+            UsbDisplayEditor.IsAllowed("POST", restore + "/" + token + "/commit", []) &&
+            UsbDisplayEditor.IsAllowed("POST", restore + "/" + token + "/rollback", []),
+            "allow card image upload, rename, deletion and ZIP restore over USB");
+        Require(!UsbDisplayEditor.IsAllowed("DELETE", images + "/asset-123?extra=1", []) &&
+            !UsbDisplayEditor.IsAllowed("DELETE", images + "/asset-123", jpeg) &&
+            !UsbDisplayEditor.IsAllowed("DELETE", "/api/v1/config", []) &&
+            !UsbDisplayEditor.IsAllowed("POST", images + "?restore=" + token + "&extra=1", jpeg) &&
+            !UsbDisplayEditor.IsAllowed("POST", restore + "/" + token + "/reset", []),
+            "restrict card image writes to the supported USB routes");
+
         writes.SetLength(0);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         releaseClose = release;

@@ -177,6 +177,8 @@ internal sealed class UsbDisplayEditor(UsbEditorTunnel tunnel)
         if (method == "GET")
             return body.Length == 0 && route is not ("/events" or "/companion/usb-wifi") &&
                 (route != "/companion/pairing" || path == route);
+        if (route == "/api/card-images" || route.StartsWith("/api/card-images/", StringComparison.Ordinal))
+            return IsCardImageWrite(method, path, route, body.Length);
         if (method == "PUT") return path == "/api/v1/config";
         if (method != "POST") return false;
         if (path is "/companion/page-preview" or "/companion/focus-targets" or "/api/v1/identity" or
@@ -196,4 +198,29 @@ internal sealed class UsbDisplayEditor(UsbEditorTunnel tunnel)
         }
         return route.Split('/') is ["", "text" or "number" or "select" or "switch", { Length: > 0 }, "set" or "turn_on" or "turn_off"];
     }
+
+    private static bool IsCardImageWrite(string method, string path, string route, int bodyLength)
+    {
+        const string root = "/api/card-images";
+        if (route == root)
+            return method == "POST" && bodyLength > 0 &&
+                (path == root || (path.StartsWith(root + "?restore=", StringComparison.Ordinal) &&
+                    IsRestoreToken(path[(root.Length + "?restore=".Length)..])));
+        if (path != route) return false;
+        var parts = path[(root.Length + 1)..].Split('/');
+        if (method == "DELETE") return bodyLength == 0 && parts is [var id] && IsImageId(id);
+        return method == "POST" && (parts switch
+        {
+            [var renameId, "rename"] => bodyLength > 0 && IsImageId(renameId),
+            ["restore", "begin"] => bodyLength == 0,
+            ["restore", var token, "commit" or "rollback"] => bodyLength == 0 && IsRestoreToken(token),
+            _ => false
+        });
+    }
+
+    private static bool IsImageId(string id) =>
+        id.Length is > 0 and <= 40 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
+
+    private static bool IsRestoreToken(string token) =>
+        token.Length == 16 && token.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 }

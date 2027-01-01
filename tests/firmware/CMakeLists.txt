@@ -179,6 +179,39 @@ target_include_directories(button_grid_foundations_test PRIVATE
 add_test(NAME button_grid_foundations_test COMMAND button_grid_foundations_test)
 add_test(NAME card_colour_rendering_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/card_colour_rendering_test.py ${CMAKE_CXX_COMPILER})
+add_executable(card_background_controller_test card_background_controller_test.cpp)
+target_compile_features(card_background_controller_test PRIVATE cxx_std_17)
+target_include_directories(card_background_controller_test PRIVATE ../../components/espdesktop)
+add_test(NAME card_background_controller_test COMMAND card_background_controller_test)
+
+add_executable(card_image_store_layout_test card_image_store_layout_test.cpp)
+target_compile_features(card_image_store_layout_test PRIVATE cxx_std_17)
+target_include_directories(card_image_store_layout_test PRIVATE ../../components/card_image_store)
+add_test(NAME card_image_store_layout_test COMMAND card_image_store_layout_test)
+
+add_executable(card_image_store_test
+  card_image_store_test.cpp
+  ../../components/card_image_store/card_image_store.cpp
+  ../../components/espdesktop/card_asset_service.cpp
+  ../../components/espdesktop/card_asset_persistence.cpp
+  ../../components/espdesktop/legacy_card_config.cpp
+)
+target_compile_features(card_image_store_test PRIVATE cxx_std_17)
+target_compile_definitions(card_image_store_test PRIVATE USE_ESP32)
+target_include_directories(card_image_store_test PRIVATE stubs ../../components
+  ../../components/card_image_store ../../components/espdesktop)
+target_link_libraries(card_image_store_test PRIVATE Threads::Threads)
+add_test(NAME card_image_store_test COMMAND card_image_store_test)
+
+add_executable(request_uri_test request_uri_test.cpp)
+target_compile_features(request_uri_test PRIVATE cxx_std_17)
+target_include_directories(request_uri_test PRIVATE ../../components/web_server_idf)
+add_test(NAME request_uri_test COMMAND request_uri_test)
+
+add_test(NAME card_background_lifecycle_test COMMAND ${Python3_EXECUTABLE}
+  ${CMAKE_CURRENT_SOURCE_DIR}/card_background_lifecycle_test.py ${CMAKE_CXX_COMPILER})
+add_test(NAME card_background_text_test COMMAND ${Python3_EXECUTABLE}
+  ${CMAKE_CURRENT_SOURCE_DIR}/card_background_text_test.py ${CMAKE_CXX_COMPILER})
 
 add_test(NAME compact_landscape_controls_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/compact_landscape_controls_test.py ${CMAKE_CXX_COMPILER})
@@ -281,6 +314,7 @@ add_test(NAME configuration_store_test COMMAND configuration_store_test)
 
 add_executable(configuration_service_test
   configuration_service_test.cpp
+  ../../components/espdesktop/legacy_card_config.cpp
   ../../components/espdesktop/configuration_service.cpp
   ../../components/espdesktop/configuration_store.cpp
 )
@@ -288,6 +322,15 @@ target_compile_features(configuration_service_test PRIVATE cxx_std_17)
 target_compile_options(configuration_service_test PRIVATE -Wall -Wextra -Werror)
 target_include_directories(configuration_service_test PRIVATE ../../components/espdesktop)
 add_test(NAME configuration_service_test COMMAND configuration_service_test)
+
+add_executable(legacy_card_config_test
+  legacy_card_config_test.cpp
+  ../../components/espdesktop/legacy_card_config.cpp
+)
+target_compile_features(legacy_card_config_test PRIVATE cxx_std_17)
+target_compile_options(legacy_card_config_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(legacy_card_config_test PRIVATE ../../components/espdesktop)
+add_test(NAME legacy_card_config_test COMMAND legacy_card_config_test)
 
 add_executable(panel_config_document_test panel_config_document_test.cpp)
 target_compile_features(panel_config_document_test PRIVATE cxx_std_17)
