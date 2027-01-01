@@ -60,6 +60,32 @@ run_self_test() {
   assert_exists "$disabled_update/stale.update" "disabled runner update cleanup"
   assert_exists "$disabled_legacy/legacy.cache" "disabled legacy ESPHome cache cleanup"
 
+  local workspace_home="$tmp/workspace-only-home"
+  local workspace_update="$workspace_home/actions-runner-1/_work/_update"
+  local workspace_cache="$workspace_home/.cache/espdesktop-actions/esphome"
+  local fake_docker="$tmp/fake-docker"
+  local docker_trace="$tmp/docker-trace"
+  mkdir -p "$workspace_update" "$workspace_cache"
+  touch "$workspace_update/stale.update" "$workspace_cache/legacy.cache"
+  cat > "$fake_docker" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DOCKER_TRACE"
+EOF
+  chmod +x "$fake_docker"
+
+  HOME="$workspace_home" \
+    GITHUB_WORKSPACE="$workspace" \
+    DOCKER="$fake_docker" DOCKER_TRACE="$docker_trace" \
+    ESPDESKTOP_DOCKER_LOCK_HELD=true \
+    ESPDESKTOP_DOCKER_PRUNE_ALL_IMAGES=true \
+    ESPDESKTOP_DOCKER_PRUNE_CONTAINERS=true \
+    ESPDESKTOP_DOCKER_PRUNE_VOLUMES=true \
+    bash "$SCRIPT_PATH" --workspace-only >/dev/null
+
+  assert_missing "$docker_trace" "Docker calls in workspace-only mode"
+  assert_missing "$workspace_update" "workspace-only runner update cleanup"
+  assert_missing "$workspace_cache" "workspace-only legacy ESPHome cache cleanup"
+
   echo "Runner disk cleanup self-tests passed."
 }
 
@@ -67,6 +93,13 @@ if [ "${1:-}" = "--self-test" ]; then
   run_self_test
   exit 0
 fi
+
+WORKSPACE_ONLY=false
+case "${1:-}" in
+  "") ;;
+  --workspace-only) WORKSPACE_ONLY=true ;;
+  *) echo "Usage: $0 [--workspace-only|--self-test]" >&2; exit 2 ;;
+esac
 
 DOCKER_COMMAND=${DOCKER:-docker}
 KEEP_STORAGE=${ESPDESKTOP_DOCKER_BUILD_CACHE_KEEP:-2GB}
@@ -90,7 +123,9 @@ disk_report() {
 
 disk_report "Disk before cleanup"
 
-if ${DOCKER_COMMAND} info >/dev/null 2>&1; then
+if [ "$WORKSPACE_ONLY" = "true" ]; then
+  echo "Workspace-only cleanup; skipping the shared Docker daemon."
+elif ${DOCKER_COMMAND} info >/dev/null 2>&1; then
   if [ "${PRUNE_CONTAINERS}" = "true" ]; then
     ${DOCKER_COMMAND} container prune -f >/dev/null || true
   fi
