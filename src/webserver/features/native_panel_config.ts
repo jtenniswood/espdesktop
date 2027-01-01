@@ -68,6 +68,7 @@ function sameRecords(left: Readonly<Record<string, string>>, right: Readonly<Rec
 
 interface Capabilities {
   home_assistant_support?: unknown;
+  webhook_support?: unknown;
   configuration?: {
     read?: unknown;
     write?: unknown;
@@ -126,6 +127,7 @@ export class NativePanelConfigClient {
   private retryable_ = false;
   private confirmedUnsupported_ = false;
   private homeAssistantSupportEnabled_ = false;
+  private webhookSupportEnabled_ = false;
   private discovery_: Promise<boolean> | null = null;
   private maxRecordBodyBytes_: number | null = null;
   private documentVersion_ = PANEL_CONFIG_DOCUMENT_VERSION;
@@ -171,6 +173,7 @@ export class NativePanelConfigClient {
   retryable(): boolean { return this.retryable_; }
   confirmedUnsupported(): boolean { return this.confirmedUnsupported_; }
   homeAssistantSupportEnabled(): boolean { return this.homeAssistantSupportEnabled_; }
+  supportsWebhooks(): boolean { return this.supported_ && this.webhookSupportEnabled_; }
 
   canUseLegacyFallback(): boolean {
     return this.confirmedUnsupported_ || (this.capabilitiesMissing_ && !this.knownNative_);
@@ -199,6 +202,7 @@ export class NativePanelConfigClient {
           const homeAssistantSupport = (value as Capabilities).home_assistant_support;
           this.homeAssistantSupportEnabled_ = homeAssistantSupport === true;
         }
+        this.webhookSupportEnabled_ = (value as Capabilities | null)?.webhook_support === true;
         const supported = supportedCapabilities(value);
         const limit = (value as Capabilities | null)?.configuration?.max_record_body_bytes;
         this.maxRecordBodyBytes_ = supported && Number.isInteger(limit) && Number(limit) > 1
