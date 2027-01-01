@@ -133,8 +133,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
   const initialColor = await page.locator(".sp-back-btn").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-  await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+  await page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
   await page.waitForFunction(() => {
     const back = document.querySelector(".sp-back-btn");
     return getComputedStyle(back).backgroundColor === "rgb(238, 209, 70)" &&
@@ -150,8 +150,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
     "rgb(238, 209, 70)", `${label}: reopening subpage preserves its back colour`);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-  const custom = page.locator(".sp-settings-modal").getByLabel("Choose custom colour", { exact: true });
+  const custom = page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByLabel("Choose custom colour", { exact: true });
   await custom.evaluate(input => {
     input.value = "#123abc";
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -2880,7 +2880,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   const card = page.locator('.sp-main [data-slot="1"]');
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   const controls = page.locator(".sp-card-color-editor");
   const tabs = controls.getByRole("group", { name: "Active state colour", exact: true });
   const background = controls.getByRole("group", { name: "Card colour presets", exact: true });
@@ -2907,7 +2906,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   await page.waitForSelector(".sp-settings-overlay.sp-visible", { state: "hidden" });
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   await background.locator('[data-color="6036B2"]').click();
   assert.strictEqual(await active.locator('[data-color="A086D1"]').getAttribute("aria-pressed"), "true",
     `${label}: automatic matching survives saving and reopening Custom`);
@@ -2947,7 +2945,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   await page.waitForSelector(".sp-settings-overlay.sp-visible", { state: "hidden" });
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   assert.strictEqual(await tabs.getByRole("button", { name: "Custom", exact: true }).getAttribute("aria-pressed"), "true");
   assert.strictEqual(await active.locator('input[type="color"]').inputValue(), "#ffffff");
   if (process.env.ESPDESKTOP_ACTIVE_COLOUR_SCREENSHOT) {
@@ -5771,17 +5768,19 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     const key = page.locator('[id$="shortcut-key"]');
     await settingsToggle.click();
     const icon = settingsPanel.getByRole("textbox", { name: "Icon", exact: true });
-    await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
-    await assertPanelBottomPadding(coloursPanel, activeColour, "Matching active colour");
+    const colourEditor = coloursPanel.locator(".sp-card-color-editor");
+    assert.equal(await coloursToggle.getAttribute("aria-expanded"), "true");
+    await assertPanelBottomPadding(coloursPanel, colourEditor, "Colour editor");
     await activeColour.getByRole("button", { name: "Custom", exact: true }).click();
     for (const viewport of [testCase.viewport, { width: 360, height: 740 }]) {
       await page.setViewportSize(viewport);
       await assertPanelSpacing();
       await assertPanelBottomPadding(shortcutPanel, key, "Key field");
       await assertPanelBottomPadding(settingsPanel, icon, "Icon field");
-      await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
+      assert(await swatches.isVisible(), "Custom shows the active colour swatches");
+      await assertPanelBottomPadding(coloursPanel, colourEditor, "Colour editor");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");
     }
@@ -7320,7 +7319,6 @@ async function assertColourSwatches(browser) {
     await page.getByRole("tab", { name: "Layout" }).click();
     await page.locator('.sp-main [data-slot="1"]').click();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
     const colours = page.locator('.sp-settings-modal').getByRole("group", { name: "Card colour presets", exact: true });
     await assertPalette(colours, "Card background");
     const defaultPreset = await colours.locator('[aria-pressed="true"]').getAttribute("data-color");
@@ -8564,8 +8562,8 @@ async function assertAppleShortcutCard(browser) {
 
     await page.locator(`.sp-main [data-slot="${slot}"]`).click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-    await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+    await page.getByRole("group", { name: "Card colour presets", exact: true })
+      .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(fixture, () => fixture.document.buttons[slot].includes("EED146"), "save the colour override");
     await page.waitForFunction(slot =>
@@ -9332,7 +9330,6 @@ async function assertSavedOBSLayout(browser) {
     assert.equal(await mainTile.locator(".sp-obs-detail").innerText(), "Scene");
     assert.equal(await colour(mainTile), offColor);
     assert.equal(await colour(breakTile), onColor);
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
     await page.getByRole("group", { name: "Active state colour", exact: true }).getByRole("button", { name: "Custom", exact: true }).click();
     await page.getByRole("group", { name: "Active state colour presets", exact: true }).locator('input[type="color"]').fill("#64ad54");
     assert.equal(await colour(mainTile), offColor);
