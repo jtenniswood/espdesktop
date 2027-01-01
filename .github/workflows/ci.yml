@@ -39,7 +39,7 @@ jobs:
   pr-process:
     name: PR Process
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -102,7 +102,7 @@ jobs:
     if: >-
       always() &&
       (github.event_name == 'pull_request' || needs.sync-icons.outputs.changed != 'true')
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64", "espdesktop", "runner"]') }}
     steps:
       - uses: actions/checkout@v7.0.1
       - run: git sparse-checkout disable || true
@@ -181,7 +181,7 @@ jobs:
     if: >-
       always() &&
       (github.event_name == 'pull_request' || needs.sync-icons.outputs.changed != 'true')
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64", "espdesktop", "runner"]') }}
     steps:
       - uses: actions/checkout@v7.0.1
       - run: git sparse-checkout disable || true
@@ -244,7 +244,7 @@ jobs:
     name: CI Gate
     needs: [pr-process, validate, docs]
     if: always() && github.event_name == 'pull_request'
-    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
+    runs-on: ubuntu-latest
     steps:
       - name: Verify required CI jobs passed
         run: |
