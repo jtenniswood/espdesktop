@@ -1,21 +1,26 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import Mock
 
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from espdesktop_companion.actions import ActionService  # noqa: E402
-from espdesktop_companion.catalogue import Catalogue  # noqa: E402
+from PyQt6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PyQt6.QtGui import QGuiApplication  # noqa: E402
+from PyQt6.QtNetwork import QNetworkReply  # noqa: E402
+
+from espdesktop_companion.client import CompanionClient  # noqa: E402
 from espdesktop_companion.config import Config  # noqa: E402
 from espdesktop_companion.ha import (  # noqa: E402
     HAEntity,
-    HomeAssistantClient,
     HomeAssistantError,
     service_for,
     validate_ha_url,
@@ -58,6 +63,7 @@ class Handler(BaseHTTPRequestHandler):
 class HomeAssistantTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        cls.app = QGuiApplication.instance() or QGuiApplication([])
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -78,60 +84,83 @@ class HomeAssistantTests(unittest.TestCase):
             with self.subTest(value), self.assertRaises(HomeAssistantError):
                 validate_ha_url(value)
 
-    def test_entities_and_service(self) -> None:
-        client = HomeAssistantClient(self.url, "token")
-        entities = client.entities()
-        self.assertEqual(
-            [entity.entity_id for entity in entities],
-            ["light.kitchen", "script.movie_night"],
-        )
+    def make_client(self, token: str = "token") -> CompanionClient:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        config = Config(path=Path(temporary.name) / "config.json")
+        config.ha_url = self.url
+        config.ha_token = token
+        config.ha_entities = [HAEntity("vacuum.floor", "Floor Vacuum", "vacuum")]
+        client = CompanionClient(config)
+        client.state = "connected"
+        client._send = Mock()
+        self.addCleanup(client._stop)
+        return client
+
+    def test_entities_and_services(self) -> None:
+        client = self.make_client()
+        loop = QEventLoop()
+        result = []
+
+        def receive(entities, error):
+            result.append(([item["entity_id"] for item in entities], error))
+            loop.quit()
+
+        client.haEntitiesFetched.connect(receive)
+        client.fetch_ha_entities(self.url, "token")
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.assertEqual(result, [(["light.kitchen", "script.movie_night"], "")])
         self.assertEqual(service_for("light.kitchen"), ("light", "toggle"))
+        self.assertEqual(service_for("vacuum.floor"), ("vacuum", "start"))
         self.assertIsNone(service_for("sensor.temperature"))
-        client.call_service("light", "toggle", "light.kitchen")
+
+    def test_runs_selected_entity_asynchronously(self) -> None:
+        client = self.make_client()
+        loop = QEventLoop()
+        client._send.side_effect = lambda *_args: loop.quit()
+        client._handle_action({"kind": "action", "actionId": "ha.vacuum.floor", "requestId": "r1"})
+        client._send.assert_not_called()
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        client._send.assert_called_once_with({"requestId": "r1", "status": "performed"}, "action.result", "connected")
         self.assertEqual(
             Handler.calls,
-            [
-                (
-                    "/api/services/light/toggle",
-                    {"entity_id": "light.kitchen"},
-                    "Bearer token",
-                )
-            ],
+            [("/api/services/vacuum/start", {"entity_id": "vacuum.floor"}, "Bearer token")],
         )
 
-    def test_action_service_runs_selected_entity(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            config = Config.load(Path(temporary) / "config.json")
-            config.set_home_assistant(self.url, "token")
-            config.set_ha_entities([HAEntity("light.kitchen", "Kitchen Lights", "light")])
-            catalogue = Catalogue(config)
-            catalogue.apps = []
-            status, _detail = ActionService(config, catalogue).invoke(
-                {"kind": "action", "requestId": "r1", "actionId": "ha.light.kitchen"},
-                locked=False,
-            )
-            self.assertEqual(status, "performed")
-            self.assertEqual(len(Handler.calls), 1)
-
-            status, _detail = ActionService(config, catalogue).invoke(
-                {"kind": "action", "requestId": "r2", "actionId": "ha.light.other"},
-                locked=False,
-            )
-            self.assertEqual(status, "not_allowed")
+    def test_locked_or_unapproved_actions_do_not_send_requests(self) -> None:
+        client = self.make_client()
+        client._handle_action({"kind": "action", "actionId": "ha.vacuum.other", "requestId": "r1"})
+        client._send.assert_called_once_with({"requestId": "r1", "status": "not_allowed"}, "action.result", "connected")
+        client.locked = True
+        client._handle_action({"kind": "action", "actionId": "ha.vacuum.floor", "requestId": "r2"})
+        client._send.assert_called_with({"requestId": "r2", "status": "not_allowed"}, "action.result", "connected")
+        self.assertIsNone(client._ha_action_reply)
+        self.assertEqual(Handler.calls, [])
 
     def test_missing_token_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            config = Config.load(Path(temporary) / "config.json")
-            config.ha_url = self.url
-            config.ha_entities = [HAEntity("light.kitchen", "Kitchen Lights", "light")]
-            catalogue = Catalogue(config)
-            catalogue.apps = []
-            status, detail = ActionService(config, catalogue).invoke(
-                {"kind": "action", "requestId": "r1", "actionId": "ha.light.kitchen"},
-                locked=False,
-            )
-            self.assertEqual(status, "failed")
-            self.assertIn("token", detail.lower())
+        client = self.make_client(token="")
+        status = Mock()
+        client.statusChanged.connect(status)
+        client._handle_action({"kind": "action", "actionId": "ha.vacuum.floor", "requestId": "r1"})
+        client._send.assert_called_once_with({"requestId": "r1", "status": "failed"}, "action.result", "connected")
+        self.assertIn("token", status.call_args.args[0].lower())
+
+    def test_display_replies_require_json_objects(self) -> None:
+        client = self.make_client()
+        status, setup = Mock(), Mock()
+        client.statusChanged.connect(status)
+        client.haSetupFinished.connect(setup)
+        for body in (b"[]", b"null"):
+            with self.subTest(body=body):
+                reply = Mock()
+                reply.error.return_value = QNetworkReply.NetworkError.NoError
+                reply.readAll.return_value = body
+                client._pairing_code_reply(reply)
+                status.assert_called_with("The display returned an invalid pairing response.")
+                client._ha_setup_status_reply(reply, "http://display.local", None)
+                setup.assert_called_with("", "", "The display returned an invalid HA setup response.")
 
 
 if __name__ == "__main__":

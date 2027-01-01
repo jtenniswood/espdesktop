@@ -30,6 +30,7 @@ class DesktopApp:
     icon: str
     wm_class: str | None
     categories: tuple[str, ...]
+    working_directory: str = ""
 
     def launch_argv(self) -> list[str] | None:
         argv = list(self.exec_argv)
@@ -111,6 +112,10 @@ def _parse_desktop_file(path: Path, desktop_id: str, used_ids: set[str]) -> Desk
         return None
     if not parser.has_section("Desktop Entry"):
         return None
+    # First desktop file with this ID owns it, even when it hides the app.
+    if desktop_id in used_ids:
+        return None
+    used_ids.add(desktop_id)
     entry = parser["Desktop Entry"]
 
     def value(key: str) -> str:
@@ -140,13 +145,9 @@ def _parse_desktop_file(path: Path, desktop_id: str, used_ids: set[str]) -> Desk
     arguments = _exec_arguments(command, name, path)
     if arguments is None:
         return None
-    app_id = _application_id(desktop_id)
-    if app_id in used_ids:
-        return None
-    used_ids.add(app_id)
     wm_class = value("StartupWMClass") or value("WMClass") or None
     return DesktopApp(
-        id=app_id,
+        id=_application_id(desktop_id),
         desktop_id=desktop_id,
         path=path,
         name=name,
@@ -155,6 +156,7 @@ def _parse_desktop_file(path: Path, desktop_id: str, used_ids: set[str]) -> Desk
         icon=value("Icon"),
         wm_class=wm_class,
         categories=tuple(item for item in value("Categories").split(";") if item),
+        working_directory=value("Path"),
     )
 
 
@@ -163,13 +165,14 @@ def scan_apps() -> list[DesktopApp]:
     used_ids: set[str] = set()
     for directory in application_directories():
         try:
-            entries = sorted(directory.iterdir(), key=lambda entry: entry.name.casefold())
+            entries = sorted(directory.rglob("*.desktop"), key=lambda entry: (str(entry).casefold(), entry))
         except OSError:
             continue
         for path in entries:
-            if path.suffix != ".desktop" or not path.is_file():
+            if not path.is_file():
                 continue
-            app = _parse_desktop_file(path, path.name, used_ids)
+            desktop_id = "-".join(path.relative_to(directory).parts)
+            app = _parse_desktop_file(path, desktop_id, used_ids)
             if app is not None:
                 apps.append(app)
     apps.sort(key=lambda app: (app.name.casefold(), app.id))
@@ -242,7 +245,7 @@ class Catalogue:
         try:
             subprocess.Popen(
                 argv,
-                cwd=str(Path.home()),
+                cwd=app.working_directory or str(Path.home()),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

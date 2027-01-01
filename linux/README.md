@@ -13,7 +13,7 @@ display treats it as its paired desktop.
 - Switching to an already-open application window through KWin scripting, with
   an option to always launch a new copy instead
 - Opening approved folders and `http(s)` websites
-- Locking the desktop session from the display's Lock card
+- Locking the desktop session from the Lock card on firmware with Linux Lock card support
 - Application icons sent in the display's `rgb565a8` format
 - Automatic reconnect and session-lock tracking
 - Home Assistant actions as display cards: scripts, scenes, lights, switches,
@@ -122,8 +122,8 @@ reference page. The standalone executable is for local testing.
 
 The display sends an action ID; the companion calls the matching HA service
 locally. Card labels are created from the entity name when the card is added, so
-they do not update with live entity state. This uses the display's normal
-Applications card, not a Home Assistant dashboard card.
+they do not update with live entity state. Vacuum cards start cleaning. These
+actions use the display's normal Applications card.
 
 ### Press display cards from Home Assistant
 

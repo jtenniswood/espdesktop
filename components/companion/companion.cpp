@@ -744,6 +744,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
     if (const auto *payload = std::get_if<companion_protocol::Capabilities>(&*decoded)) {
       bool keyboard_actions = false;
       bool keyboard_actions_capability_received = false;
+      bool session_lock_action = false;
       bool windows_shortcuts = false;
       bool app_icons_supported = false;
       bool app_icons_alpha_supported = false;
@@ -765,6 +766,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         } else if (capability == "keyboard_shortcuts_unavailable") {
           keyboard_actions = false;
           keyboard_actions_capability_received = true;
+        } else if (capability == COMPANION_SESSION_LOCK_ACTION_CAPABILITY) {
+          session_lock_action = true;
         } else if (capability == "windows_shortcuts") {
           windows_shortcuts = true;
         } else if (capability == "url_card_focus") {
@@ -795,7 +798,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         }
         for (const auto &id : configured_icons) this->request_app_icon(id);
       }
-      this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
+      this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received, session_lock_action,
                             focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
                             update_available, window_actions = std::move(window_actions)]() mutable {
         auto &runtime = companion_runtime_service();
@@ -805,6 +808,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         if (runtime.windows_shortcuts() != was_windows) companion_app_icon_ready("com.apple.finder");
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
+        runtime.set_session_lock_action_supported(session_lock_action);
         companion_set_window_actions(std::move(window_actions));
         this->focus_targets_supported_.store(focus_targets_supported);
       });

@@ -2,9 +2,6 @@
 from __future__ import annotations
 
 import ipaddress
-import json
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -19,7 +16,7 @@ ACTION_DOMAINS: dict[str, str] = {
     "automation": "trigger",
     "button": "press",
     "media_player": "media_play_pause",
-    "vacuum": "toggle",
+    "vacuum": "start",
 }
 
 
@@ -111,52 +108,3 @@ class HAEntity:
         if not isinstance(name, str) or not name.strip():
             name = entity_id
         return cls(entity_id=entity_id, label=name.strip(), domain=domain)
-
-
-class HomeAssistantClient:
-    def __init__(self, url: str, token: str) -> None:
-        self.url = validate_ha_url(url)
-        self.token = token.strip()
-        if not self.token:
-            raise HomeAssistantError("Enter a Home Assistant long-lived access token.")
-
-    def _request(self, method: str, path: str, data: dict | None = None) -> object:
-        payload = None
-        headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Accept": "application/json",
-            "User-Agent": "EspDesktopLinuxCompanion/0.1",
-        }
-        if data is not None:
-            payload = json.dumps(data).encode("utf-8")
-            headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(self.url + path, data=payload, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(request, timeout=6) as response:
-                body = response.read()
-        except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
-                raise HomeAssistantError("Home Assistant rejected the access token.") from error
-            raise HomeAssistantError(f"Home Assistant returned HTTP {error.code}.") from error
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise HomeAssistantError("Could not reach Home Assistant.") from error
-        if not body:
-            return None
-        try:
-            return json.loads(body.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as error:
-            raise HomeAssistantError("Home Assistant returned an invalid response.") from error
-
-    def states(self) -> list[dict]:
-        data = self._request("GET", "/api/states")
-        if not isinstance(data, list):
-            raise HomeAssistantError("Home Assistant returned an invalid state list.")
-        return [item for item in data if isinstance(item, dict)]
-
-    def entities(self) -> list[HAEntity]:
-        entities = [entity for state in self.states() if (entity := HAEntity.from_state(state))]
-        entities.sort(key=lambda entity: (entity.label.casefold(), entity.entity_id))
-        return entities
-
-    def call_service(self, domain: str, service: str, entity_id: str) -> None:
-        self._request("POST", f"/api/services/{domain}/{service}", {"entity_id": entity_id})

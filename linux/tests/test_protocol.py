@@ -3,12 +3,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import struct
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from espdesktop_companion.config import Pairing  # noqa: E402
 from espdesktop_companion.protocol import (  # noqa: E402
     Protocol,
     ProtocolError,
@@ -18,6 +20,34 @@ from espdesktop_companion.protocol import (  # noqa: E402
     resolve_display_address,
     sign_auth_request,
 )
+
+
+from espdesktop_companion.websocket import MAXIMUM_BINARY, MAXIMUM_TEXT, WebSocketConnection, WebSocketError
+
+
+class FrameLimitTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.events = []
+        self.connection = WebSocketConnection("wss://localhost:8443/companion/v4", self.events.append)
+
+    def test_rejects_oversized_data_from_header_alone(self) -> None:
+        for opcode, limit in ((0x1, MAXIMUM_TEXT), (0x2, MAXIMUM_BINARY)):
+            with self.subTest(opcode=opcode):
+                self.connection._buffer[:] = struct.pack(">BBQ", 0x80 | opcode, 127, limit + 1)
+                with self.assertRaisesRegex(WebSocketError, "oversized"):
+                    self.connection._parse_frames()
+
+    def test_fragmented_message_limit_includes_received_payload(self) -> None:
+        self.connection._buffer.extend(b"\x01\x01a")
+        self.connection._parse_frames()
+        self.connection._buffer.extend(struct.pack(">BBH", 0x80, 126, MAXIMUM_TEXT))
+        with self.assertRaisesRegex(WebSocketError, "oversized"):
+            self.connection._parse_frames()
+
+    def test_control_frame_can_interrupt_valid_fragments(self) -> None:
+        self.connection._buffer.extend(b"\x01\x01a\x8a\x00\x80\x01b")
+        self.connection._parse_frames()
+        self.assertEqual([(event.kind, event.data) for event in self.events], [("text", "ab")])
 
 
 class FixtureValidationTests(unittest.TestCase):
@@ -92,6 +122,23 @@ class EndpointTests(unittest.TestCase):
     def test_explicit_port(self) -> None:
         endpoint = resolve_display_address("192.168.0.50:9443")
         self.assertEqual(endpoint.socket_url, "wss://192.168.0.50:9443/companion/v4")
+
+    def test_ipv6_saved_address_round_trips(self) -> None:
+        endpoint = resolve_display_address("[fd00::1234]:9443")
+        self.assertEqual(endpoint.address, "[fd00::1234]:9443")
+        self.assertEqual(endpoint.socket_url, "wss://[fd00::1234]:9443/companion/v4")
+        self.assertEqual(resolve_display_address(endpoint.address), endpoint)
+
+    def test_old_ipv6_pairing_keeps_its_credential(self) -> None:
+        pairing = Pairing.from_dict({"address": "fd00::1234:8443", "key": "12" * 32, "fingerprint": "34" * 32})
+        self.assertIsNotNone(pairing)
+        self.assertEqual(resolve_display_address(pairing.address).address, "[fd00::1234]:8443")
+        self.assertEqual(pairing.key_hex, "12" * 32)
+
+    def test_invalid_port_and_ipv6_brackets_raise_protocol_error(self) -> None:
+        for value in ("192.168.0.50:abc", "192.168.0.50:65536", "[fd00::1234"):
+            with self.subTest(value), self.assertRaises(ProtocolError):
+                resolve_display_address(value)
 
     def test_rejects_public_and_invalid(self) -> None:
         for value in ("example.com", "8.8.8.8", "http://user@192.168.0.50", "", "http://192.168.0.50:0"):

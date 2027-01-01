@@ -83,6 +83,8 @@ def app_icon_rgb565a8(app: DesktopApp, side: int) -> bytes | None:
     image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     _draw_icon(image, pixmap)
+    # The display applies the separate alpha plane to straight RGB565.
+    image = image.convertToFormat(QImage.Format.Format_ARGB32)
 
     result = bytearray(side * side * 3)
     alpha_offset = side * side * 2

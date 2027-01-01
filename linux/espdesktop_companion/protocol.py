@@ -296,7 +296,12 @@ def resolve_display_address(value: str) -> DisplayEndpoint:
         raise ProtocolError("Enter the display's IP address or .local name.")
     if "://" not in raw:
         raw = "wss://" + raw
-    parsed = urlsplit(raw)
+    try:
+        parsed = urlsplit(raw)
+        port = parsed.port
+    except ValueError as error:
+        raise ProtocolError("Enter a valid display address and port.") from error
+    port = DEFAULT_PORT if port is None else port
     if parsed.scheme not in ("ws", "wss", "http", "https") or parsed.username or parsed.password:
         raise ProtocolError("Enter a local display IP address or .local name.")
     host = parsed.hostname or ""
@@ -310,20 +315,17 @@ def resolve_display_address(value: str) -> DisplayEndpoint:
         if not _is_local_address(address):
             raise ProtocolError("The display address must be on the local network.")
         host = str(address)
-        explicit_port = parsed.port is not None
     else:
         host = host.rstrip(".").lower()
         if not _SAFE_HOST.fullmatch(host) or not (
             host == "localhost" or host.endswith(_LOCAL_SUFFIXES)
         ):
             raise ProtocolError("Enter the display's local IP address or .local name.")
-        explicit_port = parsed.port is not None
-    port = parsed.port if explicit_port else DEFAULT_PORT
     if not 1 <= port <= 65535:
         raise ProtocolError("Enter a valid display port.")
     settings_host = f"[{host}]" if ":" in host else host
     return DisplayEndpoint(
-        address=f"{host}:{port}",
+        address=f"{settings_host}:{port}",
         host=host,
         port=port,
         socket_url=f"wss://{settings_host}:{port}{PROTOCOL_PATH}",

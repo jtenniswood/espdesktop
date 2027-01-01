@@ -9,7 +9,6 @@ from PyQt6.QtGui import QDesktopServices
 
 from .catalogue import Catalogue
 from .config import Config
-from .ha import HomeAssistantClient, HomeAssistantError, service_for
 from .kwin import KWinActivator
 from .session import current_desktops, lock_session
 
@@ -59,20 +58,6 @@ class ActionService:
             return "failed", "Unsupported action."
 
         action_id = str(message.get("actionId", ""))
-        if action_id.startswith("ha."):
-            entity = self.catalogue.find_ha(action_id)
-            if entity is None:
-                return "not_allowed", "That Home Assistant action is not approved."
-            service = service_for(entity.entity_id)
-            if service is None:
-                return "not_allowed", "That Home Assistant entity has no supported action."
-            try:
-                HomeAssistantClient(self.config.ha_url, self.config.ha_token).call_service(
-                    service[0], service[1], entity.entity_id
-                )
-            except HomeAssistantError as error:
-                return "failed", str(error)
-            return "performed", f"Ran {entity.label} in Home Assistant."
         if action_id == LOCK_ACTION_ID:
             if lock_session():
                 return "performed", "Locked the desktop."

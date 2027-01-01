@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -11,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PyQt6.QtCore import Qt  # noqa: E402
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPixmap  # noqa: E402
 
-from espdesktop_companion.icons import _draw_icon  # noqa: E402
+from espdesktop_companion.icons import _draw_icon, app_icon_rgb565a8  # noqa: E402
 
 
 def alpha_bounds(image: QImage) -> tuple[int, int, int, int]:
@@ -43,6 +44,17 @@ class IconDrawingTests(unittest.TestCase):
         image = QImage(240, 240, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(Qt.GlobalColor.transparent)
         return image
+
+    def test_translucent_icon_encodes_straight_colour(self) -> None:
+        pixmap = QPixmap(16, 16)
+        pixmap.fill(QColor(255, 0, 0, 128))
+        with patch("espdesktop_companion.icons._load_icon") as load:
+            load.return_value.isNull.return_value = False
+            load.return_value.pixmap.return_value = pixmap
+            pixels = app_icon_rgb565a8(None, 16)
+        self.assertIsNotNone(pixels)
+        self.assertEqual(pixels[:2], b"\x00\xf8")
+        self.assertEqual(pixels[16 * 16 * 2], 128)
 
     def test_high_dpi_pixmap_is_centred(self) -> None:
         pixmap = QPixmap(480, 480)

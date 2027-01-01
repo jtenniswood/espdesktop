@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from espdesktop_companion.actions import ActionService  # noqa: E402
+from espdesktop_companion.actions import LOCK_ACTION_ID, ActionService  # noqa: E402
 from espdesktop_companion.catalogue import Catalogue, DesktopApp  # noqa: E402
 from espdesktop_companion.config import Config  # noqa: E402
 
@@ -81,6 +81,18 @@ class AppSwitchTests(unittest.TestCase):
         self.assertEqual(service.invoke({"kind": "action", "actionId": self.app.id}, locked=False)[0], "opened")
         self.assertEqual(self.launched, [self.app.id])
         activator.assert_not_called()
+
+    @patch("espdesktop_companion.actions.lock_session", return_value=True)
+    def test_lock_action_does_not_enable_other_shortcuts(self, lock) -> None:
+        service = ActionService(self.config, self.catalogue, activator=FakeActivator(False))
+        lock_message = {"kind": "action", "actionId": LOCK_ACTION_ID}
+        self.assertEqual(service.invoke(lock_message, locked=True)[0], "not_allowed")
+        self.assertEqual(service.invoke(lock_message, locked=False)[0], "performed")
+        self.assertEqual(
+            service.invoke({"kind": "action", "actionId": "shortcut.control+w"}, locked=False)[0],
+            "not_allowed",
+        )
+        lock.assert_called_once_with()
 
     def test_reuse_defaults_to_enabled(self) -> None:
         loaded = Config.load(self.config.path)

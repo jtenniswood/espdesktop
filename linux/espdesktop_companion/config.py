@@ -1,6 +1,7 @@
 """Persistent Linux companion settings and pairing material."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import tempfile
@@ -69,6 +70,14 @@ class Pairing:
             return None
         if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 0:
             return None
+        if address.count(":") > 1 and not address.startswith("["):
+            # Earlier Linux builds stored IPv6 followed by the port without brackets.
+            host, _, port = address.rpartition(":")
+            if port.isascii() and port.isdigit():
+                try:
+                    address = f"[{ipaddress.IPv6Address(host)}]:{port}"
+                except ValueError:
+                    pass
         display_name = value.get("display_name")
         computer_id = value.get("computer_id")
         if not isinstance(computer_id, str) or not is_hex16(computer_id):

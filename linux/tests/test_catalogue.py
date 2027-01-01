@@ -13,6 +13,7 @@ from espdesktop_companion.catalogue import (  # noqa: E402
     Catalogue,
     _exec_arguments,
     _parse_desktop_file,
+    scan_apps,
 )
 from espdesktop_companion.config import Config, Folder  # noqa: E402
 from espdesktop_companion.ha import HAEntity  # noqa: E402
@@ -73,6 +74,29 @@ class DesktopFileTests(unittest.TestCase):
             used: set[str] = set()
             self.assertIsNotNone(_parse_desktop_file(path, path.name, used))
             self.assertIsNone(_parse_desktop_file(path, path.name, used))
+
+    def test_nested_entries_and_hidden_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            user, system = (Path(temporary) / name for name in ("user", "system"))
+            (user / "nested").mkdir(parents=True)
+            (system / "other").mkdir(parents=True)
+            (user / "nested" / "sample.desktop").write_text("[Desktop Entry]\nHidden=true\n", encoding="utf-8")
+            (system / "nested-sample.desktop").write_text(DESKTOP_ENTRY, encoding="utf-8")
+            (system / "other" / "sample.desktop").write_text(DESKTOP_ENTRY, encoding="utf-8")
+            (system / "sample.desktop").write_text(DESKTOP_ENTRY, encoding="utf-8")
+            with patch("espdesktop_companion.catalogue.application_directories", return_value=[user, system]):
+                self.assertEqual({app.id for app in scan_apps()}, {"linux.other-sample", "linux.sample"})
+
+    def test_kde_launch_uses_desktop_working_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sample.desktop"
+            path.write_text(DESKTOP_ENTRY + f"Path={temporary}\n", encoding="utf-8")
+            app = _parse_desktop_file(path, path.name, set())
+            assert app is not None
+            catalogue = Catalogue(Config(path=path.parent / "config.json"))
+            with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "KDE"}), patch("subprocess.Popen") as launch:
+                self.assertTrue(catalogue.launch(app))
+                self.assertEqual(launch.call_args.kwargs["cwd"], temporary)
 
     def test_exec_field_codes(self) -> None:
         self.assertEqual(

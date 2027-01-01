@@ -12,7 +12,7 @@ from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkReques
 from .actions import ActionService
 from .catalogue import Catalogue
 from .config import Config, Pairing
-from .ha import HAEntity, HomeAssistantError, validate_ha_url
+from .ha import HAEntity, HomeAssistantError, service_for, validate_ha_url
 from .icons import app_icon_rgb565a8
 from .protocol import (
     APP_ICON_CHUNK_BYTES,
@@ -37,6 +37,7 @@ CAPABILITIES = [
     "app_icons_240",
     "url_card_focus",
     "keyboard_shortcuts_unavailable",
+    "session_lock_action",
 ]
 
 PAIRING_ERRORS = {
@@ -80,6 +81,7 @@ class CompanionClient(QObject):
         self._bridge.event.connect(self._on_event, Qt.ConnectionType.QueuedConnection)
         self._connection_generation = 0
         self._network = QNetworkAccessManager(self)
+        self._ha_action_reply: QNetworkReply | None = None
         self._endpoint: DisplayEndpoint | None = None
         self._pairing_code = ""
         self._pairing_name = ""
@@ -220,6 +222,9 @@ class CompanionClient(QObject):
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._status("The display returned an invalid pairing response.")
                 return
+            if not isinstance(state, dict):
+                self._status("The display returned an invalid pairing response.")
+                return
             if state.get("paired") is True:
                 self._status("The display is already paired. Reset its Companion pairing first.")
                 return
@@ -309,10 +314,10 @@ class CompanionClient(QObject):
             if reply.error() == QNetworkReply.NetworkError.NoError:
                 try:
                     state = json.loads(bytes(reply.readAll()).decode("utf-8"))
-                    value = state.get("epoch")
+                    value = state.get("epoch") if isinstance(state, dict) else None
                     if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFFFFFF:
                         epoch = value
-                except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+                except (UnicodeDecodeError, json.JSONDecodeError):
                     epoch = None
         finally:
             reply.deleteLater()
@@ -343,6 +348,9 @@ class CompanionClient(QObject):
             try:
                 state = json.loads(bytes(reply.readAll()).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
+                self.haSetupFinished.emit("", "", "The display returned an invalid HA setup response.")
+                return
+            if not isinstance(state, dict):
                 self.haSetupFinished.emit("", "", "The display returned an invalid HA setup response.")
                 return
             fingerprint = state.get("id")
@@ -439,6 +447,8 @@ class CompanionClient(QObject):
         self._intentional = True
         # Ignore queued events from the socket we are closing.
         self._connection_generation += 1
+        if self._ha_action_reply is not None:
+            self._ha_action_reply.abort()
         self._pairing_timer.stop()
         self._reconnect_timer.stop()
         self._lock_timer.stop()
@@ -782,7 +792,68 @@ class CompanionClient(QObject):
 
     def _handle_action(self, message: dict) -> None:
         request_id = str(message.get("requestId", ""))
-        status, detail = self.actions.invoke(message, self.locked)
+        action_id = str(message.get("actionId", ""))
+        if not self.locked and message.get("kind") == "action" and action_id.startswith("ha."):
+            self._invoke_ha_action(request_id, action_id)
+            return
+        self._report_action_result(request_id, *self.actions.invoke(message, self.locked))
+
+    def _invoke_ha_action(self, request_id: str, action_id: str) -> None:
+        entity = self.catalogue.find_ha(action_id)
+        if entity is None:
+            self._report_action_result(request_id, "not_allowed", "That Home Assistant action is not approved.")
+            return
+        service = service_for(entity.entity_id)
+        if service is None:
+            self._report_action_result(request_id, "not_allowed", "That Home Assistant entity has no supported action.")
+            return
+        if self._ha_action_reply is not None:
+            self._report_action_result(request_id, "failed", "A Home Assistant action is already running.")
+            return
+        try:
+            base = validate_ha_url(self.config.ha_url)
+            token = self.config.ha_token.strip()
+            if not token:
+                raise HomeAssistantError("Enter a Home Assistant long-lived access token.")
+        except HomeAssistantError as error:
+            self._report_action_result(request_id, "failed", str(error))
+            return
+
+        domain, action = service
+        request = QNetworkRequest(QUrl(f"{base}/api/services/{domain}/{action}"))
+        request.setRawHeader(b"Authorization", f"Bearer {token}".encode("utf-8"))
+        request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/json")
+        request.setAttribute(
+            QNetworkRequest.Attribute.RedirectPolicyAttribute,
+            QNetworkRequest.RedirectPolicy.ManualRedirectPolicy,
+        )
+        reply = self._network.post(request, json.dumps({"entity_id": entity.entity_id}).encode("utf-8"))
+        self._ha_action_reply = reply
+        generation = self._connection_generation
+        timeout = QTimer(reply)
+        timeout.setSingleShot(True)
+        timeout.timeout.connect(reply.abort)
+        reply.finished.connect(lambda: self._ha_action_finished(reply, generation, request_id, entity.label))
+        timeout.start(6000)
+
+    def _ha_action_finished(self, reply: QNetworkReply, generation: int, request_id: str, label: str) -> None:
+        try:
+            if generation != self._connection_generation or self.state != "connected":
+                return
+            code = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+            if code is not None and 200 <= code < 300 and reply.error() == QNetworkReply.NetworkError.NoError:
+                self._report_action_result(request_id, "performed", f"Ran {label} in Home Assistant.")
+            elif code in (401, 403):
+                self._report_action_result(request_id, "failed", "Home Assistant rejected the access token.")
+            else:
+                detail = f"Home Assistant returned HTTP {code}." if code and code >= 300 else "Could not reach Home Assistant."
+                self._report_action_result(request_id, "failed", detail)
+        finally:
+            if reply is self._ha_action_reply:
+                self._ha_action_reply = None
+            reply.deleteLater()
+
+    def _report_action_result(self, request_id: str, status: str, detail: str) -> None:
         if detail:
             self._status(detail)
         if request_id:

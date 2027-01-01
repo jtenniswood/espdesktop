@@ -254,6 +254,7 @@ class WebSocketConnection:
                     return
                 length = struct.unpack(">Q", self._buffer[2:10])[0]
                 offset = 10
+            self._validate_frame_header(opcode, fin, length)
             mask_key = b""
             if masked:
                 if len(self._buffer) < offset + 4:
@@ -268,6 +269,26 @@ class WebSocketConnection:
                 for index in range(len(payload)):
                     payload[index] ^= mask_key[index % 4]
             self._handle_frame(opcode, fin, bytes(payload))
+
+    def _validate_frame_header(self, opcode: int, fin: bool, length: int) -> None:
+        if opcode in (0x8, 0x9, 0xA):
+            if not fin or length > 125:
+                raise WebSocketError("The display sent an invalid WebSocket control frame.")
+            return
+        if opcode == 0x0:
+            if self._message_opcode is None:
+                raise WebSocketError("The display sent an unexpected continuation frame.")
+            message_opcode = self._message_opcode
+            length += len(self._message)
+        elif opcode in (0x1, 0x2):
+            if self._message_opcode is not None:
+                raise WebSocketError("The display sent a new WebSocket message during a fragmented message.")
+            message_opcode = opcode
+        else:
+            raise WebSocketError(f"The display sent an unsupported WebSocket frame 0x{opcode:x}.")
+        limit = MAXIMUM_TEXT if message_opcode == 0x1 else MAXIMUM_BINARY
+        if length > limit:
+            raise WebSocketError("The display sent an oversized WebSocket message.")
 
     def _handle_frame(self, opcode: int, fin: bool, payload: bytes) -> None:
         if opcode == 0x8:
@@ -285,15 +306,8 @@ class WebSocketConnection:
             self._message_opcode = opcode
             self._partial_since = time.monotonic()
             self._message = bytearray(payload)
-        elif opcode == 0x0:
-            if self._message_opcode is None:
-                raise WebSocketError("The display sent an unexpected continuation frame.")
-            self._message.extend(payload)
         else:
-            raise WebSocketError(f"The display sent an unsupported WebSocket frame 0x{opcode:x}.")
-        limit = MAXIMUM_TEXT if self._message_opcode == 0x1 else MAXIMUM_BINARY
-        if len(self._message) > limit:
-            raise WebSocketError("The display sent an oversized WebSocket message.")
+            self._message.extend(payload)
         if not fin:
             return
         message = bytes(self._message)
