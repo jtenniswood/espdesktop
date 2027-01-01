@@ -26,6 +26,9 @@
 
 enum class CompanionAppSubpageMode { FOCUS, CARD, MANUAL };
 
+inline constexpr const char *COMPANION_SESSION_LOCK_ACTION_ID = "shortcut.command+control+q";
+inline constexpr const char *COMPANION_SESSION_LOCK_ACTION_CAPABILITY = "session_lock_action";
+
 // Folder focus belongs to Finder; switching directories must keep its subpage open.
 inline std::string companion_focus_application_id(const std::string &action_id) {
   if (action_id.rfind("urlcard.", 0) == 0) return "";
@@ -170,6 +173,7 @@ struct CompanionRuntimeSnapshot {
   std::string application_highlight_id;
   bool no_input_device{false};
   bool windows_shortcuts{false};
+  bool session_lock_action_supported{false};
 };
 
 inline std::string companion_network_address(const CompanionRuntimeSnapshot &snapshot,
@@ -348,7 +352,7 @@ class CompanionRuntimeService {
     return {actions_, values_, focused_action_id_, focused_action_ids_, keyboard_actions_supported_, window_actions_,
             connected_, system_metrics_, url_focus_targets_,
             url_focus_targets_generation_, application_highlight_known_, application_highlight_id_,
-            no_input_device_, windows_shortcuts_};
+            no_input_device_, windows_shortcuts_, session_lock_action_supported_};
   }
 
   std::string highlighted_application() const {
@@ -415,6 +419,18 @@ class CompanionRuntimeService {
     if (keyboard_actions_supported_ == supported) return;
     keyboard_actions_supported_ = supported;
     request_refresh_();
+  }
+
+  void set_session_lock_action_supported(bool supported) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (session_lock_action_supported_ == supported) return;
+    session_lock_action_supported_ = supported;
+    request_refresh_();
+  }
+
+  bool session_lock_action_supported() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return connected_ && session_lock_action_supported_;
   }
 
   void set_windows_shortcuts(bool windows) {
@@ -606,6 +622,7 @@ class CompanionRuntimeService {
       pending_auto_subpage_action_id_.clear();
       closed_app_subpage_action_id_.clear();
       keyboard_actions_supported_ = false;
+      session_lock_action_supported_ = false;
       windows_shortcuts_ = false;
       window_actions_.clear();
       system_metrics_ = {};
@@ -648,6 +665,7 @@ class CompanionRuntimeService {
   std::string pending_auto_subpage_action_id_;
   std::string closed_app_subpage_action_id_;
   bool keyboard_actions_supported_{false};
+  bool session_lock_action_supported_{false};
   bool windows_shortcuts_{false};
   std::vector<std::string> window_actions_;
   bool connected_{false};

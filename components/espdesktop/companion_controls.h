@@ -773,6 +773,7 @@ inline std::string companion_window_action_label(const std::string &action_id) {
 inline bool companion_action_available(const CompanionRuntimeSnapshot &snapshot, const std::string &action_id) {
   if (action_id.empty() || companion_input_device_control_valid(action_id)) return false;
   if (!snapshot.connected) return false;
+  if (action_id == COMPANION_SESSION_LOCK_ACTION_ID && snapshot.session_lock_action_supported) return true;
   if (companion_shortcut_action_valid(action_id))
     return snapshot.keyboard_actions_supported && !(companion_global_shortcut(action_id) && snapshot.windows_shortcuts);
   if (companion_window_action_valid(action_id)) {
@@ -1761,7 +1762,8 @@ inline bool invoke_companion_action_for_app(const std::string &action_id,
                                             const std::string &folder_open_behavior,
                                             const std::string &preset,
                                             uint32_t now) {
-  if (companion_global_shortcut(action_id))
+  if (companion_global_shortcut(action_id) ||
+      (action_id == COMPANION_SESSION_LOCK_ACTION_ID && companion_runtime_service().session_lock_action_supported()))
     return invoke_companion_action(action_id, request_id, folder_open_behavior);
   auto app = companion_shortcut_preset_app(preset);
   if (app.empty() && companion_shortcut_action_valid(action_id)) app = subpage_application;

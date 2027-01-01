@@ -802,6 +802,18 @@ int main() {
     shortcut_target = app;
     ++guarded_invocations; return true;
   });
+  companion_set_keyboard_actions_supported(false);
+  assert(!companion_action_available(COMPANION_SESSION_LOCK_ACTION_ID));
+  companion_runtime_service().set_session_lock_action_supported(true);
+  assert(companion_action_available(COMPANION_SESSION_LOCK_ACTION_ID));
+  assert(!companion_action_available("shortcut.control+w"));
+  assert(invoke_companion_action_for_app(COMPANION_SESSION_LOCK_ACTION_ID, "lock", "linux.files", "new_window", "", 0));
+  assert(guarded_invocations == 1 && sent_action == COMPANION_SESSION_LOCK_ACTION_ID && shortcut_target.empty());
+  companion_runtime_service().set_session_lock_action_supported(false);
+  assert(!companion_action_available(COMPANION_SESSION_LOCK_ACTION_ID));
+  companion_set_keyboard_actions_supported(true);
+  assert(companion_action_available(COMPANION_SESSION_LOCK_ACTION_ID));
+  guarded_invocations = 0;
   assert(invoke_companion_action_for_app("shortcut.control+w", "standalone", "", "new_window", "custom", 0));
   assert(guarded_invocations == 1 && sent_action == "shortcut.control+w" && shortcut_target.empty());
   {
