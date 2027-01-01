@@ -18,7 +18,7 @@ function freshWebOutputDir(options = {}) {
   if (testHooks) args.push("--test-hooks");
   const env = { ...process.env };
   delete env.ESPDESKTOP_LEGACY_WEB_MANIFEST;
-  const result = childProcess.spawnSync("python3", args, { cwd: ROOT, encoding: "utf8", env });
+  const result = childProcess.spawnSync(process.platform === "win32" ? "python" : "python3", args, { cwd: ROOT, encoding: "utf8", env });
   if (result.status !== 0) {
     fs.rmSync(outputDir, { recursive: true, force: true });
     throw new Error(result.stderr || result.stdout || "Fresh web bundle build failed");
