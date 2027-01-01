@@ -133,8 +133,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
   const initialColor = await page.locator(".sp-back-btn").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-  await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+  await page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
   await page.waitForFunction(() => {
     const back = document.querySelector(".sp-back-btn");
     return getComputedStyle(back).backgroundColor === "rgb(238, 209, 70)" &&
@@ -150,8 +150,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
     "rgb(238, 209, 70)", `${label}: reopening subpage preserves its back colour`);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-  const custom = page.locator(".sp-settings-modal").getByLabel("Choose custom colour", { exact: true });
+  const custom = page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByLabel("Choose custom colour", { exact: true });
   await custom.evaluate(input => {
     input.value = "#123abc";
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -169,8 +169,10 @@ async function assertSubpageBackCard(page, label, nativeState) {
   await page.waitForSelector(".sp-clockbar-subpage-title", { state: "detached" });
 }
 
-function htmlFor(slug, embeddedFallback = false) {
-  const scripts = embeddedFallback
+function htmlFor(slug, embeddedFallback = false, usbEditor = false) {
+  const scripts = usbEditor
+    ? ['<script src="/0.js"></script>']
+    : embeddedFallback
     ? [
         `<script src="/webserver/embedded/www.js?device=${slug}"></script>`,
         `<script src="/webserver/www.js?device=${slug}&v=v2.8.0"></script>`,
@@ -181,6 +183,7 @@ function htmlFor(slug, embeddedFallback = false) {
     '<html lang="en">',
     "<head>",
     '<meta charset="utf-8">',
+    usbEditor ? '<meta name="espdesktop-transport" content="usb">' : "",
     `<title>${slug}</title>`,
     "</head>",
     "<body>",
@@ -250,6 +253,19 @@ async function installRoutes(context, slug, options = {}) {
 
   await context.route("**/*", async (route) => {
     const requestUrl = new URL(route.request().url());
+    if (options.usbEditor && requestUrl.hostname === "espdesktop.test") {
+      if (requestUrl.pathname === "/espdesktop/version.json") {
+        await route.fulfill({ json: { device_slug: slug } });
+        return;
+      }
+      if (requestUrl.pathname === "/0.js") {
+        await route.fulfill({
+          contentType: "application/javascript",
+          path: path.join(freshWebOutputDir({ testHooks: false }), "embedded", "www.js"),
+        });
+        return;
+      }
+    }
     if (requestUrl.hostname === "espdesktop.test" && requestUrl.pathname === "/api/v1/reset") {
       const reset = options.resetState;
       if (!reset) { await route.abort("connectionclosed"); throw new Error("Legacy firmware must never receive a reset status request"); }
@@ -365,6 +381,7 @@ async function installRoutes(context, slug, options = {}) {
         body: JSON.stringify({
           api: { version: 1 },
           home_assistant_support: options.homeAssistantSupport === true,
+          webhook_support: options.webhookSupport,
           reset: options.resetState ? { modes: ["customization", "factory"], status: "/api/v1/reset" } : undefined,
           identity: options.identityState ? { version: 1 } : undefined,
           screensaver_pin: options.screensaverPinState ? { version: 1 } : undefined,
@@ -449,7 +466,7 @@ async function installRoutes(context, slug, options = {}) {
       await route.fulfill({
         status: 200,
         contentType: "text/html",
-        body: htmlFor(slug, offlineFallback),
+        body: htmlFor(slug, offlineFallback, options.usbEditor),
       });
       return;
     }
@@ -2032,7 +2049,7 @@ async function assertEmptyCellSettings(page, posts, label) {
     0,
     `${label}: card choices do not display connector source labels`,
   );
-  for (const retired of ["Webhook", "Switch", "Trigger", "Action"]) {
+  for (const retired of ["Switch", "Trigger", "Action"]) {
     assert.strictEqual(await page.getByRole("button", { name: `${retired} card type`, exact: true }).count(), 0,
       `${label}: retired ${retired} is absent from the picker`);
   }
@@ -2863,7 +2880,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   const card = page.locator('.sp-main [data-slot="1"]');
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   const controls = page.locator(".sp-card-color-editor");
   const tabs = controls.getByRole("group", { name: "Active state colour", exact: true });
   const background = controls.getByRole("group", { name: "Card colour presets", exact: true });
@@ -2890,7 +2906,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   await page.waitForSelector(".sp-settings-overlay.sp-visible", { state: "hidden" });
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   await background.locator('[data-color="6036B2"]').click();
   assert.strictEqual(await active.locator('[data-color="A086D1"]').getAttribute("aria-pressed"), "true",
     `${label}: automatic matching survives saving and reopening Custom`);
@@ -2930,7 +2945,6 @@ async function assertCardActiveColourControls(page, posts, label) {
   await page.waitForSelector(".sp-settings-overlay.sp-visible", { state: "hidden" });
   await card.click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
   assert.strictEqual(await tabs.getByRole("button", { name: "Custom", exact: true }).getAttribute("aria-pressed"), "true");
   assert.strictEqual(await active.locator('input[type="color"]').inputValue(), "#ffffff");
   if (process.env.ESPDESKTOP_ACTIVE_COLOUR_SCREENSHOT) {
@@ -3004,6 +3018,157 @@ async function assertSliderActiveColours(page, label) {
     }
   }
 }
+
+async function assertWindowsWebhookEditor(browser, testCase) {
+  const connectorsStatus = {
+    onboarding_complete: true,
+    mac_companion: { available: true, configured: true, paired: true, connected: true, platform: "windows" },
+  };
+  for (const webhookSupport of [undefined, true]) {
+    const fixture = nativeConfigState(testCase.slug);
+    fixture.document.buttons = { 2: "shortcut.command+c;Copy;Shortcut Command;Auto;;;companion" };
+    fixture.document.subpages = {};
+    fixture.document.settings.button_order = ",2";
+    const context = await browser.newContext({ viewport: testCase.viewport });
+    await installRoutes(context, testCase.slug, {
+      nativeState: fixture, connectorsStatus, nativeV2: true, usbEditor: true, webhookSupport,
+      resetState: { epoch: 1, pending: false, requests: [] },
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await installFakeEventSource(page);
+    try {
+      await page.goto(`https://espdesktop.test/${testCase.slug}?events=1`);
+      await page.waitForSelector('.sp-main [data-slot="2"]');
+      await page.waitForFunction(() => document.querySelector(".sp-main")?.getAttribute("aria-disabled") === "false");
+      await page.getByRole("tab", { name: "Layout" }).click();
+      await page.locator(".sp-empty-cell:not(.sp-info-only-hidden)").first().click();
+      await page.waitForSelector("#sp-card-type-picker");
+      const webhook = page.getByRole("button", { name: "Webhook card type", exact: true });
+      if (!webhookSupport) {
+        assert.equal(await webhook.count(), 0, "firmware without Webhook support must not offer the card over USB");
+        assert.deepEqual(errors, []);
+        continue;
+      }
+      await chooseCardType(page, "Webhook");
+      const settings = page.getByRole("button", { name: "Webhook Settings", exact: true });
+      await settings.click();
+      await page.locator("#sp-inp-webhook-method").selectOption("POST");
+      await settings.click();
+      const url = "https://example.test/hooks/run";
+      const body = '{"value":"hello"}';
+      const headers = "Content-Type: application/json; X-Source: Windows";
+      await page.locator("#sp-inp-webhook-url").fill(url);
+      await page.locator("#sp-inp-webhook-body").fill(body);
+      await page.locator("#sp-inp-webhook-headers").fill(headers);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await waitForNativeState(fixture, () => !!fixture.document.buttons[1], "Windows USB Webhook save");
+      const saved = parseRawButtonConfig(fixture.document.buttons[1]);
+      assert.equal(saved.type, "webhook");
+      assert.equal(saved.entity, url);
+      assert.equal(saved.sensor, "POST");
+      assert.equal(saved.unit, body);
+      assert.equal(saved.options, setConfigOptionValue("", "webhook_headers", headers));
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      const message = await page.locator(".sp-settings-modal, .sp-banner").allTextContents();
+      throw new Error(`${error.message} ${message.join(" ")} ${errors.join(" ")}`, { cause: error });
+    } finally { await context.close(); }
+  }
+  console.log("Windows USB editor saved a Webhook and hid the picker option on older firmware.");
+}
+
+async function assertWebhookSettingsPanel(page, posts, label) {
+  await page.getByRole("tab", { name: "Layout" }).click();
+  await page.waitForSelector("#sp-screen.sp-page.active");
+  const emptyCell = page
+    .locator(".sp-empty-cell:not(.sp-info-only-hidden)")
+    .first();
+  if ((await emptyCell.count()) === 0) return;
+  const before = posts.length;
+  await emptyCell.click();
+  await page.waitForSelector(".sp-settings-overlay.sp-visible");
+  await chooseCardType(page, "Webhook");
+
+  const webhookSettingsButton = page.getByRole("button", {
+    name: "Webhook Settings",
+    exact: true,
+  });
+  assert(
+    await webhookSettingsButton.isVisible(),
+    `${label}: Webhook card should show a Webhook Settings panel`,
+  );
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "false",
+    `${label}: Webhook Settings should start collapsed`,
+  );
+  assert.deepStrictEqual(
+    await page
+      .locator(".sp-settings-modal .sp-panel > .sp-disclosure > .sp-disclosure-button > span:first-child")
+      .evaluateAll((headings) => headings.map((heading) => heading.textContent)),
+    ["Webhook Settings", "Card Settings"],
+    `${label}: Webhook groups should show Webhook Settings before Card Settings`,
+  );
+  for (const fieldId of ["#sp-inp-webhook-method", "#sp-inp-webhook-url"]) {
+    assert.strictEqual(
+      await page.locator(fieldId).evaluate((element) => {
+        const disclosure = element.closest(".sp-disclosure");
+        const heading = disclosure && disclosure.querySelector(".sp-disclosure-button > span:first-child");
+        return heading && heading.textContent;
+      }),
+      "Webhook Settings",
+      `${label}: ${fieldId} should be inside Webhook Settings`,
+    );
+  }
+
+  await webhookSettingsButton.click();
+  assert(
+    await page.locator("#sp-inp-webhook-headers").isVisible(),
+    `${label}: Webhook Settings should contain Headers`,
+  );
+  await page.locator("#sp-inp-webhook-method").selectOption("POST");
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "false",
+    `${label}: rerendered Webhook Settings should start collapsed`,
+  );
+  await webhookSettingsButton.click();
+  assert(
+    await page.locator("#sp-inp-webhook-body").isVisible(),
+    `${label}: POST Body should remain inside Webhook Settings`,
+  );
+  assert(
+    await page.locator("#sp-inp-webhook-headers").isVisible(),
+    `${label}: POST Headers should remain inside Webhook Settings`,
+  );
+
+  await webhookSettingsButton.click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  assert.strictEqual(
+    await webhookSettingsButton.getAttribute("aria-expanded"),
+    "true",
+    `${label}: missing URL validation should open Webhook Settings`,
+  );
+  assert.strictEqual(
+    await page.locator("#sp-inp-webhook-url").getAttribute("aria-invalid"),
+    "true",
+    `${label}: missing webhook URL should remain visibly invalid`,
+  );
+
+  await page.locator(".sp-settings-close").click();
+  await page.waitForFunction(() => {
+    const overlay = document.querySelector(".sp-settings-overlay");
+    return overlay && !overlay.classList.contains("sp-visible");
+  });
+  assert.strictEqual(
+    posts.length,
+    before,
+    `${label}: Webhook Settings audit should not save a card`,
+  );
+}
+
 
 async function assertCameraRefreshSettings(page, posts, label) {
   await page.getByRole("tab", { name: "Layout" }).click();
@@ -5236,6 +5401,74 @@ async function assertWindowsShortcutSettings(browser, testCase) {
   }
 }
 
+async function assertDictationCard(browser, testCase) {
+  if (testCase.slug !== "guition-esp32-s3-4848s040") return;
+  const nativeState = nativeConfigState(testCase.slug);
+  nativeState.document.buttons = { 2: COPY_SHORTCUT };
+  nativeState.document.settings.button_order = "2";
+  nativeState.document.subpages = {};
+  const context = await browser.newContext({ viewport: testCase.viewport });
+  await installRoutes(context, testCase.slug, { nativeState });
+  const page = await context.newPage();
+  await installFakeEventSource(page);
+  const provider = page.getByLabel("Dictation app", { exact: true });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  try {
+    await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
+    await page.waitForFunction(() => window.__eventSources?.length > 0);
+    await page.getByRole("tab", { name: "Layout", exact: true }).click();
+    await seedNativeDocument(page, nativeState);
+    await page.locator(".sp-main .sp-empty-cell").first().click();
+    await chooseCardType(page, "Dictate");
+    assert.deepEqual(await provider.locator("option").allTextContents(), ["Choose an app", "Superwhisper", "Yogurt"]);
+    await provider.selectOption("so.yogurt.app");
+    await save.click();
+    const savedDictation = () => Object.entries(nativeState.document.buttons)
+      .find(([, card]) => card.includes("dictation_card"));
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.command\+shift\+space;Dictate;Microphone;/.test(
+      savedDictation()?.[1] || ""), "Yogurt Dictation saves as a system-wide shortcut");
+    const [slot] = savedDictation();
+    const tile = page.locator(`.sp-main [data-slot="${slot}"]`);
+    await tile.locator(".sp-btn-label").filter({ hasText: /^Dictate$/ }).waitFor();
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Off$/ }).waitFor();
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await provider.inputValue(), "so.yogurt.app");
+    const behaviour = page.getByLabel("Button behaviour", { exact: true });
+    assert.equal(await behaviour.inputValue(), "toggle");
+    const key = page.getByLabel("Key", { exact: true });
+    const control = page.getByRole("button", { name: "⌃ Control", exact: true });
+    assert.equal(await key.inputValue(), "automatic");
+    await control.click();
+    await key.selectOption("d");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.control+d;"),
+      "Yogurt Dictation saves the custom shortcut");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "d");
+    assert.equal(await control.getAttribute("aria-pressed"), "true");
+    await behaviour.selectOption("hold");
+    await key.selectOption("fn");
+    await save.click();
+    await waitForNativeState(nativeState, () => savedDictation()?.[1].startsWith("shortcut.global.yogurt.fn;") &&
+      savedDictation()[1].includes("dictation_hold"), "Yogurt Hold to talk saves Fn");
+    await tile.click({ button: "right" });
+    await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
+    assert.equal(await key.inputValue(), "fn");
+    await behaviour.selectOption("hold");
+    await provider.selectOption("com.superduper.superwhisper");
+    assert.equal(await behaviour.inputValue(), "hold");
+    await save.click();
+    await waitForNativeState(nativeState, () => /^shortcut\.global\.option\+space;Dictate;Microphone;/.test(
+      savedDictation()?.[1] || "") && savedDictation()?.[0] === slot && savedDictation()[1].includes("dictation_hold"),
+    "Editing the Dictation card keeps its type and saves Hold to talk with Superwhisper");
+    await tile.locator(".sp-btn-sublabel").filter({ hasText: /^Push$/ }).waitFor();
+  } finally {
+    await context.close();
+  }
+}
+
 async function assertShortcutIconSettings(browser, testCase) {
   if (testCase.slug !== "guition-esp32-s3-4848s040") return;
   const nativeState = nativeConfigState(testCase.slug);
@@ -5564,10 +5797,11 @@ async function assertShortcutCatalogSettings(browser, testCase) {
     assert.equal(await icon.isVisible(), false);
     await customIcon.click();
     assert.equal(await artwork.isVisible(), false);
-    await coloursToggle.click();
     const activeColour = coloursPanel.getByRole("group", { name: "Active state colour", exact: true });
     const swatches = coloursPanel.getByRole("group", { name: "Active state colour presets", exact: true });
-    await assertPanelBottomPadding(coloursPanel, activeColour, "Matching active colour");
+    const colourEditor = coloursPanel.locator(".sp-card-color-editor");
+    assert.equal(await coloursToggle.getAttribute("aria-expanded"), "true");
+    await assertPanelBottomPadding(coloursPanel, colourEditor, "Colour editor");
     await activeColour.getByRole("button", { name: "Custom", exact: true }).click();
     for (const viewport of [testCase.viewport, { width: 360, height: 740 }]) {
       await page.setViewportSize(viewport);
@@ -5577,7 +5811,8 @@ async function assertShortcutCatalogSettings(browser, testCase) {
       await appIcon.click();
       await assertPanelBottomPadding(settingsPanel, artwork, "Artwork app field");
       await customIcon.click();
-      await assertPanelBottomPadding(coloursPanel, swatches, "Custom active colour swatches");
+      assert(await swatches.isVisible(), "Custom shows the active colour swatches");
+      await assertPanelBottomPadding(coloursPanel, colourEditor, "Colour editor");
       const [modifierBounds, keyBounds] = await Promise.all([modifiers.boundingBox(), key.boundingBox()]);
       assert.ok(Math.abs(modifierBounds.x - keyBounds.x) < 1, "Modifier buttons and the Key field align");
     }
@@ -6528,6 +6763,7 @@ async function runCase(browser, testCase) {
       await assertAutomaticAppIcons(browser, testCase);
       await assertCardActiveColourControls(page, posts, testCase.name);
       await assertMobileTabLayout(page, testCase.name, testCase.viewport);
+      await assertWebhookSettingsPanel(page, posts, testCase.name);
       await assertCameraRefreshSettings(page, posts, testCase.name);
     }
     await assertEmptyCellSettings(page, posts, testCase.name);
@@ -7148,7 +7384,6 @@ async function assertColourSwatches(browser) {
     await page.getByRole("tab", { name: "Layout" }).click();
     await page.locator('.sp-main [data-slot="1"]').click();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
     const colours = page.locator('.sp-settings-modal').getByRole("group", { name: "Card colour presets", exact: true });
     await assertPalette(colours, "Card background");
     const defaultPreset = await colours.locator('[aria-pressed="true"]').getAttribute("data-color");
@@ -8183,8 +8418,7 @@ async function assertRetiredCardRemoval(browser) {
       await page.goto(`http://espdesktop.test/${testCase.slug}?events=1`);
       await page.waitForSelector("#sp-app");
       await seedNativeDocument(page, nativeState);
-      assert.strictEqual(await page.locator('.sp-main [data-slot="1"]').count(), 0,
-        `${testCase.name}: retired Webhook card is removed`);
+      await page.locator('.sp-main [data-slot="1"]').waitFor();
       await page.locator(".sp-empty-cell:not(.sp-info-only-hidden)").first().click();
       await page.waitForSelector(".sp-settings-modal");
       assert.strictEqual(await page.getByRole("button", { name: "Date & Time card type", exact: true }).count(), 0);
@@ -8393,8 +8627,8 @@ async function assertAppleShortcutCard(browser) {
 
     await page.locator(`.sp-main [data-slot="${slot}"]`).click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
-    await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+    await page.getByRole("group", { name: "Card colour presets", exact: true })
+      .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(fixture, () => fixture.document.buttons[slot].includes("EED146"), "save the colour override");
     await page.waitForFunction(slot =>
@@ -9161,7 +9395,6 @@ async function assertSavedOBSLayout(browser) {
     assert.equal(await mainTile.locator(".sp-obs-detail").innerText(), "Scene");
     assert.equal(await colour(mainTile), offColor);
     assert.equal(await colour(breakTile), onColor);
-    await page.getByRole("button", { name: "Custom Colours", exact: true }).click();
     await page.getByRole("group", { name: "Active state colour", exact: true }).getByRole("button", { name: "Custom", exact: true }).click();
     await page.getByRole("group", { name: "Active state colour presets", exact: true }).locator('input[type="color"]').fill("#64ad54");
     assert.equal(await colour(mainTile), offColor);
@@ -9994,7 +10227,8 @@ async function assertDisplayDiagnostics(browser, testCase) {
 }
 
 (async function main() {
-  const browser = await (process.env.ESPDESKTOP_BROWSER_ENGINE === "webkit" ? webkit : chromium).launch();
+  const engine = process.env.ESPDESKTOP_BROWSER_ENGINE;
+  const browser = await (engine === "webkit" ? webkit : chromium).launch(engine === "msedge" ? { channel: "msedge" } : {});
   const acceptanceOnly = process.env.ESPDESKTOP_BROWSER_ACCEPTANCE_ONLY === "1";
   try {
     if (process.env.ESPDESKTOP_LAYOUT_MCP_ONLY === "1") {
@@ -10009,6 +10243,12 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertHostedCompatibility(browser);
       await assertFirmwareRetryFeedback(browser);
       console.log("Firmware installation feedback checks passed.");
+      return;
+    }
+    const webhookProfile = ACTIVE_CASES.find(item => item.slug === "guition-esp32-s3-4848s040");
+    if (process.env.ESPDESKTOP_WEBHOOK_ONLY === "1") {
+      assert(webhookProfile, "The Windows USB Webhook check requires the 4-inch S3 browser profile");
+      await assertWindowsWebhookEditor(browser, webhookProfile);
       return;
     }
     if (process.env.ESPDESKTOP_COMPANION_SLEEP_ONLY === "1") {
@@ -10076,7 +10316,8 @@ async function assertDisplayDiagnostics(browser, testCase) {
       return;
     }
     if (process.env.ESPDESKTOP_OBS_ONLY === "1") {
-      await assertOBSAppCard(browser);
+      if (webhookProfile) await assertWindowsWebhookEditor(browser, webhookProfile);
+    await assertOBSAppCard(browser);
       await assertOBSSceneCard(browser);
       return;
     }
@@ -10157,6 +10398,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertCompanionURLOpenBehavior(browser, testCase);
       await assertCompanionShortcutSettings(browser, testCase);
       await assertAppSubpageCapacity(browser, testCase);
+      await assertDictationCard(browser, testCase);
       await assertShortcutIconSettings(browser, testCase);
       await assertShortcutCatalogSettings(browser, testCase);
       await assertWindowsShortcutSettings(browser, testCase);
@@ -10284,6 +10526,7 @@ async function assertDisplayDiagnostics(browser, testCase) {
       await assertCompanionURLOpenBehavior(browser, testCase);
       await assertCompanionShortcutSettings(browser, testCase);
       await assertAppSubpageCapacity(browser, testCase);
+      await assertDictationCard(browser, testCase);
       await assertShortcutIconSettings(browser, testCase);
       await assertShortcutCatalogSettings(browser, testCase);
       await assertWindowsShortcutSettings(browser, testCase);

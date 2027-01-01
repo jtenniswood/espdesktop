@@ -385,3 +385,37 @@ test("saved expanded presets can still be edited and reordered without their cat
   assert.deepEqual(api.syncCompanionShortcutSubpage(appId, ["901"], page, 3).buttons, [saved]);
   assert.deepEqual(api.syncCompanionShortcutSubpage(appId, [], page, 3).buttons, []);
 });
+
+test("system-wide presets keep their route through Home and app subpage editing", () => {
+  const api = loadTypeScriptModule("src/webserver/application/companion_shortcut_folder.ts");
+  const editor = loadTypeScriptModule("src/webserver/cards/companion.ts");
+  const appId = "com.superduper.superwhisper";
+  assert(api.companionShortcutCatalogApps({ approvedApps: [{ id: appId, label: "Superwhisper" }] })
+    .some(app => app.appId === appId));
+  const [preset] = api.companionShortcutPresetCards(appId);
+  assert.equal(preset.entity, "shortcut.global.option+space");
+  assert.equal(editor.formatCompanionShortcutActionId(preset.entity), "⌥Space");
+  assert.equal(api.normalizeCompanionAppShortcutOptions(preset), preset.options);
+  assert.equal(api.createCompanionShortcutSubpage(appId).buttons[0].entity, preset.entity);
+  assert(!api.companionShortcutActionIdValid("shortcut.global.space"));
+  assert(!api.companionShortcutActionIdValid("shortcut.global.scoped.option+space"));
+});
+
+test("Yogurt dictation stays selectable when Companion sends the existing app presets", () => {
+  const api = loadTypeScriptModule("src/webserver/application/companion_shortcut_folder.ts");
+  const { panelShortcuts, ...app } = require("../../../product/v2/app_shortcuts/yogurt.json");
+  const [dictation] = panelShortcuts;
+  const checkPresets = () => {
+    const presets = api.companionShortcutPresetCards(app.appId);
+    assert.equal(presets.find(preset => preset.label === dictation.label).entity, "shortcut.global.command+shift+space");
+    assert.equal(presets.find(preset => preset.label === "Search and Commands").entity, "shortcut.command+k");
+    const page = api.createCompanionShortcutSubpage(app.appId, [dictation.id]);
+    assert.equal(page.buttons[0].entity, "shortcut.global.command+shift+space");
+    assert.deepEqual(api.companionShortcutTabsFromSubpage(app.appId, page), [dictation.id]);
+  };
+  checkPresets();
+  api.replaceCompanionDefinitions([app]);
+  checkPresets();
+  api.applyCompanionShortcutApplication(app);
+  checkPresets();
+});

@@ -29,6 +29,7 @@
 #include "button_grid_saved_config_image_generated.h"
 #include "button_grid_saved_config_climate_generated.h"
 #include "button_grid_saved_config_light_control_generated.h"
+#include "button_grid_saved_config_webhook_generated.h"
 #include "button_grid_saved_config_subpage_generated.h"
 #include "button_grid_saved_config_switch_generated.h"
 #include "button_grid_saved_config_fan_generated.h"
@@ -189,7 +190,13 @@ inline std::string card_color_options_normalized(const std::string &options) {
   const std::string on = normalize_card_color_value(cfg_option_value(options, "card_on_color"));
   std::string off = normalize_card_color_value(cfg_option_value(options, "card_off_color"));
   if (off.empty() && !explicit_mode) off = on;
+  const std::string unavailable = normalize_card_color_value(
+      cfg_option_value(options, "card_unavailable_color"));
   std::string out = off.empty() ? "" : "card_off_color=" + off;
+  if (!unavailable.empty()) {
+    if (!out.empty()) out += ",";
+    out += "card_unavailable_color=" + unavailable;
+  }
   if (explicit_mode) {
     if (!out.empty()) out += ",";
     out += "card_active_color=" + mode;
@@ -207,7 +214,8 @@ inline std::string options_without_card_colors(const std::string &options) {
     const std::string token = options.substr(start, end - start);
     if (token.compare(0, 14, "card_on_color=") != 0 &&
         token.compare(0, 15, "card_off_color=") != 0 &&
-        token.compare(0, 18, "card_active_color=") != 0) {
+        token.compare(0, 18, "card_active_color=") != 0 &&
+        token.compare(0, 23, "card_unavailable_color=") != 0) {
       if (!token.empty()) {
         if (!out.empty()) out += ",";
         out += token;
@@ -1011,6 +1019,22 @@ inline std::string alarm_card_options_normalized(const std::string &options) {
   return out;
 }
 
+inline std::string normalize_webhook_method(const std::string &value) {
+  std::string method;
+  method.reserve(value.size());
+  for (char ch : value) {
+    method.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+  }
+  if (method == "POST" || method == "PUT" || method == "PATCH" ||
+      method == "DELETE") return method;
+  return "GET";
+}
+
+inline std::string webhook_card_options_normalized(const std::string &options) {
+  std::string headers = cfg_option_value(options, "webhook_headers");
+  return headers.empty() ? std::string() : "webhook_headers=" + encode_compact_field(headers);
+}
+
 inline std::string normalize_card_on_pattern(const std::string &value) {
   return value == "stripes" ? std::string("stripes") : std::string();
 }
@@ -1219,6 +1243,17 @@ inline std::string normalize_saved_config_light_control_options(
   return light_control_card_options_normalized(options);
 }
 
+inline void normalize_saved_config_webhook_fields(ParsedCfg &p) {
+  p.sensor = normalize_webhook_method(p.sensor);
+  if (p.sensor == "GET" || p.sensor == "DELETE") p.unit.clear();
+  if (p.icon.empty()) p.icon = "Auto";
+}
+
+inline std::string normalize_saved_config_webhook_options(
+    const std::string &options, const ParsedCfg &) {
+  return webhook_card_options_normalized(options);
+}
+
 inline const char *saved_config_subpage_default_label_key(const std::string &kind) {
   if (kind == "switch") return "label_switch";
   if (kind == "lights") return "label_lighting";
@@ -1410,6 +1445,13 @@ inline std::string companion_shortcut_app_icon_id(const ParsedCfg &p, const std:
   return separator == std::string::npos ? subpage_application : preset.substr(0, separator);
 }
 
+inline bool companion_dictation_card(const ParsedCfg &p) {
+  return p.type == "companion" && cfg_option_token_present(p.options, "dictation_card") &&
+      (p.entity == "shortcut.global.option+space" || p.entity == "shortcut.global.command+shift+space" ||
+       (!companion_yogurt_shortcut_keys(p.entity).empty() &&
+        cfg_option_value(p.options, "app_shortcut_preset") == "so.yogurt.app:12"));
+}
+
 inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (p.sensor.rfind("url.", 0) == 0) {
     return companion_url_opens_new_window(p) ? "url_open_behavior=new_window" : "";
@@ -1419,7 +1461,12 @@ inline std::string companion_card_options_normalized(const ParsedCfg &p) {
   if (!preset.empty()) {
     if (!out.empty()) out += ",";
     out += "app_shortcut_preset=" + encode_compact_field(preset);
-    if (cfg_option_token_present(p.options, "shortcut_app_icon")) out += ",shortcut_app_icon";
+    if (preset != "custom" && companion_dictation_card(p)) {
+      out += ",dictation_card";
+      if (cfg_option_token_present(p.options, "dictation_hold")) out += ",dictation_hold";
+    }
+    if (cfg_option_token_present(p.options, "shortcut_app_icon"))
+      out += ",shortcut_app_icon";
     return out;
   }
   if (companion_keyboard_shortcut_card(p) && cfg_option_token_present(p.options, "shortcut_app_icon"))
@@ -1523,6 +1570,8 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
       p, normalize_saved_config_access_fields, normalize_saved_config_access_options);
   normalize_saved_config_security(
       p, normalize_saved_config_security_fields, normalize_saved_config_security_options);
+  normalize_saved_config_webhook(
+      p, normalize_saved_config_webhook_fields, normalize_saved_config_webhook_options);
   normalize_saved_config_image(
       p, normalize_saved_config_image_fields, normalize_saved_config_image_options);
   const bool normalized_saved_static = normalize_saved_config_static(p);
@@ -1587,7 +1636,7 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
   const bool normalized_saved_occupancy = normalize_saved_config_occupancy(
       p, normalize_saved_config_occupancy_fields,
       normalize_saved_config_occupancy_options);
-  if (!normalized_saved_static && !normalized_saved_fan && !normalized_saved_mower && !normalized_saved_occupancy && !normalized_saved_access && !p.type.empty() && p.type != "action" && p.type != "alarm" && p.type != "alarm_action" && !climate_card_type(p.type) && p.type != "media" && p.type != "companion" && p.type != "subpage" && p.type != "image" && p.type != "light_control" && p.type != "vacuum" && p.type != "weather" && !card_large_numbers_supported(p)) {
+  if (!normalized_saved_static && !normalized_saved_fan && !normalized_saved_mower && !normalized_saved_occupancy && !normalized_saved_access && !p.type.empty() && p.type != "action" && p.type != "alarm" && p.type != "alarm_action" && !climate_card_type(p.type) && p.type != "webhook" && p.type != "media" && p.type != "companion" && p.type != "subpage" && p.type != "image" && p.type != "light_control" && p.type != "vacuum" && p.type != "weather" && !card_large_numbers_supported(p)) {
     p.options.clear();
   }
   if (!artwork.empty()) {
@@ -1700,6 +1749,10 @@ inline bool action_card_state_icon_mode(const ParsedCfg &p) {
 inline bool action_card_state_text_mode(const ParsedCfg &p) {
   return action_card_state_display_enabled(p) &&
          action_card_state_precision(p) == "text";
+}
+
+inline std::string webhook_card_headers(const ParsedCfg &p) {
+  return p.type == "webhook" ? cfg_option_value(p.options, "webhook_headers") : "";
 }
 
 inline bool action_card_state_numeric_mode(const ParsedCfg &p) {

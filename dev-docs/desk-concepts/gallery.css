@@ -1,0 +1,70 @@
+@font-face { font-family:Instrument; src:url("../../docs/.vitepress/theme/fonts/instrument-serif-regular.woff2") format("woff2") }
+@font-face { font-family:Instrument; font-style:italic; src:url("../../docs/.vitepress/theme/fonts/instrument-serif-italic.woff2") format("woff2") }
+:root { --serif:Instrument,Georgia,serif; --sans:"Helvetica Neue",Arial,sans-serif; --mono:Menlo,Consolas,monospace; --paper:#f7f5f0; --ink:#24231f }
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.4 var(--sans); color:var(--ink); background:var(--paper) }
+h1,h2,h3,p,figure { margin:0 }
+button,a { text-decoration:none; cursor:pointer; color:inherit; font:inherit; letter-spacing:inherit; touch-action:manipulation }
+button { border:0; padding:0; background:none }
+a:focus-visible,button:focus-visible { outline:3px solid #3194f3; outline-offset:3px }
+svg { width:1.25em; height:1.25em; vertical-align:middle; flex:none }
+[hidden] { display:none!important }
+#overview { margin:auto; padding:0 clamp(16px,4.7vw,85px); max-width:1740px }
+.folio,.intro,.caption,.toolbar,.toolbar :is(a,button),.caption a { display:flex; align-items:center }
+.folio,.intro { justify-content:space-between }
+.folio { padding:25px 0; border-bottom:1px solid #b7b5ae }
+.folio strong { font-size:22px; letter-spacing:-.06em }
+.folio span { font:12px var(--mono); text-transform:uppercase; letter-spacing:.08em }
+.intro { margin:clamp(25px,3vw,56px) 0 13px; gap:20px; flex-wrap:wrap }
+.intro h1 { font:400 clamp(48px,6vw,96px)/1 var(--serif); letter-spacing:-.035em }
+.intro em { color:#6c6b50 }
+#filters { display:flex; gap:4px; padding:4px; border-radius:32px; background:#eae7df }
+#filters button { padding:9px 17px; border-radius:24px; font-size:14px; font-weight:500 }
+#filters button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #32312817 }
+#filters span { padding-left:6px; font-variant-numeric:tabular-nums }
+#overview header p,#overview footer { color:#635f57; font-size:clamp(15px,1.14vw,18px) }
+#grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(28px,3vw,54px) 2.8vw; margin:clamp(26px,3vw,48px) auto 6vw }
+.preview { position:relative; display:block; overflow:hidden; aspect-ratio:1.6; box-shadow:0 0 0 1px #16151510,0 5px 18px #1818100b; transition:box-shadow .18s }
+.preview:hover { box-shadow:0 0 0 2px var(--ink),0 8px 16px #19191428 }
+.preview .page { position:absolute; inset:0 auto auto 0; width:1360px; transform-origin:0 0; pointer-events:none }
+.preview>a { position:absolute; inset:0; z-index:2 }
+.caption { margin-top:12px; gap:12px }
+.caption a { gap:14px; font-weight:540; font-size:clamp(21px,1.65vw,28px); letter-spacing:-.055em }
+.caption a:hover { text-decoration:underline; text-underline-offset:5px }
+.caption small,#current small { font:13px var(--mono); color:#7a736b; letter-spacing:0 }
+.caption button { margin-left:auto; border-radius:100%; width:40px; height:40px }
+.caption button:hover { background:#edeae2 }
+:is(.caption,#reader .toolbar) [aria-pressed=true] svg.heart { color:#db5339; fill:currentColor }
+.caption+p { font-size:15px; color:#686459 }
+#empty { text-align:center; margin:80px 0 }
+#empty button { text-decoration:underline }
+#overview footer { border-top:1px solid #c4beb4; padding:30px 0 60px }
+#reader { background:#20201f; min-height:100dvh }
+.toolbar { position:sticky; inset:0 0 auto; z-index:10; min-height:50px; padding:6px 16px; background:#191a19; color:#fff; font-size:14px; gap:6px }
+.toolbar :is(a,button) { gap:7px; padding:0 10px; height:36px; border-radius:5px }
+.toolbar :is(a,button):hover,#phone[aria-pressed=true] { background:#41413e }
+#current { flex:1; font-weight:500; border-left:1px solid #555; margin-left:10px; padding-left:21px }
+#current small { color:#bebab3; padding-right:12px }
+.page { container-type:inline-size }
+#stage { max-width:1850px; margin:auto }
+#stage.phone { max-width:390px }
+dialog { max-width:98vw; max-height:98dvh; padding:0; border:none; background:#151515; color:white }
+dialog::backdrop { background:#0e0d0df0 }
+dialog img { display:block; max-width:95vw; max-height:86dvh; margin:auto; object-fit:contain }
+dialog p { padding:12px 18px; color:#ddd; font-size:14px }
+dialog button { position:absolute; top:14px; right:14px; background:#111c; color:white; border-radius:50%; width:42px; height:42px; font:30px/1 var(--sans) }
+body:has(dialog[open]) { overflow:hidden }
+@media (max-width:840px) {
+  #grid { grid-template-columns:1fr }
+  .folio { gap:10px; padding-block:19px }
+  .folio strong { font-size:18px }
+  .folio span { font-size:10px; text-align:right; letter-spacing:0 }
+  .intro { gap:14px }
+  .toolbar { padding-inline:5px; gap:0; font-size:13px }
+  .toolbar :is(button,a) { padding:0 8px }
+  #phone,.toolbar span { display:none }
+  #current { margin:0; padding-left:9px }
+  #current small { padding-right:6px }
+  .caption { margin-top:5px }
+}
+dialog a, #overview footer a { text-decoration:underline; text-underline-offset:.2em }

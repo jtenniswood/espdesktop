@@ -65,6 +65,7 @@ const CARD_TYPE_PICKER_DETAILS: Readonly<Record<string, PickerDetails>> = {
   companion_cough: { icon: "microphone-off", description: "Hold to mute the paired computer’s microphone." },
   companion_apple_shortcut: { icon: "flash", description: "Add one card that runs a selected Apple Shortcut." },
   companion_apple_shortcuts: { icon: "flash", description: "Add a card that opens a subpage of Apple Shortcuts workflows." },
+  companion_dictation: { icon: "microphone", description: "Start and stop dictation in the app you’re using on your Mac." },
   companion_app: { icon: "application-outline", description: "Launch an app and set up a subpage for its keyboard shortcuts." },
   companion_folder: { icon: "folder", description: "Open a folder subpage or add a shortcut to a single folder." },
   companion_output_volume: { icon: "volume-high", description: "Control speakers, mics, and apps." },
@@ -104,6 +105,7 @@ const CARD_TYPE_PICKER_DETAILS: Readonly<Record<string, PickerDetails>> = {
   push: { icon: "gesture-tap-button", description: "Fire a momentary button event." },
   subpage: { icon: "view-grid-plus", description: "Create a subpage for additional cards" },
   vacuum: { icon: "robot-vacuum", description: "Show or control a vacuum cleaner." },
+  webhook: { icon: "webhook", description: "Send an HTTP request from the display." },
   weather: { icon: "weather-partly-cloudy", description: "Show weather or forecast data." },
 };
 
@@ -113,6 +115,7 @@ const CARD_TYPE_PICKER_DEFAULTS: Readonly<Record<string, string>> = {
   light_brightness: "light_control",
   media_control: "media",
   companion_app: "companion",
+  companion_dictation: "companion",
   companion_apple_shortcut: "companion",
   companion_apple_shortcuts: "subpage",
   companion_folder: "companion",

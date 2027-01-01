@@ -35,6 +35,7 @@ SAVED_CONFIG_WEATHER_HEADER = ROOT / "components" / "espdesktop" / "button_grid_
 SAVED_CONFIG_IMAGE_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_image_generated.h"
 SAVED_CONFIG_CLIMATE_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_climate_generated.h"
 SAVED_CONFIG_LIGHT_CONTROL_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_light_control_generated.h"
+SAVED_CONFIG_WEBHOOK_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_webhook_generated.h"
 SAVED_CONFIG_SUBPAGE_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_subpage_generated.h"
 SAVED_CONFIG_SWITCH_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_switch_generated.h"
 BACKLIGHT_HEADER = ROOT / "components" / "espdesktop" / "backlight.h"
@@ -131,6 +132,9 @@ constexpr int LV_STATE_DISABLED = 4;
 constexpr int LV_LABEL_LONG_WRAP = 0;
 constexpr int LV_LABEL_LONG_CLIP = 1;
 constexpr int LV_TEXT_ALIGN_LEFT = 0;
+void lv_obj_remove_local_style_prop(lv_obj_t *, int, int) {}
+constexpr int LV_STYLE_BG_COLOR = 1;
+constexpr int LV_STYLE_TEXT_COLOR = 2;
 constexpr int LV_TEXT_ALIGN_CENTER = 1;
 constexpr int LV_TEXT_ALIGN_RIGHT = 2;
 constexpr int LV_SIZE_CONTENT = -1;
@@ -1150,6 +1154,7 @@ def main() -> int:
         shutil.copy2(SAVED_CONFIG_IMAGE_HEADER, tmp_path / "button_grid_saved_config_image_generated.h")
         shutil.copy2(SAVED_CONFIG_CLIMATE_HEADER, tmp_path / "button_grid_saved_config_climate_generated.h")
         shutil.copy2(SAVED_CONFIG_LIGHT_CONTROL_HEADER, tmp_path / "button_grid_saved_config_light_control_generated.h")
+        shutil.copy2(SAVED_CONFIG_WEBHOOK_HEADER, tmp_path / "button_grid_saved_config_webhook_generated.h")
         shutil.copy2(SAVED_CONFIG_SUBPAGE_HEADER, tmp_path / "button_grid_saved_config_subpage_generated.h")
         shutil.copy2(SAVED_CONFIG_SWITCH_HEADER, tmp_path / "button_grid_saved_config_switch_generated.h")
         shutil.copy2(CLOCK_BAR_HEADER, tmp_path / "clock_bar.h")

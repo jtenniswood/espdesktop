@@ -1,6 +1,7 @@
 import { companionPresetPageKind } from "../model/companion_preset_page";
 import { sameCardAction, setCardExposure } from "../model/home_assistant_cards";
 import { childPageKey, pageOwnerSlot, parentPageKey } from "../model/page_keys";
+import { companionSavedCardMode } from "../model/companion_card_codec";
 import { APPLE_SHORTCUTS_APP_ID, APPLE_SHORTCUTS_HIDDEN_OPTION, isAppleShortcutsCard, isAppleShortcutsPage, previewSubpageOwner } from "../model/companion_shortcut_page";
 import { state } from "../state/app_instance";
 import * as EspDesktopModel from "../model";
@@ -53,7 +54,7 @@ export interface CardPickerConnectorState {
 }
 
 const MAC_ONLY_CARD_TYPES = new Set([
-    "companion_apple_shortcut", "companion_apple_shortcuts",
+    "companion_apple_shortcut", "companion_apple_shortcuts", "companion_dictation",
 ]);
 
 export function createButtonSettingsFeature(
@@ -153,7 +154,7 @@ export function createButtonSettingsFeature(
         renderButtonSettings(true);
     }
     function renderColourSettings(panel: HTMLElement, idPrefix: string, value: () => string, onChange: (hex: string) => void, onReset?: () => void) {
-        var cardAppearance: any = disclosureSection("Custom Colours", idPrefix + "card-colours", false);
+        var cardAppearance: any = disclosureSection("Custom Colours", idPrefix + "card-colours", true);
         var cardColorEditor: any = document.createElement("div");
         cardColorEditor.className = "sp-card-color-editor";
         function saveCardColor(this: any, hex?: any) {
@@ -177,6 +178,10 @@ export function createButtonSettingsFeature(
         cardAppearance.panel.replaceChild(cardColorHeader, cardAppearance.button);
         cardColorHeader.appendChild(cardAppearance.button);
         cardColorHeader.appendChild(resetCardColors);
+        var cardColorLabel: any = document.createElement("p");
+        cardColorLabel.className = "sp-setting-note";
+        cardColorLabel.textContent = "Card colour";
+        cardAppearance.section.appendChild(cardColorLabel);
         cardAppearance.section.appendChild(cardColorEditor);
         panel.appendChild(cardAppearance.panel);
         return { editor: cardColorEditor, presets: presetGrid };
@@ -1132,7 +1137,7 @@ export function createButtonSettingsFeature(
         }
         const soundType = (buttonTypeRegistryValue(rawTypeDef, "pickerKey", "") || b.type) === "companion_output_volume";
         if (windowsCompanion && (MAC_ONLY_CARD_TYPES.has(b.type) || isAppleShortcutsCard(b) || isAppleShortcutsPage(b) ||
-            b.entity === APPLE_SHORTCUTS_APP_ID)) {
+            b.entity === APPLE_SHORTCUTS_APP_ID || (b.type === "companion" && companionSavedCardMode(b) === "dictation"))) {
             const macOnlyNotice = document.createElement("p");
             macOnlyNotice.className = "sp-setting-note";
             macOnlyNotice.textContent = "This card requires the macOS companion.";
@@ -1296,6 +1301,24 @@ export function createButtonSettingsFeature(
             }
             syncActiveColorControls();
             colourControls.editor.appendChild(activeColorField);
+            var unavailableField = document.createElement("div");
+            unavailableField.className = "sp-field";
+            unavailableField.appendChild(fieldLabel("When unavailable", idPrefix + "unavailable-colour"));
+            var unavailableColor = configOptionValue(b.options, "card_unavailable_color");
+            var unavailablePicker = createColorSwatches(
+                () => unavailableColor || "3A3A3A",
+                (hex: string) => {
+                    unavailableColor = hex;
+                    b.options = setConfigOptionValue(b.options, "card_unavailable_color", hex);
+                    saveField("options", b.options);
+                    renderPreview();
+                }, "Unavailable colour presets", "standard");
+            unavailableField.appendChild(unavailablePicker);
+            var unavailableNote: any = document.createElement("p");
+            unavailableNote.className = "sp-setting-note";
+            unavailableNote.textContent = "Used when the companion or entity is unavailable.";
+            unavailableField.appendChild(unavailableNote);
+            colourControls.editor.appendChild(unavailableField);
         }
         groupCardSettingsFields(panel, idPrefix);
         Object.keys(openDisclosureIds).forEach(function (this: any, id?: any) {

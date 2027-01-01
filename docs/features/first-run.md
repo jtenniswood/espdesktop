@@ -11,7 +11,7 @@ If the display is already paired and you need a fresh code, choose **Re-pair dev
 
 ## 1. Choose your apps
 
-Use **Search apps** to find the apps you use most often. Turn on the apps you want on your display, then choose **Next**. You can pick up to eight, depending on your display’s grid size. Setup leaves at least one tile free.
+Use **Search apps** to find the apps you use most often. Turn on the apps you want on your display, then choose **Next**. You can add up to eight apps on the 4-inch 4848S040, 15 on the 7-inch JC1060P470 V3, and 20 on the 10.1-inch JC8012P4A1 V3, depending on the grid size.
 
 <a href="/images/first-run-choose-apps.png"><picture><source type="image/avif" srcset="/images/first-run-choose-apps-480.avif 480w, /images/first-run-choose-apps-960.avif 960w" sizes="(min-width: 768px) 688px, 90vw"><img src="/images/first-run-choose-apps.png" alt="Choose your apps screen with a search field and a switch beside each app" width="1422" height="1696" loading="eager"></picture></a>
 

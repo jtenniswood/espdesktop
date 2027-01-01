@@ -239,6 +239,7 @@ internal sealed class SettingsWindow : Window
         }
         foreach (var display in displays) StartConnection(display);
         RestoreObsConnection();
+        desktop.StartNotifications();
         updatesTimer.Start();
         _ = CheckUpdates(false);
         Render();
@@ -744,6 +745,7 @@ internal sealed class SettingsWindow : Window
             if (quitting) return;
             if (latest?.Installer != release?.Installer) updatePath = null;
             release = latest;
+            desktop.SetCompanionUpdateAvailable(latest != null);
             updateStatus = release is { } available ? $"EspDesktop {available.Version} is available." :
                 "No newer Windows release was found.";
             if (!manual && release is { } update && UpdateAvailable is { } notify &&
@@ -793,6 +795,7 @@ internal sealed class SettingsWindow : Window
         await lifetime.CancelAsync();
         await Task.WhenAll(displays.Select(StopConnection));
         await StopObs();
+        desktop.StopNotifications();
         if (store.Settings.CheckForUpdates && store.Settings.InstallUpdates && updatePath is { } installer)
         {
             try { Updates.Install(installer, quiet: true); }
@@ -876,6 +879,11 @@ internal sealed class SettingsWindow : Window
             Save();
         });
         permissions.Children.Add(shortcuts);
+        permissions.Children.Add(Toggle("Switch to open apps instead of launching another copy", store.Settings.ReuseOpenApps, value =>
+        {
+            store.Settings.ReuseOpenApps = value;
+            Save();
+        }));
         permissions.Children.Add(Toggle("Start EspDesktop when I sign in", LocalStore.StartsAtLogin, enabled =>
         {
             try { LocalStore.StartsAtLogin = enabled; }
@@ -1468,10 +1476,13 @@ internal sealed class SettingsWindow : Window
     private void FoldersPage()
     {
         var card = Card("\uE8B7", "Approved folders", "Paired displays see folder names. Paths stay on this PC.");
-        Row(card, Button("Add folder", PickFolder));
+        Row(card, Button("Add folder", () => PickFolder()));
         if (store.Settings.Folders.Count == 0) card.Children.Add(Paragraph("No folders added yet."));
         foreach (var folder in store.Settings.Folders)
         {
+            card.Children.Add(new Separator { Margin = new Thickness(0) });
+            var entry = new DockPanel { Margin = new Thickness(0, 12, 0, 8) };
+            card.Children.Add(entry);
             var remove = Button($"Remove {folder.Label}", () =>
             {
                 if (MessageBox.Show(this, $"Remove {folder.Label} from the display? Your files stay where they are.",
@@ -1482,21 +1493,41 @@ internal sealed class SettingsWindow : Window
             remove.Content = SettingsCard.Icon("\uE74D", 16);
             AutomationProperties.SetName(remove, $"Remove {folder.Label}");
             remove.ToolTip = $"Remove {folder.Label}";
-            remove.Margin = new Thickness(16, 0, 0, 0);
-            body.Children.Add(SettingsCard.Create("\uE8B7", folder.Label,
-                Directory.Exists(folder.Path) ? folder.Path : $"{folder.Path} · Folder not found", action: remove));
+            remove.Margin = new Thickness(12, 0, 0, 0);
+            remove.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(remove, Dock.Right);
+            entry.Children.Add(remove);
+
+            var chooseAgain = Button("Choose again", () => PickFolder(folder));
+            chooseAgain.Margin = new Thickness(0, 0, 8, 0);
+            chooseAgain.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(chooseAgain, Dock.Right);
+            entry.Children.Add(chooseAgain);
+
+            var details = new StackPanel();
+            details.Children.Add(new TextBlock { Text = folder.Label, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(Paragraph(Directory.Exists(folder.Path) ? folder.Path : $"{folder.Path} · Folder not found"));
+            entry.Children.Add(details);
         }
     }
 
-    private void PickFolder()
+    private void PickFolder(ApprovedFolder? folder = null)
     {
-        var picker = new OpenFolderDialog { Title = "Choose a folder for your display" };
+        var picker = new OpenFolderDialog
+        {
+            Title = folder == null ? "Choose a folder for your display" : $"Choose a new location for {folder.Label}"
+        };
+        if (folder != null && Directory.Exists(folder.Path)) picker.InitialDirectory = folder.Path;
         if (picker.ShowDialog(this) != true) return;
         var path = Path.TrimEndingDirectorySeparator(picker.FolderName);
-        if (store.Settings.Folders.Any(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase)))
+        if (store.Settings.Folders.Any(f => f.Id != folder?.Id && string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase)))
         { Report("That folder is already approved."); return; }
-        if (store.Settings.Folders.Count >= 64) { Report("Remove an approved folder before adding another."); return; }
-        store.Settings.Folders.Add(new("folder." + Guid.NewGuid().ToString().ToLowerInvariant(), path));
+        if (folder == null)
+        {
+            if (store.Settings.Folders.Count >= 64) { Report("Remove an approved folder before adding another."); return; }
+            store.Settings.Folders.Add(new("folder." + Guid.NewGuid().ToString().ToLowerInvariant(), path));
+        }
+        else store.Settings.Folders[store.Settings.Folders.IndexOf(folder)] = folder.Relocate(path);
         desktop.Changed(); Save(); Render();
     }
 

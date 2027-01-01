@@ -12,12 +12,16 @@ usage documentation lives in the root `README.md` and under `docs/`.
 
 ## Workflows
 
+- [Desk collection](desk-concepts/README.md) - preview ten homepage designs inspired by different workspaces.
+
 - [Live Device Runtime Tests](device-runtime-tests.md) - optional health and crash observation for an explicitly selected panel.
 
 - [Documentation Search and Answer Visibility](docs-discovery.md) - build checks,
   crawler hosting, Search Console ownership, and measurement.
 - [Docs mobile performance baseline](hosting/mobile-baseline-2026-11-12.md) -
   measured page weight and performance budgets for the setup journey.
+- [Homepage concepts](homepage-concepts/README.md) - compare twenty-six interactive
+  design studies locally, separate from the published site.
 
 - [Task Router](task-router.md) - choose the correct workflow for a change.
 - [Task Playbooks](playbooks/README.md) - exact edit, generation, stop, and

@@ -65,6 +65,7 @@ struct CompanionCardModeCapability { const char *id; const char *label; const ch
 inline constexpr CompanionCardModeCapability COMPANION_CARD_MODES[] = {
   {"app", "Applications", "applications", "Monitor"},
   {"shortcut", "Keyboard Shortcut", "keyboard_shortcuts", "Keyboard"},
+  {"dictation", "Dictation", "keyboard_shortcuts", "Microphone"},
   {"url", "Open URL", "applications", "Web"},
   {"folder", "Open folder", "folders", "Folder Outline"},
   {"obs", "OBS Scene", "obs_scene_cards", "Image Card Loading"},

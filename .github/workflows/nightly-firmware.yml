@@ -7,7 +7,6 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  ESPDESKTOP_DOCKER_BUILD_CACHE_KEEP: 2GB
 
 permissions:
   contents: read
@@ -159,32 +158,23 @@ jobs:
             exit 1
           fi
 
-      - name: Reclaim runner disk
-        working-directory: espdesktop-nightly
-        run: bash scripts/reclaim_actions_disk.sh
-
       - name: Pull ESPHome image
         working-directory: espdesktop-nightly
         run: |
           ESPHOME_IMAGE="ghcr.io/esphome/esphome:${ESPHOME_VERSION}"
           LOCK_FILE="/tmp/espdesktop-esphome-image.lock"
-          if command -v flock >/dev/null 2>&1; then
-            flock "${LOCK_FILE}" ${DOCKER} pull "${ESPHOME_IMAGE}" || {
-              echo "Initial ESPHome image pull failed; pruning stale Docker state and retrying."
-              ESPDESKTOP_DOCKER_PRUNE_CONTAINERS=false \
-                ESPDESKTOP_DOCKER_PRUNE_VOLUMES=false \
-                bash scripts/reclaim_actions_disk.sh
+          pull_image() {
+            if command -v flock >/dev/null 2>&1; then
               flock "${LOCK_FILE}" ${DOCKER} pull "${ESPHOME_IMAGE}"
-            }
-          else
-            ${DOCKER} pull "${ESPHOME_IMAGE}" || {
-              echo "Initial ESPHome image pull failed; pruning stale Docker state and retrying."
-              ESPDESKTOP_DOCKER_PRUNE_CONTAINERS=false \
-                ESPDESKTOP_DOCKER_PRUNE_VOLUMES=false \
-                bash scripts/reclaim_actions_disk.sh
+            else
               ${DOCKER} pull "${ESPHOME_IMAGE}"
-            }
-          fi
+            fi
+          }
+          # The runner shares its Docker daemon with other jobs.
+          pull_image || {
+            echo "Initial ESPHome image pull failed; retrying."
+            pull_image
+          }
           echo "ESPHOME_IMAGE=${ESPHOME_IMAGE}" >> "$GITHUB_ENV"
 
       - name: Compile firmware targets
@@ -291,7 +281,6 @@ jobs:
             fi
             cleanup_container
             trap - EXIT
-            bash scripts/reclaim_actions_disk.sh
             return "${compile_status}"
           }
 
@@ -328,12 +317,14 @@ jobs:
             esac
           done <<< "${volumes}"
           rm -rf .firmware-builds
-          bash scripts/reclaim_actions_disk.sh
 
   report-failure:
     name: Report Nightly Failure
-    needs: [device-matrix, editor, compile]
-    if: ${{ always() && (needs.device-matrix.result == 'failure' || needs.editor.result == 'failure' || needs.compile.result == 'failure') }}
+    needs: [device-matrix, browser-smoke, editor, compile]
+    if: >-
+      ${{ always() && github.ref_name == github.event.repository.default_branch &&
+          (needs.device-matrix.result == 'failure' || needs.browser-smoke.result == 'failure' ||
+           needs.editor.result == 'failure' || needs.compile.result == 'failure') }}
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     permissions:
       issues: write
@@ -348,6 +339,7 @@ jobs:
           BUILD_SHA: ${{ github.sha }}
           BUILD_REF: ${{ github.ref_name }}
           MATRIX_RESULT: ${{ needs.device-matrix.result }}
+          BROWSER_RESULT: ${{ needs.browser-smoke.result }}
           EDITOR_RESULT: ${{ needs.editor.result }}
           COMPILE_RESULT: ${{ needs.compile.result }}
           FAILED_TARGETS: ${{ needs.compile.outputs.failed_targets }}
@@ -361,6 +353,7 @@ jobs:
           print(f"- Branch: `{os.environ['BUILD_REF']}`")
           print(f"- Commit: `{os.environ['BUILD_SHA']}`")
           print(f"- Device matrix: {os.environ['MATRIX_RESULT']}")
+          print(f"- Browser smoke validation: {os.environ['BROWSER_RESULT']}")
           print(f"- Editor build: {os.environ['EDITOR_RESULT']}")
           print(f"- Firmware compilation: {os.environ['COMPILE_RESULT']}")
           print("\n### Failed firmware targets\n")
@@ -368,8 +361,10 @@ jobs:
           if targets:
               for target in targets:
                   print(f"- `{target}`")
-          else:
+          elif os.environ["COMPILE_RESULT"] != "success":
               print("No target list was recorded. Check the logs for setup, matrix, or cleanup failures.")
+          else:
+              print("All firmware targets passed.")
           print("\n### Action needed\n")
           print("Investigate the linked logs, fix the cause in a pull request, and rerun the nightly workflow to verify all devices build successfully.")
           PY

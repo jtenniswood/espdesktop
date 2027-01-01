@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "catalogueVersion": 29,
+  "catalogueVersion": 33,
   "minimumCompanionVersion": "1.0.0",
   "entries": [
     {
@@ -54,6 +54,9 @@
     {
       "path": "audacity.json",
       "offline": true
+    },
+    {
+      "path": "autodesk-fusion.json"
     },
     {
       "path": "bambu-studio.json",
@@ -210,6 +213,9 @@
       "offline": true
     },
     {
+      "path": "muse.json"
+    },
+    {
       "path": "music.json",
       "offline": true
     },
@@ -352,6 +358,14 @@
     {
       "path": "zoom.json",
       "offline": true
+    }
+  ],
+  "panelEntries": [
+    {
+      "path": "omniwm.json"
+    },
+    {
+      "path": "superwhisper.json"
     }
   ]
 }

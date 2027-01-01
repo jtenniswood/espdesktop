@@ -42,6 +42,8 @@ export async function writeGuideIndex(outDir: string, pages: string[], metadata:
     '',
     `> EspDesktop pairs a ${productFacts.displayLabel} touchscreen with a companion app for macOS or Windows. Use it to launch apps, open folders and websites, run keyboard shortcuts and lock your computer.`,
     '',
+    `[Choose a display](${hostname}getting-started/choose-a-display) to compare the 4-inch, 7-inch and 10.1-inch models and their installation options.`,
+    '',
     `The Mac app requires ${productFacts.macProcessor} and macOS ${productFacts.minimumMacOS} or newer. The display needs ${productFacts.displayWiFiBand} Wi-Fi on the same local network as the computer. On macOS, use firmware and the Mac app from the ${productFacts.matchedRelease}.`,
     '',
     'Each Markdown guide links to its original web page. Open the original installation page to run the interactive installer.',

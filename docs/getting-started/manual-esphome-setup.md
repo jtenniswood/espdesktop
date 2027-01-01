@@ -12,7 +12,7 @@ The normal [browser install](/screens/4848s040#set-up-espdesktop) is the easiest
 ## What You Need
 
 - A supported ESP32 panel.
-- ESPHome 2026.12.1, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer. ESP32-P4 WiFi packages require at least ESPHome 2026.11.0. EspDesktop’s packages select ESP-IDF 5.5.6 automatically to support Companion.
+- ESPHome 2026.12.2, matching this repository’s pinned toolchain, using Device Builder in Home Assistant or the ESPHome command line on your computer. ESP32-P4 WiFi packages require at least ESPHome 2026.11.0. ESPHome 2026.12.2 selects ESP-IDF 6.1.1 automatically.
 - A USB-C data cable for the first install.
 - Your WiFi name and password, unless you are using an advanced wired Ethernet option.
 
@@ -29,6 +29,7 @@ Each screen uses a different ESPHome package file. For the JC8012P4A1 and JC4880
 | 10.1-inch JC8012P4A1 original panel, rear case `2627` or lower | `devices/guition-esp32-p4-jc8012p4a1/packages.yaml` |
 | 10.1-inch JC8012P4A1 new panel, rear case `2628` or higher | `devices/guition-esp32-p4-jc8012p4a1-v2/packages.yaml` |
 | 10.1-inch JC8012P4A1 V3, ESP32-P4 v3.x production silicon | `devices/guition-esp32-p4-jc8012p4a1-v3/packages.yaml` |
+| 7-inch JC1060P470 V3, ESP32-P4 v3.1–v3.99 production silicon | `devices/guition-esp32-p4-jc1060p470-v3/packages.yaml` |
 | 7-inch JC1060P470 V1 / original panel, no version marking on case or board date code before `2622` | `devices/guition-esp32-p4-jc1060p470/packages.yaml` |
 | 7-inch JC1060P470 V2 / new panel, case marked `V2` or board date code `2622` or higher | `devices/guition-esp32-p4-jc1060p470-v2/packages.yaml` |
 | 4.3-inch JC4880P443 original, ESP32-P4 revision below v3.0 | `devices/guition-esp32-p4-jc4880p443/packages.yaml` |
@@ -125,6 +126,7 @@ Use this template for Ethernet-capable models. Do not add a `wifi:` block. Chang
 | Panel | Ethernet package file |
 | --- | --- |
 | 7-inch JC1060P470 Ethernet model | `devices/guition-esp32-p4-jc1060p470/packages.yaml` |
+| 7-inch JC1060P470 V3 Ethernet model | `devices/guition-esp32-p4-jc1060p470-v3/packages.yaml` |
 | 7-inch JC1060P470 new panel Ethernet model | `devices/guition-esp32-p4-jc1060p470-v2/packages.yaml` |
 | ESP32-P4 86 Panel ETH-2RO | `devices/esp32-p4-86/packages.yaml` |
 

@@ -18,6 +18,7 @@ export interface AppShortcutApplication {
     readonly claudeShortcuts?: readonly AppShortcutDefinition[];
     readonly safariShortcuts?: readonly AppShortcutDefinition[];
     readonly moreShortcuts?: readonly AppShortcutDefinition[];
+    readonly panelShortcuts?: readonly AppShortcutDefinition[];
 }
 export const SHORTCUT_CATALOGUE_STARTER_ONLY = true;
 export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
@@ -3234,6 +3235,79 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.meta.endo",
+    "label": "Muse",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Chat with Muse",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "1",
+        "label": "Search Muse",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "2",
+        "label": "New Side Chat",
+        "shortcut": "command+t",
+        "icon": "Chat Plus"
+      },
+      {
+        "id": "3",
+        "label": "Find in Muse",
+        "shortcut": "command+f",
+        "icon": "Search"
+      },
+      {
+        "id": "4",
+        "label": "Search Chat",
+        "shortcut": "command+shift+k",
+        "icon": "Search"
+      },
+      {
+        "id": "5",
+        "label": "Open Settings",
+        "shortcut": "command+keycomma",
+        "icon": "Settings"
+      },
+      {
+        "id": "6",
+        "label": "Keyboard Shortcuts",
+        "shortcut": "command+keyslash",
+        "icon": "Keyboard"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "18",
+        "label": "Quick Access",
+        "shortcut": "global.option+space",
+        "icon": "Lightning Bolt"
+      },
+      {
+        "id": "19",
+        "label": "Start a Call",
+        "shortcut": "global.option+command+space",
+        "icon": "Video"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "com.apple.Music",
     "label": "Music",
     "catalog": false,
@@ -3618,6 +3692,84 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Reopen Tab",
         "shortcut": "command+shift+t",
         "icon": "Tab Restore"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "com.barut.OmniWM",
+    "label": "OmniWM",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Focus Next Monitor",
+        "shortcut": "global.control+command+tab",
+        "icon": "Monitor"
+      },
+      {
+        "id": "1",
+        "label": "Switch to Workspace 1",
+        "shortcut": "global.option+1",
+        "icon": "View Grid"
+      },
+      {
+        "id": "2",
+        "label": "Switch to Workspace 2",
+        "shortcut": "global.option+2",
+        "icon": "View Grid"
+      },
+      {
+        "id": "3",
+        "label": "Switch to Workspace 3",
+        "shortcut": "global.option+3",
+        "icon": "View Grid"
+      },
+      {
+        "id": "4",
+        "label": "Switch to Workspace 4",
+        "shortcut": "global.option+4",
+        "icon": "View Grid"
+      },
+      {
+        "id": "5",
+        "label": "Switch to Workspace 5",
+        "shortcut": "global.option+5",
+        "icon": "View Grid"
+      },
+      {
+        "id": "6",
+        "label": "Switch to Workspace 6",
+        "shortcut": "global.option+6",
+        "icon": "View Grid"
+      },
+      {
+        "id": "7",
+        "label": "Switch to Workspace 7",
+        "shortcut": "global.option+7",
+        "icon": "View Grid"
+      },
+      {
+        "id": "8",
+        "label": "Switch to Workspace 8",
+        "shortcut": "global.option+8",
+        "icon": "View Grid"
+      },
+      {
+        "id": "9",
+        "label": "Switch to Workspace 9",
+        "shortcut": "global.option+9",
+        "icon": "View Grid"
       }
     ]
   },
@@ -4679,6 +4831,23 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
   },
   {
     "version": 1,
+    "appId": "com.superduper.superwhisper",
+    "label": "Superwhisper",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Toggle Dictation",
+        "shortcut": "global.option+space",
+        "icon": "Microphone"
+      }
+    ]
+  },
+  {
+    "version": 1,
     "appId": "ru.keepcoder.Telegram",
     "label": "Telegram",
     "catalog": false,
@@ -5306,6 +5475,52 @@ export const COMPANION_SHORTCUT_APPS: readonly AppShortcutApplication[] = [
         "label": "Quick Actions",
         "shortcut": "command+shift+a",
         "icon": "Shortcut Command"
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "appId": "so.yogurt.app",
+    "label": "Yogurt",
+    "catalog": false,
+    "defaultShortcutIds": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "shortcuts": [
+      {
+        "id": "0",
+        "label": "Search and Commands",
+        "shortcut": "command+k",
+        "icon": "Search"
+      },
+      {
+        "id": "1",
+        "label": "Toggle Ask Sidebar",
+        "shortcut": "command+j",
+        "icon": "Chat"
+      },
+      {
+        "id": "2",
+        "label": "Meetings",
+        "shortcut": "command+1",
+        "icon": "Home"
+      },
+      {
+        "id": "3",
+        "label": "Toggle Sidebar",
+        "shortcut": "control+command+s",
+        "icon": "Dock Left"
+      }
+    ],
+    "panelShortcuts": [
+      {
+        "id": "12",
+        "label": "Toggle Dictation",
+        "shortcut": "global.command+shift+space",
+        "icon": "Microphone"
       }
     ]
   },
