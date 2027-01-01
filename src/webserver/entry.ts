@@ -43,6 +43,7 @@ import { createPublicFirmwareInstallFeature, type PublicFirmwareInstallFeature }
 import { createConfigMediaOptionsFeature } from "./application/config_media_options";
 import { createConfigImageOptionsFeature } from "./application/config_image_options";
 import { createConfigWeatherOptionsFeature } from "./application/config_weather_options";
+import { createConfigWebhookOptionsFeature } from "./application/config_webhook_options";
 import { createConfigRobotCardOptionsFeature } from "./application/config_robot_card_options";
 import { createConfigLockOptionsFeature } from "./application/config_lock_options";
 import { createConfigModalTabOptionsFeature } from "./application/config_modal_tab_options";
@@ -125,6 +126,7 @@ import { registerSwitchCardTypes } from "./cards/switch";
 import { registerVacuumCardTypes } from "./cards/vacuum";
 import { registerWeatherCardTypes } from "./cards/weather";
 import { registerWeatherForecastCardTypes } from "./cards/weather_forecast";
+import { registerWebhookCardTypes } from "./cards/webhook";
 import { createAppTestHookRegistrar } from "./testing/app_test_hooks";
 import { installAppTestHooksConfig } from "./testing/app_test_hooks_config";
 import { installAppTestHooksPreview } from "./testing/app_test_hooks_preview";
@@ -213,6 +215,10 @@ function registerCards(
   registerVacuumCardTypes(registry, context.configuration.robotOptions, fields, cardUi);
   const weatherCards = registerWeatherCardTypes(registry, context.configuration.weatherOptions, fields, cardUi);
   registerWeatherForecastCardTypes(registry, weatherCards, fields);
+  // The bundled USB editor can run against firmware older than this card.
+  const usbEditor = context.dom.document.querySelector?.('meta[name="espdesktop-transport"][content="usb"]');
+  registerWebhookCardTypes(registry, context.configuration.webhookOptions, fields, cardUi,
+    () => !usbEditor || context.configuration.native.client?.supportsWebhooks() === true);
   return lightCards;
 }
 
@@ -224,6 +230,7 @@ function installTestHooks(context: ApplicationContext, lightCards: ReturnType<ty
     context.configuration.mediaOptions,
     context.configuration.imageOptions,
     context.configuration.weatherOptions,
+    context.configuration.webhookOptions,
     context.configuration.lockOptions,
     context.configuration.modalTabs,
     context.configuration.accessClimateAlarm,
@@ -408,6 +415,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     showBanner: shell.showBanner,
   });
   const weatherConfigurationOptions = createConfigWeatherOptionsFeature(layout.config);
+  const webhookConfigurationOptions = createConfigWebhookOptionsFeature();
   const robotConfigurationOptions = createConfigRobotCardOptionsFeature();
   const lockConfigurationOptions = createConfigLockOptionsFeature();
   let configurationCodec: ReturnType<typeof createConfigCodecFeature>;
@@ -435,6 +443,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     mediaConfigurationOptions,
     imageConfigurationOptions,
     weatherConfigurationOptions,
+    webhookConfigurationOptions,
     robotConfigurationOptions,
     lockConfigurationOptions,
     modalTabOptions,
@@ -1008,6 +1017,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     mediaConfigurationOptions,
     imageConfigurationOptions,
     weatherConfigurationOptions,
+    webhookConfigurationOptions,
     robotConfigurationOptions,
     lockConfigurationOptions,
     modalTabOptions,
