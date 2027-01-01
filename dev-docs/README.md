@@ -12,6 +12,8 @@ usage documentation lives in the root `README.md` and under `docs/`.
 
 ## Workflows
 
+- [Desk collection](desk-concepts/README.md) - preview ten homepage designs inspired by different workspaces.
+
 - [Live Device Runtime Tests](device-runtime-tests.md) - optional health and crash observation for an explicitly selected panel.
 
 - [Documentation Search and Answer Visibility](docs-discovery.md) - build checks,
