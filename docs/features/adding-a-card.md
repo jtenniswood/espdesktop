@@ -26,6 +26,7 @@ The picker depends on which computer is connected and the versions of EspDesktop
 | [Lock Machine](/mac-controls/security) | Lock the paired computer. | macOS and Windows |
 | [Subpage](/features/subpages) | Group cards on the display. | Both platforms, also usable without a paired computer |
 | [Sound](/card-types/sound) | Adjust speaker, microphone, or app volume. | macOS and Windows. Hold-to-mute is macOS only. |
+| [Stats](#show-system-stats) | Show live system readings from the paired computer. | macOS and Windows, on firmware that includes Stats |
 | [Apple Shortcuts](/mac-controls/apple-shortcuts) | Run a workflow or group workflows on a page. | macOS |
 | [OBS Studio](/obs-studio) | Switch scenes, mix audio, and control recording and streaming. | Mac and Windows, depending on your EspDesktop release. |
 
@@ -37,6 +38,21 @@ Right-click a saved card in **Layout** and choose **Edit Card**.
 
 - **Label** sets the name shown on the touchscreen. Look under **Card Settings** if the field is tucked away. Where the field shows **Automatic**, leave it blank to use the suggested label.
 - **Icon** opens the icon picker. Search for an icon by name and select it. Choose **Auto** to use the default icon when available. Some cards let you pick separate **Off Icon** and **On Icon** values.
+
+## Show system stats
+
+With your Mac or Windows PC paired and connected, open **Layout** on Home or inside a folder subpage. Choose **+ → Companion → Stats**, select a **Statistic**, and choose **Save**. If **Stats** is missing, check that your display firmware includes the card.
+
+| Statistic | What it shows |
+| --- | --- |
+| **Processor** | CPU usage as a percentage. |
+| **Memory** | The percentage of memory used or free. Choose which under **Capacity**. |
+| **Storage** | The percentage of drive space used or free. **Storage device** defaults to **Startup disk (default)**, which is the Windows drive on a PC. On Windows, you can also choose another mounted local drive, including a removable drive. Reopen the card settings after connecting a drive to refresh the list. |
+| **Network** | Combined upload and download activity in MB/s. The reading starts again when Windows switches network adapters. |
+| **IP address** | The computer’s address on the selected **Network device**. Choose **Automatic (available network)** to use an available connection, or select a specific adapter. On Windows, a disconnected adapter can still be selected and shows its address once it reconnects and has an address. |
+| **Battery** | Charge remaining when the computer reports a battery. |
+
+A card shows **--** when its reading is unavailable, for example if you unplug its selected drive or disconnect the paired computer.
 
 ## Customise the colours
 

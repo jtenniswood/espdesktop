@@ -12,6 +12,7 @@ Cards show information and controls on the display. Mac controls use the paired 
 | Goal | Card |
 |---|---|
 | Launch apps, run keyboard shortcuts, or open websites and folders | [Companion](/#what-you-can-control) |
+| Show live system readings from a paired Mac or Windows PC | [Stats](/features/adding-a-card#show-system-stats) |
 | Open another page of cards | [Subpage](/features/subpages) |
 
 ## Removed Mac audio cards
