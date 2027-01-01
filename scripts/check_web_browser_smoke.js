@@ -133,7 +133,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
   const initialColor = await page.locator(".sp-back-btn").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+  await page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
   await page.waitForFunction(() => {
     const back = document.querySelector(".sp-back-btn");
     return getComputedStyle(back).backgroundColor === "rgb(238, 209, 70)" &&
@@ -149,7 +150,8 @@ async function assertSubpageBackCard(page, label, nativeState) {
     "rgb(238, 209, 70)", `${label}: reopening subpage preserves its back colour`);
   await page.locator(".sp-back-btn").click({ position: { x: (await page.locator(".sp-back-btn").boundingBox()).width - 2, y: (await page.locator(".sp-back-btn").boundingBox()).height / 2 } });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const custom = page.locator(".sp-settings-modal").getByLabel("Choose custom colour", { exact: true });
+  const custom = page.getByRole("group", { name: "Card colour presets", exact: true })
+    .getByLabel("Choose custom colour", { exact: true });
   await custom.evaluate(input => {
     input.value = "#123abc";
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -8560,7 +8562,8 @@ async function assertAppleShortcutCard(browser) {
 
     await page.locator(`.sp-main [data-slot="${slot}"]`).click({ button: "right" });
     await page.locator(".sp-ctx-menu").getByText("Edit Card", { exact: true }).click();
-    await page.getByRole("button", { name: "Set colour to yellow", exact: true }).click();
+    await page.getByRole("group", { name: "Card colour presets", exact: true })
+      .getByRole("button", { name: "Set colour to yellow", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await waitForNativeState(fixture, () => fixture.document.buttons[slot].includes("EED146"), "save the colour override");
     await page.waitForFunction(slot =>
