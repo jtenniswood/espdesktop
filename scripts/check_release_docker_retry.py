@@ -62,7 +62,10 @@ export -f command
                 assert sum(call.startswith('pull ') for call in calls) == (1 if failures == 0 else 2), calls
                 assert not any(call.startswith(('system prune', 'container prune', 'volume prune'))
                                for call in calls), calls
-                assert any(call.startswith('builder prune ') for call in calls) == (failures > 0), calls
+                if workflow_name == 'nightly-firmware.yml':
+                    assert all(call.startswith('pull ') for call in calls), calls
+                else:
+                    assert any(call.startswith('builder prune ') for call in calls) == (failures > 0), calls
                 published = (temporary / 'env').read_text() if (temporary / 'env').exists() else ''
                 assert ('ESPHOME_IMAGE=' in published) == (failures < 2), published
 
