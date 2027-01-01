@@ -188,7 +188,13 @@ inline std::string card_color_options_normalized(const std::string &options) {
   const std::string on = normalize_card_color_value(cfg_option_value(options, "card_on_color"));
   std::string off = normalize_card_color_value(cfg_option_value(options, "card_off_color"));
   if (off.empty() && !explicit_mode) off = on;
+  const std::string unavailable = normalize_card_color_value(
+      cfg_option_value(options, "card_unavailable_color"));
   std::string out = off.empty() ? "" : "card_off_color=" + off;
+  if (!unavailable.empty()) {
+    if (!out.empty()) out += ",";
+    out += "card_unavailable_color=" + unavailable;
+  }
   if (explicit_mode) {
     if (!out.empty()) out += ",";
     out += "card_active_color=" + mode;
@@ -206,7 +212,8 @@ inline std::string options_without_card_colors(const std::string &options) {
     const std::string token = options.substr(start, end - start);
     if (token.compare(0, 14, "card_on_color=") != 0 &&
         token.compare(0, 15, "card_off_color=") != 0 &&
-        token.compare(0, 18, "card_active_color=") != 0) {
+        token.compare(0, 18, "card_active_color=") != 0 &&
+        token.compare(0, 23, "card_unavailable_color=") != 0) {
       if (!token.empty()) {
         if (!out.empty()) out += ",";
         out += token;
