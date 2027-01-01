@@ -1,11 +1,11 @@
 ---
 title: Download EspDesktop for Mac and Windows
-description: Download EspDesktop for Apple silicon Macs and Windows PCs. Pair either app with a Guition 4848S040 display.
+description: Download EspDesktop for Apple silicon Macs and Windows PCs. Find the installation guide for your Guition display.
 ---
 
 # Download EspDesktop
 
-Both apps pair with the **4-inch Guition ESP32-S3 4848S040** on your local network. [Install firmware on the display](/screens/4848s040#install) before pairing.
+[Find the firmware and setup guide for your display](/getting-started/choose-a-display) before pairing. Connect your computer and display to the same local network.
 
 ## macOS
 

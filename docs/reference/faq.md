@@ -10,7 +10,7 @@ outline: [2, 3]
 
 ### Which display can I pair with EspDesktop? {#which-display-works-with-mac-controls}
 
-The macOS and Windows companion apps support the **4-inch Guition ESP32-S3 4848S040**. See [Supported Display](/screens/4848s040) for the model and [Install](/screens/4848s040#install) for the firmware steps.
+The macOS and Windows companion apps support the **4-inch Guition ESP32-S3 4848S040**. See the [display comparison](/getting-started/choose-a-display) for the 7-inch and 10.1-inch V3 models and their firmware options.
 
 ### Which Macs does EspDesktop support? {#which-macos-versions-does-espdesktop-support}
 
