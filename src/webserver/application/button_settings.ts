@@ -158,7 +158,7 @@ export function createButtonSettingsFeature(
         renderButtonSettings(true);
     }
     function renderColourSettings(panel: HTMLElement, idPrefix: string, value: () => string, onChange: (hex: string) => void, onReset?: () => void) {
-        var cardAppearance: any = disclosureSection("Custom Colours", idPrefix + "card-colours", false);
+        var cardAppearance: any = disclosureSection("Custom Colours", idPrefix + "card-colours", true);
         var cardColorEditor: any = document.createElement("div");
         cardColorEditor.className = "sp-card-color-editor";
         function saveCardColor(this: any, hex?: any) {
@@ -182,6 +182,10 @@ export function createButtonSettingsFeature(
         cardAppearance.panel.replaceChild(cardColorHeader, cardAppearance.button);
         cardColorHeader.appendChild(cardAppearance.button);
         cardColorHeader.appendChild(resetCardColors);
+        var cardColorLabel: any = document.createElement("p");
+        cardColorLabel.className = "sp-setting-note";
+        cardColorLabel.textContent = "Card colour";
+        cardAppearance.section.appendChild(cardColorLabel);
         cardAppearance.section.appendChild(cardColorEditor);
         panel.appendChild(cardAppearance.panel);
         return { panel: cardAppearance.panel, section: cardAppearance.section,
@@ -1317,6 +1321,24 @@ export function createButtonSettingsFeature(
             }
             syncActiveColorControls();
             colourControls.editor.appendChild(activeColorField);
+            var unavailableField = document.createElement("div");
+            unavailableField.className = "sp-field";
+            unavailableField.appendChild(fieldLabel("When unavailable", idPrefix + "unavailable-colour"));
+            var unavailableColor = configOptionValue(b.options, "card_unavailable_color");
+            var unavailablePicker = createColorSwatches(
+                () => unavailableColor || "3A3A3A",
+                (hex: string) => {
+                    unavailableColor = hex;
+                    b.options = setConfigOptionValue(b.options, "card_unavailable_color", hex);
+                    saveField("options", b.options);
+                    renderPreview();
+                }, "Unavailable colour presets", "standard");
+            unavailableField.appendChild(unavailablePicker);
+            var unavailableNote: any = document.createElement("p");
+            unavailableNote.className = "sp-setting-note";
+            unavailableNote.textContent = "Used when the companion or entity is unavailable.";
+            unavailableField.appendChild(unavailableNote);
+            colourControls.editor.appendChild(unavailableField);
         }
         groupCardSettingsFields(panel, idPrefix);
         if (colourControls) {
