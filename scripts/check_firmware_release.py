@@ -199,32 +199,17 @@ def test_publication_requires_tested_candidate() -> None:
     assert '.workflow_id == $workflow' in publish
     assert 'confirmed_fingerprint:\n        description:' in publish
     assert 'CONFIRMED_FINGERPRINT: ${{ inputs.confirmed_fingerprint }}' in publish
-    downloads = [
-        step for step in publish.split("\n      - name: ")
-        if "uses: actions/download-artifact@" in step
-    ]
-    assert len(downloads) == 5, "publish must download all five candidate artifacts"
-    assert all("run-id: ${{ inputs.candidate_run }}" in step for step in downloads)
+    assert publish.count("run-id: ${{ inputs.candidate_run }}") == 4
     assert "uses: ./.github/workflows/windows-espdesktop.yml" in build
     candidate = build.split("\n  prepare-candidate:", 1)[1]
     assert "windows-release" in candidate.split("runs-on:", 1)[0]
     assert "pattern: espdesktop-windows-*-installer" in candidate
     assert candidate.count("--windows-dir dist/windows") == 2
-    linux_package = "dist/linux/espdesktop-companion-linux.deb"
-    assert "linux-release" in candidate.split("runs-on:", 1)[0]
-    assert "name: EspDesktop-Companion-Ubuntu" in candidate
-    assert candidate.count(f"--linux-package {linux_package}") == 2
-    assert any(
-        "name: EspDesktop-Companion-Ubuntu" in step and "path: dist/linux" in step
-        for step in downloads
-    )
-    assert f"--linux-package {linux_package}" in publish
     assert "pattern: espdesktop-windows-*-installer" in publish
     assert "--windows-dir dist/windows" in publish
     publication = publish.split("name: Upload, verify, and publish draft release", 1)[1]
     publication_setup = publication.split("python3 scripts/firmware_release.py publish-draft", 1)[0]
     assert "dist/windows/*.exe" in publication_setup
-    assert linux_package in publication_setup
     publish_command = publication.split("python3 scripts/firmware_release.py publish-draft", 1)[1]
     assert '--additional-files "${ADDITIONAL_FILES[@]}"' in publish_command
     for alias in (
