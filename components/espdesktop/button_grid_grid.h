@@ -279,6 +279,12 @@ inline CardPalette card_palette_for_config(const CardPalette &defaults,
       palette.on_val = display_correct_color(on, display);
     }
   }
+  const uint32_t unavailable = parse_hex_color(
+      cfg_option_value(config.options, "card_unavailable_color"), valid);
+  if (valid) {
+    palette.has_unavailable = true;
+    palette.unavailable_val = display_correct_color(unavailable, display);
+  }
   if (config.type == "companion" && companion_obs_status_card(config.entity))
     palette.sensor_val = palette.surface_sensor_val;
   return palette;
@@ -446,7 +452,8 @@ inline void setup_card_visual(BtnSlot &s, const ParsedCfg &p,
   lv_obj_remove_local_style_prop(s.btn, LV_STYLE_BG_GRAD_COLOR, APPLE_SHORTCUT_TAP_STATE);
   lv_obj_remove_local_style_prop(s.btn, LV_STYLE_BG_GRAD_DIR, APPLE_SHORTCUT_TAP_STATE);
   apply_button_colors(s.btn, palette.has_on, palette.on_val,
-    palette.has_off, palette.off_val, pressed_state);
+    palette.has_off, palette.off_val, pressed_state,
+    palette.has_unavailable, palette.unavailable_val);
   sync_card_checked_text_color(s.btn);
   apply_button_on_pattern(s.btn, p.options, palette.has_on, palette.on_val, pressed_state);
   apply_standard_sensor_number_style(s, display);
