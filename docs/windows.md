@@ -27,6 +27,8 @@ Open **EspDesktop** from Start.
 
 [Get pairing help](/getting-started/troubleshooting#windows-pairing).
 
+To add a [Webhook card](/card-types/webhooks) to a USB-connected display, open **Display** in EspDesktop and choose **Device** on the saved display card. The display needs network access to reach the webhook service.
+
 ## Uninstall EspDesktop
 
 Quit EspDesktop from the Windows notification area. Open **Settings → Apps → Installed apps**, find **EspDesktop**, and select **Uninstall**. Windows removes the app, its Start menu shortcut, and its sign-in entry.
