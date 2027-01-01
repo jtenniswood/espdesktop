@@ -53,3 +53,15 @@ See how to [move or copy cards between Home and a subpage](/features/home#organi
 ## Swipe back
 
 Swipe right from the left edge of a subpage to use its **Back** action. This also works on app subpages while the touchscreen is unlocked and showing its cards.
+
+## Swipe-up page
+
+The swipe-up page gives you a separate set of cards that you can open from Home or a subpage. It is **off by default** and requires display firmware that supports it.
+
+1. Open the display editor. If your PC is connected to the display over USB, [open it from EspDesktop for Windows](/windows#open-the-display-editor).
+2. In **Screen → Appearance**, expand **Swipe-up Page** and turn on **Enable swipe-up page**. The switch takes effect immediately.
+3. Open **Layout** and choose **Configure swipe-up page** below the display preview. Select an empty space to add a card. With the Windows companion connected, you can add a **Keyboard Shortcut** card for a shortcut such as **Ctrl+W**. The swipe-up page supports regular cards and has no nested subpages.
+
+On the touchscreen, start at the bottom edge and swipe up a short distance. Swipe down from the top edge or tap the **Close** card to return to the page you came from. The gestures work on the unlocked card layout and are unavailable while a dialog is open.
+
+Turning the feature off closes the page if it is open and hides **Configure swipe-up page**. Your cards stay saved for the next time you turn it on. The switch and the cards survive restarts and are included in backups. Restoring an older backup without the switch setting leaves the feature off.

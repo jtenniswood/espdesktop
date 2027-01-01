@@ -14,6 +14,7 @@ export interface LegacyLayoutRestoreResult {
 export interface LegacyLayoutRestoreDependencies {
   readonly slotCount: number;
   readonly subpageEntityKeys: readonly string[];
+  readonly specialPageEntityKeys?: readonly string[];
   readonly entityName: (key: string) => string;
   readonly entityNameForSlot: (key: string, slot: number) => string;
   readonly splitSubpageConfigChunks: (value: string, count: number, chunkSize: number) => string[] | null;
@@ -62,6 +63,15 @@ function expectedLegacyValues(
         name: dependencies.entityNameForSlot(dependencies.subpageEntityKeys[index]!, slot),
         value: chunks[index] || "",
       });
+    }
+  }
+
+  const specialPageKeys = dependencies.specialPageEntityKeys;
+  if (specialPageKeys?.length) {
+    const chunks = dependencies.splitSubpageConfigChunks(document.settings.special_page || "", specialPageKeys.length, 255);
+    if (!chunks) throw new Error("The swipe-up page is too large to restore.");
+    for (const [index, key] of specialPageKeys.entries()) {
+      values.push({ name: dependencies.entityName(key), value: chunks[index] || "" });
     }
   }
 

@@ -81,7 +81,7 @@ export interface AppBackupControllers {
     readonly gridColsForImportedSettings: (settings: any) => number;
     readonly nativePanelConfig?: NativePanelConfigController;
     readonly codec: ConfigCodecFeature;
-    readonly configPersistence: Pick<ConfigPersistenceFeature, "subpageEntityKeys">;
+    readonly configPersistence: Pick<ConfigPersistenceFeature, "subpageEntityKeys" | "specialPageEntityKeys">;
     readonly backupContract: Pick<BackupContractFeature, "createBackupConfig" | "normalizeButtonConfig">;
     readonly runtime: UiRuntimeState;
     readonly core: Pick<CoreFeature, "syncPreviewOrientation">;
@@ -114,7 +114,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
     const { syncClockScreensaverControls } = controllers.settingsHelpers;
     const { render: renderPreview } = controllers.preview;
     const { render: renderButtonSettings } = controllers.buttonSettings;
-    const { subpageEntityKeys } = controllers.configPersistence;
+    const { subpageEntityKeys, specialPageEntityKeys } = controllers.configPersistence;
     const { createBackupConfig, normalizeButtonConfig: backupNormalizeButtonConfig } = controllers.backupContract;
     const { entityName, entityNameForSlot } = controllers.entityState;
     const { switchTab } = controllers.shell;
@@ -141,6 +141,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
         postSubpageChevron,
         postReturnHomeOnAppSwitch,
         postSubpageTitleBar,
+        postSwipeUpPage,
     } = controllers.clockBarPostApi;
     const {
         postText,
@@ -184,6 +185,16 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
     function backupExportFileName(this: any, value?: any) {
         return backupExportController.fileName(controllers.layout.config.screenSize, value, controllers.identity?.backup());
     }
+    function backupSubpages(this: any) {
+        var pages: any = {};
+        for (var key in state.subpages) {
+            if (key !== "-1") pages[key] = state.subpages[key];
+        }
+        return pages;
+    }
+    function specialPageConfig(this: any) {
+        return state.subpages[-1] ? serializeSubpageConfig(state.subpages[-1]) : "";
+    }
     function normalizeImportedPanelSettings(this: any, settings?: any) {
         return controllers.normalizeImportedPanelSettings(settings);
     }
@@ -201,7 +212,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
         return backupExportController.addNativeConfig(data, {
             "deviceProfile": controllers.layout.deviceId,
             "buttons": state.buttons,
-            "subpages": state.subpages,
+            "subpages": backupSubpages(),
+            "specialPage": specialPageConfig(),
             "buttonOrder": data.button_order,
             "buttonOnColor": data.button_on_color,
             ...(nativeDocumentBytes ? { nativeDocumentBytes } : {}),
@@ -281,6 +293,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
         var data: any = createBackupConfig({
             ...layoutSnapshot,
             settings: {
+                special_page: nativeDocument ? nativeDocument.settings.special_page ?? "" : specialPageConfig(),
                 clock_bar: state.clockBarOn,
                 clock_bar_time: state.clockBarTimeOn,
                 clock_bar_night_mode: state.clockBarNightModeOn,
@@ -291,6 +304,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     (controllers.nativePanelConfig?.client?.supportsAppSubpagePreference() ? state.autoOpenAppSubpages : undefined),
                 return_home_on_app_switch: state.returnHomeOnAppSwitch,
                 subpage_title_bar: state.subpageTitleBarOn,
+                swipe_up_page: state.swipeUpPageOn,
                 timezone: state.timezone,
                 language: normalizeLanguage(state.language),
                 clock_format: state.clockFormat,
@@ -387,6 +401,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     if (exactGraph) exactLayoutBytes = bytes;
                 }
                 if (!exactGraph) {
+                    nativeDocument.settings.special_page = String(nativeDocument.settings.special_page || backupPlan.config.settings?.special_page || "");
                     nativeDocument.settings.button_order = String(nativeDocument.settings.button_order || backupPlan.button_order || "");
                     nativeDocument.settings.button_on_color = String(nativeDocument.settings.button_on_color || backupPlan.config.button_on_color || "");
                     var parsedButtonOrder: any = EspDesktopModel.parseGridOrder(
@@ -407,25 +422,29 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     requestApi.postQueueError = true;
                     throw Object.assign(new Error(message), { backupMessage: message });
                 }
-                function queueLegacyLayoutRestore() {
+                async function queueLegacyLayoutRestore() {
                     if (Object.keys(nativeDocument.settings)
-                        .some(key => key !== "button_order" && key !== "button_on_color")) {
+                        .some(key => key !== "button_order" && key !== "button_on_color" && key !== "special_page")) {
                         rejectBackup(NATIVE_BACKUP_UPDATE_REQUIRED_MESSAGE);
                     }
-                    return restoreLegacyLayoutDocument(nativeDocument, {
+                    const keys = specialPageEntityKeys();
+                    const available = await Promise.all(keys.map(key => readLegacyText(entityName(key))));
+                    const supportsSpecialPage = Boolean(keys.length) && available.every(Boolean);
+                    if (nativeDocument.settings.special_page && !supportsSpecialPage) {
+                        rejectBackup("This device does not support restoring the swipe-up page. Update its firmware and try again.");
+                    }
+                    const result = await restoreLegacyLayoutDocument(nativeDocument, {
                         slotCount: controllers.layout.numSlots,
                         subpageEntityKeys: subpageEntityKeys(),
-                        entityName: entityName,
-                        entityNameForSlot: entityNameForSlot,
+                        specialPageEntityKeys: supportsSpecialPage ? keys : [],
+                        entityName,
+                        entityNameForSlot,
                         splitSubpageConfigChunks: EspDesktopModel.splitSubpageConfigChunks,
                         postText: requestApi.postTextLegacy,
                         readText: readLegacyText,
-                    }).then(function (result: any) {
-                        if (!result.ok) {
-                            rejectBackup(legacyRestoreFailureMessage(result));
-                        }
-                        return "legacy-fallback";
                     });
+                    if (!result.ok) rejectBackup(legacyRestoreFailureMessage(result));
+                    return "legacy-fallback";
                 }
                 // Finish a pending grid move before the replacement so its
                 // debounce cannot publish the old order after the restore.
@@ -539,6 +558,12 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                         buildSubpageGrid(canonicalSubpage);
                         state.subpages[canonicalSubpageKey] = canonicalSubpage;
                     }
+                    const specialPage = nativeDocument.settings.special_page;
+                    if (specialPage) {
+                        const page = parseSubpageConfig(specialPage);
+                        buildSubpageGrid(page);
+                        state.subpages[-1] = page;
+                    }
                     const displayOrder = applyImportedButtonOrder(nativeDocument.settings.button_order || "", {});
                     if (!exactGraph) nativeDocument.settings.button_order = displayOrder;
                 }
@@ -569,6 +594,11 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     postSubpageChevron(importedSettings.subpageChevron);
                     postReturnHomeOnAppSwitch(importedSettings.returnHomeOnAppSwitch);
                     postSubpageTitleBar(importedSettings.subpageTitleBar);
+                    if (importedSettings.swipeUpPage || state.swipeUpPageOn || await requestApi.getJsonFirst(
+                        requestApi.entityDetailPaths("switch", [entityName("screen_swipe_up_page")], "state"),
+                    )) {
+                        postSwipeUpPage(importedSettings.swipeUpPage);
+                    }
                     var importedTimezone: any = importedSettings.timezone;
                     var importedLanguage: any = importedSettings.language;
                     var importedClockFormat: any = importedSettings.clockFormat;
@@ -630,6 +660,7 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     state.subpageChevronsOn = importedSettings.subpageChevron;
                     state.returnHomeOnAppSwitch = importedSettings.returnHomeOnAppSwitch;
                     state.subpageTitleBarOn = importedSettings.subpageTitleBar;
+                    state.swipeUpPageOn = importedSettings.swipeUpPage;
                     state.timezone = importedTimezone;
                     state.language = importedLanguage;
                     state.clockFormat = importedClockFormat;
