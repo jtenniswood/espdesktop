@@ -1,22 +1,38 @@
 #!/usr/bin/env python3
 """Check the current trusted RUNNER contract, without Docker mutations.
 
-This checks visible filesystem capacity and configured cleanup, not physical
-host placement, post-job hook execution, Docker storage limits or isolation.
+Check the workspace layout, usable disk space, runner configuration and Docker
+connectivity. The workflow separately checks that checkout cleans the workspace.
 """
 import argparse
 import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import stat
 import subprocess
 import tempfile
 
 
+RUNNER01_WORKDIRS = {
+    "github-runner-espdesktop-1": Path("/runner-work/espdesktop-1"),
+    "github-runner-espdesktop-2": Path("/runner-work/espdesktop-2"),
+}
+RUNNER02_WORKDIR = Path("/runner-work/work")
+RUNNER02_NAMES = {"espdesktop-runner02-a", "espdesktop-runner02-b"}
+TRUSTED_JOB_HOOK = "/opt/runner-hooks/trusted-job.sh"
+# Keep headroom for a checkout, dependencies and build intermediates.
+MIN_FREE_BYTES = 5 * 1024**3
+
+
+class ReadinessError(RuntimeError):
+    pass
+
+
 def require(condition, message):
     if not condition:
-        raise RuntimeError(message)
+        raise ReadinessError(message)
 
 
 def command(args):
@@ -33,62 +49,76 @@ def is_socket(path):
         return False
 
 
-def filesystem(path):
-    rows = json.loads(command(["findmnt", "--json", "--bytes", "--output",
-                              "FSTYPE,SOURCE,SIZE,MAJ:MIN", "--target", str(path)]))["filesystems"]
-    require(len(rows) == 1, "Expected one filesystem")
+def verify_storage(path, runner02):
+    rows = json.loads(command(["findmnt", "--json", "--output", "TARGET,FSTYPE",
+                              "--target", str(path)]))["filesystems"]
+    require(len(rows) == 1, "Expected one filesystem for workspace/temp")
     fs = rows[0]
-    require(fs["fstype"] == "ext4", "Workspace/temp must be disk-backed ext4")
-    require(fs["source"].startswith("/dev/loop"), "Expected a dedicated loop filesystem")
-    require(20_000_000_000 <= int(fs["size"]) <= 21_474_836_480,
-            "Workspace/temp filesystem is outside the 20 GiB contract")
-    return fs["maj:min"]
+    if runner02:
+        require(fs["target"] == "/runner-work" and fs["fstype"] in {"ext4", "xfs", "btrfs"},
+                "Runner02 workspace/temp must use the disk-backed /runner-work volume")
+    else:
+        require(fs["target"] == "/" and fs["fstype"] == "overlay",
+                "Runner01 workspace/temp must use the container filesystem")
+    require(shutil.disk_usage(path).free >= MIN_FREE_BYTES,
+            "Workspace/temp filesystem needs at least 5 GiB available")
 
 
-def verify(repository, runner):
+def verify():
     env = os.environ
-    require(env.get("GITHUB_REPOSITORY") == repository, "Wrong repository")
-    require(env.get("ACTUAL_RUNNER_NAME") == runner, "Wrong runner instance")
+    require(env.get("GITHUB_REPOSITORY") == "jtenniswood/espdesktop", "Wrong repository")
+    runner = env.get("ACTUAL_RUNNER_NAME")
+    runner02 = runner in RUNNER02_NAMES
+    require(runner02 or runner in RUNNER01_WORKDIRS, "Unknown EspDesktop runner")
     require(env.get("ACTUAL_RUNNER_OS") == platform.system() == "Linux", "Expected Linux")
     require(env.get("ACTUAL_RUNNER_ARCH") == "X64" and platform.machine() == "x86_64", "Expected X64")
-    labels = set(env.get("RUNNER_LABELS", "").split(","))
-    labels.discard(runner)
-    require(labels == {repository.split("/")[1], "runner"}, "Unexpected runner labels")
+    labels = {"espdesktop", "runner"}
+    if runner02:
+        labels.update({"runner02", runner})
+    require(set(env.get("RUNNER_LABELS", "").split(",")) == labels, "Unexpected runner labels")
     require("ACCESS_TOKEN" not in env, "Registration bootstrap token must be absent from jobs")
-    for key, value in [("RUNNER_CLEANUP_WORKSPACE", "true"), ("RUNNER_CLEANUP_TMP", "true"),
-                       ("RUNNER_CLEANUP_DOCKER", "false")]:
-        require(env.get(key) == value, "Unexpected cleanup contract: " + key)
-    hook = Path(env["ACTIONS_RUNNER_HOOK_JOB_COMPLETED"])
-    require(hook.is_file() and os.access(hook, os.X_OK), "Cleanup hook must be executable")
+    if runner02:
+        require(env.get("ACTIONS_RUNNER_HOOK_JOB_STARTED") == TRUSTED_JOB_HOOK,
+                "Expected the Runner02 trusted-job hook")
+        hook = Path(TRUSTED_JOB_HOOK)
+        require(hook.is_file() and os.access(hook, os.X_OK), "Trusted-job hook must be executable")
+        require(env.get("RUNNER_CLEANUP_DOCKER", "false") == "false", "Docker cleanup must be disabled")
+    else:
+        for key, value in [("RUNNER_CLEANUP_WORKSPACE", "true"), ("RUNNER_CLEANUP_TMP", "true"),
+                           ("RUNNER_CLEANUP_DOCKER", "false")]:
+            require(env.get(key) == value, "Unexpected cleanup configuration: " + key)
     work = Path(env["GITHUB_WORKSPACE"]).resolve(strict=True)
     temp = Path(env["RUNNER_TEMP"]).resolve(strict=True)
     require(Path(command(["git", "-C", str(work), "rev-parse", "--show-toplevel"])).resolve() == work,
             "Checkout root mismatch")
     require(command(["git", "-C", str(work), "rev-parse", "HEAD"]) == env["GITHUB_SHA"],
             "Checkout revision mismatch")
-    require(filesystem(work) == filesystem(temp), "Work and temp must share one capped device")
+    workdir = RUNNER02_WORKDIR if runner02 else RUNNER01_WORKDIRS[runner]
+    require(work == workdir / "espdesktop" / "espdesktop" and temp == workdir / "_temp",
+            "Workspace/temp paths do not match the runner work directory")
     # Only write small uniquely named files, and remove only those same files.
     for directory in [work, temp]:
+        verify_storage(directory, runner02)
         with tempfile.NamedTemporaryFile(prefix=".runner-readiness-", dir=directory) as probe:
             probe.write(b"runner-readiness\n")
             probe.flush()
             probe.seek(0)
             require(probe.read() == b"runner-readiness\n", "Probe read-back failed")
-    require(env.get("DOCKER_HOST") == "unix:///var/run/docker.sock", "Expected host-socket Docker endpoint")
-    require(is_socket("/var/run/docker.sock"), "Host Docker socket is unavailable")
-    require(bool(command(["docker", "--host", "unix:///var/run/docker.sock", "version",
+    socket = "/runner-docker/docker.sock" if runner02 else "/var/run/docker.sock"
+    endpoint = "unix://" + socket
+    require(env.get("DOCKER_HOST") == endpoint, "Unexpected Docker endpoint")
+    require(is_socket(socket), "Expected Docker socket is unavailable")
+    require(bool(command(["docker", "--host", endpoint, "version",
                           "--format", "{{.Server.Version}}"])), "Docker server is unavailable")
-    print("PASS: exact runner, checkout, bounded work/temp, cleanup configuration, bootstrap absence and Docker connectivity")
-    print("Not an isolation, Docker-storage-cap or post-job-cleanup proof; host socket is host-root-equivalent.")
+    print(f"PASS: {runner} checked its checkout, work/temp storage, runner configuration and Docker")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repository", required=True)
-    parser.add_argument("--runner", required=True)
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     try:
-        verify(args.repository, args.runner)
-    except (RuntimeError, KeyError, ValueError, OSError, subprocess.TimeoutExpired):
-        # Deliberately avoid arbitrary exception text or environment values.
-        raise SystemExit("FAIL: runner readiness contract not satisfied; inspect the nonsecret checks") from None
+        verify()
+    except ReadinessError as error:
+        # RuntimeError messages above are fixed diagnostics, including on command failure.
+        raise SystemExit(f"FAIL: {error}") from None
+    except (KeyError, ValueError, OSError, subprocess.TimeoutExpired):
+        raise SystemExit("FAIL: could not inspect runner paths, environment or command output") from None
