@@ -27,6 +27,7 @@ jobs:
         include:
           # Verified against the repository's registered runner labels.
           - labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-a"]'
+          - labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-b"]'
           # Consolidated runners expose the common labels only. This fallback
           # may land on any matching runner. Schedule host-side cleanup of
           # every consolidated runner's idle workspace/temp and host caches.
