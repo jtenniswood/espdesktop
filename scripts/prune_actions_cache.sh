@@ -1,223 +1,69 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_PATH=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
-
-usage() {
-  echo "Usage: $0 CACHE_PATH MAX_MB [--strategy oldest|reset] [--protect PATH ...]" >&2
-  echo "       $0 --self-test" >&2
-}
-
-write_kb() {
-  local path=$1
-  local kb=$2
-  python3 - "$path" "$kb" <<'PY'
-import sys
+# npm's configured cache may be shared across repositories. Only maintain the
+# private fallback, and coordinate npm installs and cleanup that use it.
+python3 - "$@" <<'PY'
+import argparse
+import fcntl
+import os
 from pathlib import Path
+import stat
+import subprocess
+import sys
+import time
 
-path = Path(sys.argv[1])
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_bytes(b"x" * (int(sys.argv[2]) * 1024))
+parser = argparse.ArgumentParser()
+parser.add_argument("--npm-ci", action="store_true", help="Install dependencies before pruning")
+args = parser.parse_args()
+configured = os.environ.get("npm_config_cache")
+home = Path.home().resolve()
+cache = home / ".cache" / "espdesktop-actions" / "npm"
+npm = ["npm", "ci", "--prefer-offline"]
+
+# A mount can back ~/.cache; a redirected namespace or cache directory may
+# belong to another project, so leave it under its owner's retention policy.
+private = cache.resolve() == cache
+if configured or not private:
+    if args.npm_ci:
+        sys.exit(subprocess.call(npm + ["--cache", configured or str(cache)]))
+    sys.exit(0)
+if not args.npm_ci and not cache.is_dir():
+    sys.exit(0)
+
+cache.mkdir(parents=True, exist_ok=True)
+with (cache / ".espdesktop.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if args.npm_ci:
+        status = subprocess.call(npm + ["--cache", str(cache)])
+        if status:
+            sys.exit(status)
+
+    limit = int(os.environ.get("ESPDESKTOP_NPM_CACHE_MAX_MB", "512")) * 1024 * 1024
+    cutoff = time.time() - 7 * 24 * 60 * 60
+    size = 0
+    candidates = []
+    for root, _, names in os.walk(cache):
+        for name in names:
+            entry = Path(root, name)
+            try:
+                info = entry.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                continue
+            size += info.st_size
+            relative = entry.relative_to(cache)
+            # Preserve npm's indexes and temporary files. Old content is
+            # fetched again by npm if a later install needs it.
+            if info.st_mtime < cutoff and (
+                relative.parts[:2] == ("_cacache", "content-v2")
+                or relative.parts[0] == "_logs"
+            ):
+                candidates.append((info.st_mtime, info.st_size, entry))
+    for _, length, entry in sorted(candidates):
+        if size <= limit:
+            break
+        entry.unlink(missing_ok=True)
+        size -= length
 PY
-}
-
-assert_exists() {
-  local path=$1
-  local label=$2
-  if [ ! -e "$path" ]; then
-    echo "::error::self-test failed: ${label} should exist" >&2
-    exit 1
-  fi
-}
-
-assert_missing() {
-  local path=$1
-  local label=$2
-  if [ -e "$path" ]; then
-    echo "::error::self-test failed: ${label} should have been removed" >&2
-    exit 1
-  fi
-}
-
-run_self_test() {
-  local tmp
-  tmp=$(mktemp -d)
-  SELF_TEST_TMP=$tmp
-  trap 'rm -rf "$SELF_TEST_TMP"' EXIT
-
-  local reset_cache="$tmp/reset"
-  write_kb "$reset_cache/remove.bin" 2048
-  write_kb "$reset_cache/keep/protected.bin" 1
-  bash "$SCRIPT_PATH" "$reset_cache" 1 --strategy reset --protect "$reset_cache/keep" >/dev/null
-  assert_missing "$reset_cache/remove.bin" "reset strategy unprotected entry"
-  assert_exists "$reset_cache/keep/protected.bin" "reset strategy protected entry"
-
-  local oldest_cache="$tmp/oldest"
-  write_kb "$oldest_cache/remove-first.bin" 2048
-  write_kb "$oldest_cache/remove-later.bin" 2048
-  write_kb "$oldest_cache/keep/protected.bin" 1
-  touch -t 202401010000 "$oldest_cache/remove-first.bin"
-  touch -t 202402010000 "$oldest_cache/remove-later.bin"
-  touch -t 202301010000 "$oldest_cache/keep"
-  bash "$SCRIPT_PATH" "$oldest_cache" 3 --strategy oldest --protect "$oldest_cache/keep" >/dev/null
-  assert_missing "$oldest_cache/remove-first.bin" "oldest strategy oldest unprotected entry"
-  assert_exists "$oldest_cache/remove-later.bin" "oldest strategy newer unprotected entry"
-  assert_exists "$oldest_cache/keep/protected.bin" "oldest strategy protected entry"
-
-  if bash "$SCRIPT_PATH" "$tmp/invalid" 1 --strategy unknown >/dev/null 2>&1; then
-    echo "::error::self-test failed: invalid strategy should fail" >&2
-    exit 1
-  fi
-
-  echo "Cache pruning self-tests passed."
-}
-
-if [ "${1:-}" = "--self-test" ]; then
-  run_self_test
-  exit 0
-fi
-
-if [ "$#" -lt 2 ]; then
-  usage
-  exit 2
-fi
-
-CACHE_PATH=$1
-MAX_MB=$2
-shift 2
-
-STRATEGY=oldest
-PROTECTED_PATHS=()
-
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --strategy)
-      if [ "$#" -lt 2 ]; then
-        usage
-        exit 2
-      fi
-      STRATEGY=$2
-      shift 2
-      ;;
-    --protect)
-      if [ "$#" -lt 2 ]; then
-        usage
-        exit 2
-      fi
-      PROTECTED_PATHS+=("$2")
-      shift 2
-      ;;
-    *)
-      usage
-      exit 2
-      ;;
-  esac
-done
-
-case "$MAX_MB" in
-  ''|*[!0-9]*)
-    echo "::error::MAX_MB must be a positive integer"
-    exit 2
-    ;;
-esac
-
-case "$STRATEGY" in
-  oldest|reset) ;;
-  *)
-    echo "::error::Unknown cache pruning strategy: ${STRATEGY}"
-    exit 2
-    ;;
-esac
-
-mkdir -p "$CACHE_PATH"
-MAX_KB=$((MAX_MB * 1024))
-
-cache_size_kb() {
-  du -sk "$CACHE_PATH" 2>/dev/null | awk '{ print $1 + 0 }'
-}
-
-entry_mtime() {
-  if stat -c '%Y' "$1" >/dev/null 2>&1; then
-    stat -c '%Y' "$1"
-  else
-    stat -f '%m' "$1"
-  fi
-}
-
-is_protected() {
-  local entry=$1
-  local protected
-  if [ "${#PROTECTED_PATHS[@]}" -eq 0 ]; then
-    return 1
-  fi
-  for protected in "${PROTECTED_PATHS[@]}"; do
-    [ -n "$protected" ] || continue
-    case "$entry" in
-      "$protected"|"$protected"/*)
-        return 0
-        ;;
-    esac
-    case "$protected" in
-      "$entry"|"$entry"/*)
-        return 0
-        ;;
-    esac
-  done
-  return 1
-}
-
-remove_cache_contents() {
-  local entry
-  for entry in "$CACHE_PATH"/* "$CACHE_PATH"/.[!.]* "$CACHE_PATH"/..?*; do
-    [ -e "$entry" ] || continue
-    if is_protected "$entry"; then
-      continue
-    fi
-    rm -rf "$entry"
-  done
-}
-
-oldest_unprotected_entry() {
-  local entry
-  local oldest=
-  local oldest_mtime=
-  local mtime
-
-  for entry in "$CACHE_PATH"/* "$CACHE_PATH"/.[!.]* "$CACHE_PATH"/..?*; do
-    [ -e "$entry" ] || continue
-    if is_protected "$entry"; then
-      continue
-    fi
-    mtime=$(entry_mtime "$entry")
-    if [ -z "$oldest" ] || [ "$mtime" -lt "$oldest_mtime" ]; then
-      oldest=$entry
-      oldest_mtime=$mtime
-    fi
-  done
-
-  printf '%s\n' "$oldest"
-}
-
-CURRENT_KB=$(cache_size_kb)
-if [ "$CURRENT_KB" -le "$MAX_KB" ]; then
-  echo "Cache ${CACHE_PATH} is ${CURRENT_KB}KB, within ${MAX_KB}KB."
-  exit 0
-fi
-
-echo "Cache ${CACHE_PATH} is ${CURRENT_KB}KB, pruning to ${MAX_KB}KB."
-
-if [ "$STRATEGY" = "reset" ]; then
-  remove_cache_contents
-else
-  while [ "$(cache_size_kb)" -gt "$MAX_KB" ]; do
-    ENTRY=$(oldest_unprotected_entry)
-    if [ -z "$ENTRY" ]; then
-      echo "::warning::Cache ${CACHE_PATH} is still above ${MAX_MB}MB, but only protected entries remain."
-      break
-    fi
-    rm -rf "$ENTRY"
-  done
-fi
-
-FINAL_KB=$(cache_size_kb)
-echo "Cache ${CACHE_PATH} is now ${FINAL_KB}KB."

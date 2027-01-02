@@ -19,7 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         runner: [github-runner-espdesktop-1]
-    # The repository has one runner; check its identity in the readiness step.
+    # The matrix value is a registered runner name without a matching label.
+    # The identity check can fail when the common labels select another runner.
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     timeout-minutes: 5
     steps:

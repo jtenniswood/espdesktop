@@ -14,7 +14,6 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   ESPDESKTOP_NPM_CACHE_MAX_MB: 512
-  ESPDESKTOP_DOCKER_BUILD_CACHE_KEEP: 2GB
 
 concurrency:
   group: release-${{ inputs.release_tag }}
@@ -23,7 +22,7 @@ concurrency:
 jobs:
   preflight:
     name: Product Preflight
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     permissions:
       contents: write
     outputs:
@@ -70,7 +69,6 @@ jobs:
           python3 -m venv "${PYTHON_VENV}"
           "${PYTHON_VENV}/bin/python" -m pip install \
             --disable-pip-version-check \
-            --no-cache-dir \
             "PyYAML==6.0.3"
           PYTHON_SITE_PACKAGES="$("${PYTHON_VENV}/bin/python" -c 'import site; print(site.getsitepackages()[0])')"
           echo "PATH=${PYTHON_VENV}/bin:${PATH}" >> "${GITHUB_ENV}"
@@ -84,7 +82,6 @@ jobs:
           PYTHON_VENV="${RUNNER_TEMP}/espdesktop-release-python"
           "${PYTHON_VENV}/bin/python" -m pip install \
             --disable-pip-version-check \
-            --no-cache-dir \
             "esphome==${ESPHOME_VERSION}"
 
       - name: Ensure CMake is available
@@ -103,19 +100,15 @@ jobs:
 
           CMAKE_VENV="${RUNNER_TEMP}/espdesktop-cmake"
           python3 -m venv "${CMAKE_VENV}"
-          "${CMAKE_VENV}/bin/python" -m pip install --disable-pip-version-check --no-cache-dir "cmake==3.31.10"
+          "${CMAKE_VENV}/bin/python" -m pip install --disable-pip-version-check "cmake==3.31.10"
           echo "${CMAKE_VENV}/bin" >> "${GITHUB_PATH}"
           "${CMAKE_VENV}/bin/cmake" --version
 
       - name: Install dependencies
-        run: |
-          NPM_CACHE="${HOME}/.cache/espdesktop-actions/npm"
-          mkdir -p "${NPM_CACHE}"
-          npm ci --prefer-offline --cache "${NPM_CACHE}"
-          bash scripts/prune_actions_cache.sh "${NPM_CACHE}" "${ESPDESKTOP_NPM_CACHE_MAX_MB}" --strategy reset
+        run: bash release-validation-tools/scripts/prune_actions_cache.sh --npm-ci
 
       - name: Install browser runtime
-        run: npx playwright install --with-deps chromium
+        run: bash release-validation-tools/scripts/install_ci_browser.sh --with-deps
 
       - name: Verify checked-in generated outputs
         run: |
@@ -206,7 +199,7 @@ jobs:
   device-matrix:
     name: Prepare Device Matrix
     needs: preflight
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -228,10 +221,10 @@ jobs:
   build-firmware:
     name: Build ${{ matrix.slug }}
     needs: [preflight, device-matrix]
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix: ${{ fromJSON(needs.device-matrix.outputs.matrix) }}
     steps:
       - name: Prepare self-hosted workspace
@@ -291,10 +284,6 @@ jobs:
             exit 1
           fi
 
-      - name: Reclaim runner disk
-        working-directory: espdesktop-${{ matrix.slug }}
-        run: bash scripts/reclaim_actions_disk.sh
-
       - name: Prepare isolated firmware build directories
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
@@ -322,21 +311,9 @@ jobs:
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
           ESPHOME_IMAGE="ghcr.io/esphome/esphome:${ESPHOME_VERSION}"
-          LOCK_FILE="/tmp/espdesktop-esphome-image.lock"
-          if command -v flock >/dev/null 2>&1; then
-            flock "${LOCK_FILE}" ${DOCKER} pull "${ESPHOME_IMAGE}" || {
-              echo "Initial ESPHome image pull failed; pruning stale Docker state and retrying."
-              ESPDESKTOP_DOCKER_PRUNE_CONTAINERS=false \
-                ESPDESKTOP_DOCKER_PRUNE_VOLUMES=false \
-                bash scripts/reclaim_actions_disk.sh
-              flock "${LOCK_FILE}" ${DOCKER} pull "${ESPHOME_IMAGE}"
-            }
-          else
+          if ! ${DOCKER} image inspect "${ESPHOME_IMAGE}" >/dev/null 2>&1; then
             ${DOCKER} pull "${ESPHOME_IMAGE}" || {
-              echo "Initial ESPHome image pull failed; pruning stale Docker state and retrying."
-              ESPDESKTOP_DOCKER_PRUNE_CONTAINERS=false \
-                ESPDESKTOP_DOCKER_PRUNE_VOLUMES=false \
-                bash scripts/reclaim_actions_disk.sh
+              echo "Initial ESPHome image pull failed; retrying."
               ${DOCKER} pull "${ESPHOME_IMAGE}"
             }
           fi
@@ -356,6 +333,8 @@ jobs:
           compile_config() {
             local config_file="$1" build_output="$2" minimum_headroom="${3:-0}"
             container=$(${DOCKER} create \
+              --cpus 2 --memory 4g --memory-swap 4g \
+              -e ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT=2 \
               --user "$(id -u):$(id -g)" \
               -e HOME=/config \
               -e PLATFORMIO_CORE_DIR=/cache/platformio \
@@ -462,12 +441,11 @@ jobs:
             ${DOCKER} volume rm "${TOOLCHAIN_CACHE_VOLUME}"
           fi
           rm -rf "${RUN_BUILD_OUTPUT}"
-          bash scripts/reclaim_actions_disk.sh
 
   assemble-release:
     name: Assemble Verified Distribution
     needs: [preflight, build-firmware]
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     steps:
       - name: Prepare self-hosted workspace
         run: |

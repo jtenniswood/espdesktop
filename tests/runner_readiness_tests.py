@@ -65,6 +65,10 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("version", docker[0])
         self.assertNotIn("run", docker[0])
 
+    def test_consolidated_runner_without_name_label(self):
+        self.env["RUNNER_LABELS"] = "project,runner"
+        self.check()
+
     def test_wrong_repository_or_runner_refused(self):
         for key in ["GITHUB_REPOSITORY", "ACTUAL_RUNNER_NAME", "ACTUAL_RUNNER_OS", "ACTUAL_RUNNER_ARCH"]:
             with self.subTest(key=key):
@@ -101,7 +105,7 @@ class ReadinessTests(unittest.TestCase):
                 def altered(args):
                     import json
                     result = real_command(args)
-                    if args[0] == "findmnt" and ("maj:min" not in change or args[-1] == str(self.temp)):
+                    if args[0] == "findmnt" and ("maj:min" not in change or Path(args[-1]) == self.temp.resolve()):
                         data = json.loads(result)
                         data["filesystems"][0].update(change)
                         return json.dumps(data)
