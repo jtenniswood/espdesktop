@@ -2,7 +2,7 @@ import type { CardConfig } from "../contracts/types";
 import { COMPANION_SYSTEM_METRICS, OBS_CONFIRMATION_CONTROLS } from "../generated/companion_capabilities";
 import type { CompanionCardModel, CompanionCardModeId } from "./companion_card";
 import { retiredSavedCardType } from "./card";
-import { configOptionEnabled, configOptionValue } from "./config_primitives";
+import { artworkApplication, configOptionEnabled, configOptionValue } from "./config_primitives";
 
 export const GLOBAL_SHORTCUT_PREFIX = "shortcut.global.";
 export const YOGURT_SHORTCUT_PREFIX = GLOBAL_SHORTCUT_PREFIX + "yogurt.";
@@ -82,6 +82,14 @@ export const OBS_TRANSITION_OPTIONS = [
   [OBS_TRANSITION_SELECT, "Select a transition"],
 ] as const;
 export const APPLE_SHORTCUT_PREFIX = "appleshortcut.";
+export const COMPANION_DEFAULT_BROWSER = "system.default_browser";
+export const COMPANION_HTTP_BROWSER = "system.default_browser.http";
+
+export function companionWebsiteIconId(card: Partial<CardConfig>): string {
+  if (!artworkApplication(card.options)) return "";
+  return /^url\.http(?::|%3a)/i.test(card.sensor || "") ? COMPANION_HTTP_BROWSER : COMPANION_DEFAULT_BROWSER;
+}
+
 
 export function companionMetricForEntity(entity: unknown) {
   const baseEntity = typeof entity === "string" ? entity.split(":", 1)[0] : entity;

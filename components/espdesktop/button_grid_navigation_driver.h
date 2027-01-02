@@ -72,7 +72,13 @@ inline bool navigation_driver_setup_visual(
     folder.entity.clear();
     folder.sensor.clear();
     setup_toggle_visual(slot, folder);
-    if (apple_shortcuts_navigation_card(config) &&
+    const std::string artwork = configured_card_artwork(config);
+    if (!artwork.empty()) {
+#ifdef USE_COMPANION
+      companion_set_card_icon_image(slot, artwork, true);
+      esphome::companion::request_app_icon(artwork);
+#endif
+    } else if (apple_shortcuts_navigation_card(config) &&
         (config.icon.empty() || config.icon == "Auto" || config.icon == "Flash")) {
       lv_label_set_display_text(slot.icon_lbl, find_icon("Flash"));
 #ifdef USE_COMPANION

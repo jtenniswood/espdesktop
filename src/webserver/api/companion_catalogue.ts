@@ -1,4 +1,5 @@
 import type { AppShortcutApplication } from "../generated/app_shortcuts";
+import { APPLE_SHORTCUT_PREFIX } from "../model/companion_card_codec";
 
 export interface CompanionAction {
   readonly id: string;
@@ -9,6 +10,18 @@ export interface CompanionAction {
   readonly obsAvailable?: boolean;
   readonly shortcutColor?: number;
 }
+
+export function launchableCompanionApplications(actions: readonly CompanionAction[]): CompanionAction[] {
+    const unique = new Map<string, CompanionAction>();
+    for (const action of actions) {
+        if (!action.id.startsWith(APPLE_SHORTCUT_PREFIX) && !action.id.startsWith("folder.") && !action.id.startsWith("shortcut.") &&
+            !action.id.startsWith("media.") && !action.id.startsWith("system.") &&
+            !action.id.startsWith("window.") && !action.id.startsWith("webapp.") &&
+            !action.id.startsWith("obs.") && !action.id.startsWith("input.level.")) unique.set(action.id, action);
+    }
+    return [...unique.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export interface CompanionDefinitions {
   readonly applications: readonly AppShortcutApplication[];
   readonly shortcutPlatform?: "windows";

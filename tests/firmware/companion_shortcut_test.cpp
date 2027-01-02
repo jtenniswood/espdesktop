@@ -61,6 +61,44 @@ static void assert_finder_folder_projection() {
 
 int main() {
   {
+    const std::string id = "com.example.Editor";
+    const std::string artwork = "artwork_app=" + id;
+    const auto folder = parse_cfg(";Workspaces;View Grid;Auto;;;subpage;;" + artwork);
+    const auto nested_folder = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {folder.entity, folder.label, folder.icon, folder.icon_on, folder.sensor, folder.unit,
+         folder.type, folder.precision, folder.options}));
+    assert(configured_card_artwork(folder) == id);
+    assert(configured_card_artwork(nested_folder) == id);
+    const auto shortcut = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;app_shortcut_preset=custom,shortcut_app_icon," + artwork);
+    assert(configured_card_artwork(shortcut) == id);
+    assert(companion_shortcut_app_icon_id(shortcut).empty());
+    assert(shortcut.options == "app_shortcut_preset=custom,shortcut_app_icon," + artwork);
+    const auto nested_shortcut = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {shortcut.entity, shortcut.label, shortcut.icon, shortcut.icon_on, shortcut.sensor,
+         shortcut.unit, shortcut.type, shortcut.precision, shortcut.options}));
+    assert(configured_card_artwork(nested_shortcut) == id);
+    const auto owner = parse_cfg("com.apple.Notes;Notes;Auto;Auto;;;companion;;app_shortcuts");
+    assert(companion_shortcut_app_icon_id(nested_shortcut,
+        companion_subpage_shortcut_application(nested_shortcut, &owner)) == "com.apple.Notes");
+    const auto preset = parse_cfg("shortcut.command+r;Reload;Refresh;Auto;;;companion;;app_shortcut_preset=com.apple.Safari%3A2,shortcut_app_icon," + artwork);
+    assert(companion_shortcut_app_icon_id(preset, owner.entity) == "com.apple.Safari");
+    assert(configured_card_artwork(preset).empty());
+    const auto website = parse_cfg("system.default_browser;Docs;Web;Auto;url.https%3A%2F%2Fexample.com%2F;;companion;;url_open_behavior=new_window," + artwork);
+    assert(configured_card_artwork(website) == espdesktop::DEFAULT_BROWSER_APP_ICON_ID);
+    assert(website.options == "url_open_behavior=new_window,artwork_app=system.default_browser");
+    const auto nested_website = parsed_cfg_from_subpage_btn(normalize_subpage_btn(
+        {website.entity, website.label, website.icon, website.icon_on, "url.http%3A%2F%2Fexample.com%2F",
+         website.unit, website.type, website.precision, website.options}));
+    assert(configured_card_artwork(nested_website) == espdesktop::HTTP_BROWSER_APP_ICON_ID);
+    assert(nested_website.options == "url_open_behavior=new_window,artwork_app=system.default_browser.http");
+    assert(companion_url_opens_new_window(nested_website));
+    const auto invalid = parse_cfg("shortcut.option+space;Dictate;Microphone;Auto;;;companion;;artwork_app=bad%2Fapp");
+    assert(configured_card_artwork(invalid).empty());
+    const auto detached = parse_cfg(";Workspaces;View Grid;Auto;;;subpage");
+    assert(configured_card_artwork(detached).empty());
+  }
+
+  {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
     assert(apple_shortcut_workflow_icon(parse_cfg(base)));
     const auto custom_flash = parse_cfg(base + "custom_icon,card_off_color=FF6363");
@@ -365,7 +403,8 @@ int main() {
   assert(std::string(companion_volume_control_label("media.input_volume")) == "Mikro");
   assert(companion_default_action_label("window.minimize") == "Minimieren");
   assert(companion_default_action_label("window.arrange.left-right") == "Links und rechts");
-  assert(companion_default_action_label("", "url.https%3A%2F%2Fexample.com") == "URL öffnen");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fexample.com") == "example.com");
+  assert(companion_default_action_label("", "url.") == "URL öffnen");
   assert(companion_default_action_label("") == "Anwendung");
   assert(companion_default_action_label("com.apple.Safari") == "com.apple.Safari");
   assert(companion_shortcut_label("shortcut.command+space") == "\U000F0633" "Leertaste");
@@ -528,7 +567,7 @@ int main() {
   edited_preset.options = "app_shortcut_preset=custom";
   assert(companion_shortcut_preset_normalized(edited_preset) == "custom");
   edited_preset.options += ",shortcut_app_icon";
-  assert(companion_card_options_normalized(edited_preset) == "app_shortcut_preset=custom");
+  assert(companion_card_options_normalized(edited_preset) == "app_shortcut_preset=custom,shortcut_app_icon");
   assert(companion_shortcut_app_icon_id(edited_preset).empty());
   safari_launch.sensor = "url.https%3A%2F%2Fexample.com";
   assert(!companion_app_shortcuts_enabled(safari_launch));
@@ -557,7 +596,10 @@ int main() {
   assert(companion_default_action_label("window.arrange.left-right") == "Left & Right");
   assert(companion_default_action_label("shortcut.command+a") == "\U000F0633" "A");
   assert(companion_default_action_label("com.apple.Safari") == "com.apple.Safari");
-  assert(companion_default_action_label("com.apple.Safari", url_config) == "Open URL");
+  assert(companion_default_action_label("com.apple.Safari", url_config) == "example.com");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fwww.Google.com%3A8443%2Fsearch%3Fq%3Dtest") == "www.google.com");
+  assert(companion_default_action_label("", "url.http%3A%2F%2F%5B2001%3ADB8%3A%3A1%5D%3A3000%2F") == "[2001:db8::1]");
+  assert(companion_default_action_label("", "url.https%3A%2F%2Fuser%40example.com") == "Open URL");
   assert(companion_default_action_label("") == "Application");
   assert(companion_metric_card_should_disable(false, false));
   assert(!companion_metric_card_should_disable(false, true));
