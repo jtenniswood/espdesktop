@@ -89,9 +89,10 @@ def verify():
             require(env.get(key) == value, "Unexpected cleanup configuration: " + key)
     work = Path(env["GITHUB_WORKSPACE"]).resolve(strict=True)
     temp = Path(env["RUNNER_TEMP"]).resolve(strict=True)
-    require(Path(command(["git", "-C", str(work), "rev-parse", "--show-toplevel"])).resolve() == work,
+    checkout = work / "runner-readiness-source"
+    require(Path(command(["git", "-C", str(checkout), "rev-parse", "--show-toplevel"])).resolve() == checkout,
             "Checkout root mismatch")
-    require(command(["git", "-C", str(work), "rev-parse", "HEAD"]) == env["GITHUB_SHA"],
+    require(command(["git", "-C", str(checkout), "rev-parse", "HEAD"]) == env["GITHUB_SHA"],
             "Checkout revision mismatch")
     workdir = RUNNER02_WORKDIR if runner02 else RUNNER01_WORKDIRS[runner]
     require(work == workdir / "espdesktop" / "espdesktop" and temp == workdir / "_temp",

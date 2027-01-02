@@ -62,7 +62,7 @@ class ReadinessTests(unittest.TestCase):
     def command(self, args):
         self.commands.append(args)
         if args[0] == "git":
-            return str(self.work) if args[-1] == "--show-toplevel" else "a" * 40
+            return str(self.work / "runner-readiness-source") if args[-1] == "--show-toplevel" else "a" * 40
         if args[0] == "findmnt":
             return json.dumps({"filesystems": [self.mount]})
         if args[0] == "docker":

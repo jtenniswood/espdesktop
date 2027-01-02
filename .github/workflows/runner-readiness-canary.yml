@@ -34,11 +34,17 @@ jobs:
       - name: Create checkout cleanup probe
         id: cleanup
         run: |
-          probe="$(mktemp .runner-readiness-XXXXXXXX)"
+          mkdir -p runner-readiness-source
+          probe="$(mktemp runner-readiness-source/.runner-readiness-XXXXXXXX)"
           echo "probe=$probe" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7.0.1
         with:
+          path: runner-readiness-source
           clean: true
+          sparse-checkout: |
+            /scripts/check_runner_readiness.py
+            /tests/runner_readiness_tests.py
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Verify checkout removed the cleanup probe
         if: always() && steps.cleanup.outcome == 'success'
@@ -51,8 +57,10 @@ jobs:
             exit 1
           fi
       - name: Test readiness checker locally
+        working-directory: runner-readiness-source
         run: python3 tests/runner_readiness_tests.py
       - name: Verify current runner contract
+        working-directory: runner-readiness-source
         env:
           ACTUAL_RUNNER_NAME: ${{ runner.name }}
           ACTUAL_RUNNER_OS: ${{ runner.os }}
