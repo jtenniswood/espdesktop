@@ -20,18 +20,21 @@ concurrency:
 
 jobs:
   cleanup:
-    name: Reclaim Runner Disk
+    name: ${{ matrix.check_name }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # Verified against the repository's registered runner labels.
-          - labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-a"]'
-          - labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-b"]'
+          - check_name: Reclaim Runner Disk
+            labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-a"]'
+          - check_name: Reclaim Runner Disk
+            labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner", "espdesktop-runner02-b"]'
           # Consolidated runners expose the common labels only. This fallback
           # may land on any matching runner. Schedule host-side cleanup of
           # every consolidated runner's idle workspace/temp and host caches.
-          - labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner"]'
+          - check_name: Reclaim Runner Disk
+            labels: '["self-hosted", "Linux", "X64", "espdesktop", "runner"]'
     runs-on: ${{ fromJSON(matrix.labels) }}
     steps:
       - name: Prepare self-hosted workspace
