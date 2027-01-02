@@ -23,7 +23,7 @@ jobs:
           node-version: 26
 
       - name: Install locked dependencies
-        run: npm ci --prefer-offline
+        run: bash scripts/prune_actions_cache.sh --npm-ci
 
       - name: Build and verify the offline editor
         run: |

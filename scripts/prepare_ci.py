@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
 # Generate the aggregate catalogues before checking their downstream consumers.
 PREPARE = (
-    ("npm", "ci", "--no-audit", "--no-fund"),
+    ("npm", "ci", "--prefer-offline", "--no-audit", "--no-fund"),
     (PYTHON, "scripts/check_product_model_v2.py", "--update"),
     (PYTHON, "scripts/generate_device_manifest.py"),
     (PYTHON, "scripts/generate_device_slots.py"),
@@ -28,7 +28,7 @@ CHECKS = (
      "--summary-json", ".cache/prepare-ci-summary.json"),
 )
 DOCS_BUILD = ("npm", "run", "docs:build")
-BROWSER_INSTALL = ("npx", "playwright", "install", "chromium")
+BROWSER_INSTALL = ("bash", "scripts/install_ci_browser.sh")
 BROWSER_CHECK = ("npm", "run", "test:web-browser")
 
 
@@ -105,8 +105,8 @@ def main() -> int:
         return 0
     node_major = int(subprocess.check_output(
         ["node", "-p", "process.versions.node.split('.')[0]"], text=True).strip())
-    if node_major != 24:
-        print("Use Node.js 24 to match CI before running npm run prepare:ci.")
+    if node_major != 26:
+        print("Use Node.js 26 to match CI before running npm run prepare:ci.")
         return 1
     return prepare()
 

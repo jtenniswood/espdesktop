@@ -8,7 +8,7 @@ checks live in [Task Playbooks](playbooks/README.md).
 | Tool | Used for | Repository expectation |
 |---|---|---|
 | Git | Branches, worktrees, diffs, and commits | Use an isolated worktree for normal changes. |
-| Node.js and npm | TypeScript, web bundles, VitePress, JavaScript checks, and task entry points | CI uses Node.js 24. Run `npm ci` after checkout or lockfile changes. |
+| Node.js and npm | TypeScript, web bundles, VitePress, JavaScript checks, and task entry points | CI uses Node.js 26. Run `npm ci` after checkout or lockfile changes. |
 | Python 3 | Generators, validators, the check graph, and local ESPHome wrapper | Python must include `venv` support for CI-equivalent dependency isolation. |
 | CMake and CTest | Host-side firmware tests in `check:fast` | CMake 3.20 or newer. CI falls back to 3.31.10. |
 | C++ compiler | Firmware parser, modal-layout, and saved-config host checks | A C++17 compiler available as `c++`, `g++`, or `clang++`. |

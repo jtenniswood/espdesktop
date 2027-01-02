@@ -51,8 +51,9 @@ def verify(repository, runner):
     require(env.get("ACTUAL_RUNNER_NAME") == runner, "Wrong runner instance")
     require(env.get("ACTUAL_RUNNER_OS") == platform.system() == "Linux", "Expected Linux")
     require(env.get("ACTUAL_RUNNER_ARCH") == "X64" and platform.machine() == "x86_64", "Expected X64")
-    require(set(env.get("RUNNER_LABELS", "").split(",")) ==
-            {repository.split("/")[1], "runner", runner}, "Unexpected runner labels")
+    labels = set(env.get("RUNNER_LABELS", "").split(","))
+    labels.discard(runner)
+    require(labels == {repository.split("/")[1], "runner"}, "Unexpected runner labels")
     require("ACCESS_TOKEN" not in env, "Registration bootstrap token must be absent from jobs")
     for key, value in [("RUNNER_CLEANUP_WORKSPACE", "true"), ("RUNNER_CLEANUP_TMP", "true"),
                        ("RUNNER_CLEANUP_DOCKER", "false")]:

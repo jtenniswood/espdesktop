@@ -11,7 +11,6 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  ESPDESKTOP_DOCKER_BUILD_CACHE_KEEP: 2GB
 
 permissions:
   contents: read
@@ -83,7 +82,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, espdesktop, runner]
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix: ${{ fromJSON(needs.device-matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -153,11 +152,11 @@ jobs:
         working-directory: espdesktop-${{ matrix.slug }}
         run: |
           ESPHOME_IMAGE="ghcr.io/esphome/esphome:${ESPHOME_VERSION}"
-          LOCK_FILE="/tmp/espdesktop-esphome-image.lock"
-          if command -v flock >/dev/null 2>&1; then
-            flock "${LOCK_FILE}" ${DOCKER} pull "${ESPHOME_IMAGE}"
-          else
-            ${DOCKER} pull "${ESPHOME_IMAGE}"
+          if ! ${DOCKER} image inspect "${ESPHOME_IMAGE}" >/dev/null 2>&1; then
+            ${DOCKER} pull "${ESPHOME_IMAGE}" || {
+              echo "Initial ESPHome image pull failed; retrying."
+              ${DOCKER} pull "${ESPHOME_IMAGE}"
+            }
           fi
           echo "ESPHOME_IMAGE=${ESPHOME_IMAGE}" >> "$GITHUB_ENV"
 
